@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Chargectl has no releases yet. Security fixes land on `main`; build from the
-newest commit to receive them.
+Security fixes go into the newest release only. Chargectl checks for one every
+hour and offers to install it; `brew upgrade --cask chargectl` works too.
 
 ## Reporting a vulnerability
 
@@ -16,7 +16,7 @@ If you cannot use GitHub, email yogeshprasad098@gmail.com.
 
 Include as much of the following as you can:
 
-- The affected commit.
+- The Chargectl version, or the commit you built.
 - The type of issue and its impact.
 - Step-by-step reproduction, proof of concept, or exploit code.
 - Any known workaround.
