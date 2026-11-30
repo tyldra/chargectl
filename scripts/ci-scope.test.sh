@@ -49,6 +49,8 @@ expect "$(areas false false true true false)" classify scripts/cask.sh
 expect "$(areas false true false true false)" classify scripts/test.sh
 expect "$(areas false false false true false)" classify scripts/screenshots.sh
 expect "$(areas false false false false true)" classify .github/workflows/release.yml
+expect "$(areas false true false false true)" classify .github/actions/select-xcode/action.yml
+expect "$(areas false false false true false)" classify scripts/e2e-test.sh
 expect "$everything" classify .github/workflows/ci.yml
 expect "$everything" classify scripts/check.sh README.md
 expect "$everything" classify scripts/ci-scope.sh

@@ -181,7 +181,7 @@ run_workflows_stage() {
   # actionlint for syntax and expressions, zizmor for injection, permissions and pins. The CI
   # scope script decides which jobs run, so its tests run with the workflows.
   run_timed workflows "actionlint, zizmor, CI scope tests" \
-    bash -c 'actionlint && zizmor --offline --min-severity low .github/workflows && scripts/ci-scope.test.sh'
+    bash -c 'actionlint && zizmor --offline --min-severity low .github && scripts/ci-scope.test.sh'
 }
 
 run_cask_stage() {

@@ -5,12 +5,14 @@
 # The tag must match MARKETING_VERSION in project.yml, and CHANGELOG.md must
 # have a section for that version. Four jobs:
 #   build     checks the tag and the release notes, runs the format check and the
-#             tests, then builds Chargectl-<version>.zip from scratch, signs and
-#             attests it
+#             tests, then builds Chargectl-<version>.zip from scratch, signs it,
+#             tests it end to end (scripts/e2e-test.sh: installs it through the
+#             cask, opens it, uninstalls it) and attests it
 #   cask      the Homebrew tap's own checks on the cask, beside build on another
 #             runner
 #   publish   only once both passed: the GitHub release with the zip, its
-#             checksum and the Homebrew cask
+#             checksum and the Homebrew cask, then downloads them again and
+#             checks the checksum and the attestation
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
@@ -57,8 +59,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Select Xcode 27.1
-        run: sudo xcode-select --switch /Applications/Xcode_27.1.app
+      - uses: $/.github/actions/select-xcode
 
       - name: Install XcodeGen
         env:
@@ -130,6 +131,14 @@ jobs:
             echo "sha256=$sha256"
           } >> "$GITHUB_OUTPUT"
 
+      # The zip as users get it: unpacked and checked, then installed through the
+      # cask, opened, and uninstalled with --zap. The runner is thrown away after.
+      - name: Test the zip end to end
+        env:
+          ZIP: ${{ steps.package.outputs.zip }}
+          CHARGECTL_E2E_INSTALL: "1"
+        run: ./scripts/e2e-test.sh "$ZIP"
+
       - name: Attest build provenance
         if: github.event_name == 'push'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -166,6 +175,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # create the GitHub release
+      attestations: read # check the published zip's attestation
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -183,6 +193,23 @@ jobs:
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file notes.md \
             "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" chargectl.rb
+
+      # What users download: every file arrived whole, and the zip is the one this
+      # workflow built.
+      - name: Check the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          mkdir "$RUNNER_TEMP/published"
+          cd "$RUNNER_TEMP/published"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
+          sha256sum --check "Chargectl-$VERSION.zip.sha256"
+          for file in "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" chargectl.rb; do
+            cmp "$file" "$RUNNER_TEMP/dist/$file"
+          done
+          gh attestation verify "Chargectl-$VERSION.zip" --repo "$GITHUB_REPOSITORY"
 
   homebrew:
     name: Update the Homebrew tap
