@@ -25,6 +25,7 @@ the entry.
 
 ### Fixed
 
+- **No false "helper stopped" when Chargectl reopens right after Quit.** The helper stays when the app comes back within a second, and the app starts it again within a few seconds otherwise. ([#131](https://github.com/tyldra/chargectl/pull/131))
 - **No false "helper stopped" after a restart.** Just after the Mac starts, macOS can take a minute to start the helper; Chargectl now waits for it instead of asking you to install it again. ([#130](https://github.com/tyldra/chargectl/pull/130))
 
 ## [0.3.8] - 2026-11-28

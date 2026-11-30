@@ -468,7 +468,9 @@ final class AppModel {
     @ObservationIgnored private var didResumeHelper = false
     @ObservationIgnored private var isStartingHelper = false
     @ObservationIgnored private var lastStartAttempt: Date?
-    private static let startRetryInterval: TimeInterval = 30
+    /// Shorter than the 20 seconds before the app calls the helper stopped, so a start that
+    /// failed once, as when the app reopens right after Quit, is tried again before then.
+    private static let startRetryInterval: TimeInterval = 8
 
     /// With SMAppService, an update or a stale registration can leave the helper registered but not
     /// running, or running an old build. Registering it again fixes that without a password, so it
