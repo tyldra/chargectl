@@ -4,15 +4,19 @@
 #
 # The tag must match MARKETING_VERSION in project.yml, and CHANGELOG.md must
 # have a section for that version. Four jobs:
-#   build     checks the tag and the release notes, runs the format check and the
-#             tests, then builds Chargectl-<version>.zip from scratch, signs it,
-#             tests it end to end (scripts/e2e-test.sh: installs it through the
-#             cask, opens it, uninstalls it) and attests it
-#   cask      the Homebrew tap's own checks on the cask, beside build on another
-#             runner
-#   publish   only once both passed: the GitHub release with the zip, its
-#             checksum and the Homebrew cask, then downloads them again and
-#             checks the checksum and the attestation
+#   verify    (Linux) checks the tag against project.yml, the release notes and
+#             the credits in CHANGELOG.md, and the shell scripts
+#   cask      (Linux) the Homebrew tap's own checks on the cask
+#   build     (macOS) runs the format check and the tests, then builds
+#             Chargectl-<version>.zip from scratch, signs it, tests it end to
+#             end (scripts/e2e-test.sh: installs it through the cask, opens it,
+#             uninstalls it) and attests it
+#   cpu       (macOS) measures CPU use page by page beside the last release's,
+#             in the run's summary (scripts/compare-cpu.sh)
+#   publish   (Linux) only once all four passed: the GitHub release with the
+#             zip, its checksum and the Homebrew cask, then downloads them again
+#             and checks the checksum and the attestation
+# Only what needs macOS runs on a Mac; the four checking jobs run side by side.
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
@@ -41,16 +45,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Check the tag, notes and credits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # credits.sh reads who wrote each pull request
+      issues: read # and who reported the issues they fix
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag against project.yml and CHANGELOG.md
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(./scripts/version.sh)
+          if [[ "$EVENT" == push && "$TAG" != "v$version" ]]; then
+            echo "::error::Tag $TAG does not match MARKETING_VERSION $version in project.yml."
+            exit 1
+          fi
+          ./scripts/release-notes.sh "$version" > /dev/null
+
+      # Every author, reporter and co-author of the version's changes is
+      # credited, so they are listed under Contributors on the release.
+      - name: Check the credits in CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/credits.sh "$(./scripts/version.sh)"
+
+      - name: Check the shell scripts
+        run: ./scripts/check.sh --all shell
+
   build:
-    name: Check, build, sign and attest
+    name: Build, sign, test and attest
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
       contents: read
       id-token: write # sign the build provenance attestation
       attestations: write
-      pull-requests: read # credits.sh reads who wrote each pull request
-      issues: read # and who reported the issues they fix
     outputs:
       version: ${{ steps.version.outputs.version }}
       sha256: ${{ steps.package.outputs.sha256 }}
@@ -67,28 +104,9 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: brew install xcodegen
 
-      - name: Check the tag against project.yml and CHANGELOG.md
+      - name: Read the version
         id: version
-        env:
-          EVENT: ${{ github.event_name }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          version=$(./scripts/version.sh)
-          if [[ "$EVENT" == push && "$TAG" != "v$version" ]]; then
-            echo "::error::Tag $TAG does not match MARKETING_VERSION $version in project.yml."
-            exit 1
-          fi
-          mkdir -p "$RUNNER_TEMP/dist"
-          ./scripts/release-notes.sh "$version" > "$RUNNER_TEMP/notes.md"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      # Every author, reporter and co-author of the version's changes is
-      # credited, so they are listed under Contributors on the release.
-      - name: Check the credits in CHANGELOG.md
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: ./scripts/credits.sh "$VERSION"
+        run: echo "version=$(./scripts/version.sh)" >> "$GITHUB_OUTPUT"
 
       # The tests use the compilation cache CI's macOS job keeps on main; the key must match
       # ci.yml's. The build that is published does not: it is compiled from scratch below.
@@ -125,7 +143,6 @@ jobs:
           zip=$(./scripts/package.sh "$RUNNER_TEMP/dist")
           sha256=$(awk '{ print $1 }' "$zip.sha256")
           ./scripts/cask.sh "$VERSION" "$sha256" > "$RUNNER_TEMP/dist/chargectl.rb"
-          cp "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/dist/notes.md"
           {
             echo "zip=$zip"
             echo "sha256=$sha256"
@@ -145,7 +162,7 @@ jobs:
         with:
           subject-path: ${{ steps.package.outputs.zip }}
 
-      - name: Keep the zip, its checksum, the cask and the notes for publishing
+      - name: Keep the zip, its checksum and the cask for publishing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -155,21 +172,54 @@ jobs:
 
   cask:
     # brew style and audit, as the tap's CI runs them, so the tap's pull
-    # request passes. Beside build, on its own runner.
+    # request passes. They need Homebrew, not a Mac: the tap checks casks on
+    # Linux too.
     name: Check the cask
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@ceec4e8419bb3c97ce96e9dda7738499ed5f869d # 2026.11.14.1
+        with:
+          token: ${{ github.token }}
+
       - name: Check the cask
         run: ./scripts/check.sh --all cask
 
+  cpu:
+    # The CPU check that used to run on the maintainer's Mac before each release:
+    # this version beside the last release, one after the other on one runner,
+    # in the run's summary. The numbers inform the release; they don't block it.
+    name: Measure CPU
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The last release's tag, to build it beside this version.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: $/.github/actions/select-xcode
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: brew install xcodegen
+
+      - name: Measure this version and the last release
+        env:
+          CHARGECTL_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: ./scripts/compare-cpu.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
   publish:
     name: Publish the release
-    needs: [build, cask]
+    needs: [verify, build, cask, cpu]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -177,10 +227,19 @@ jobs:
       contents: write # create the GitHub release
       attestations: read # check the published zip's attestation
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: ${{ runner.temp }}/dist
+
+      - name: Write the release notes
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: ./scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
 
       - name: Publish the release
         env:
@@ -191,7 +250,7 @@ jobs:
           cd "$RUNNER_TEMP/dist"
           sha256sum --check "Chargectl-$VERSION.zip.sha256"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Chargectl $VERSION" --notes-file notes.md \
+            --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
             "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" chargectl.rb
 
       # What users download: every file arrived whole, and the zip is the one this
