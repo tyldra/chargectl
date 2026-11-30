@@ -97,15 +97,23 @@ struct ServiceInstaller {
         }
     }
 
-    /// Starts an installed helper whose launchd job is not loaded, through HelperStartRule. Blocks;
-    /// call off the main actor. Returns false when the job is loaded, there is no rule, or the user
-    /// is not an administrator.
+    /// Starts an installed helper whose launchd job is not loaded, through HelperStartRule. Blocks,
+    /// for up to five seconds; call off the main actor. Returns false when the job stays loaded,
+    /// there is no rule, or the user is not an administrator.
     nonisolated static func startWithoutPassword() -> Bool {
-        guard FileManager.default.fileExists(atPath: HelperStartRule.plistPath),
-            run("/bin/launchctl", ["print", "system/\(DaemonIdentity.machService)"]) != 0
-        else { return false }
-        _ = run("/usr/bin/sudo", ["-n"] + HelperStartRule.enable)
-        return run("/usr/bin/sudo", ["-n"] + HelperStartRule.bootstrap) == 0
+        guard FileManager.default.fileExists(atPath: HelperStartRule.plistPath) else { return false }
+        // Quit unloads the helper's job a second later. Reopened around then, the old job may
+        // still be going away, and launchd refuses to load it again until it has: try for a few
+        // seconds rather than once.
+        for attempt in 0..<5 {
+            if attempt > 0 { Thread.sleep(forTimeInterval: 1) }
+            guard run("/bin/launchctl", ["print", "system/\(DaemonIdentity.machService)"]) != 0 else {
+                continue
+            }
+            _ = run("/usr/bin/sudo", ["-n"] + HelperStartRule.enable)
+            if run("/usr/bin/sudo", ["-n"] + HelperStartRule.bootstrap) == 0 { return true }
+        }
+        return false
     }
 
     /// What launchd says about the helper's job; none when it isn't loaded. Blocks; call off the

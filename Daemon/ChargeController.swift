@@ -636,8 +636,9 @@ final class ChargeController {
         activity = .off
         log("Chargectl quit; macOS manages charging until it opens again", source: .chargectl)
         publish()
-        // Only the root service can unload its own launchd job; tests run as the user.
-        if getuid() == 0 { bootOutSoon() }
+        // Only the root service can unload its own launchd job; tests run as the user. Reopened
+        // within that second, the app has sent resume, and the helper stays.
+        if getuid() == 0 { bootOutSoon(unless: { [weak self] in self?.isHandedBack == false }) }
         return nil
     }
 
@@ -697,9 +698,11 @@ final class ChargeController {
         bootOutSoon()
     }
 
-    /// Asks launchd to stop and unload this job. Delayed so an XPC reply reaches the app first.
-    private func bootOutSoon() {
+    /// Asks launchd to stop and unload this job. Delayed so an XPC reply reaches the app first;
+    /// `unless` is asked then, and returning true keeps the job.
+    private func bootOutSoon(unless keep: @escaping @MainActor () -> Bool = { false }) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            if MainActor.assumeIsolated(keep) { return }
             let launchctl = Process()
             launchctl.executableURL = URL(fileURLWithPath: "/bin/launchctl")
             launchctl.arguments = ["bootout", "system/\(DaemonIdentity.machService)"]
