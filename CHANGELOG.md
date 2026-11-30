@@ -23,6 +23,10 @@ the entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- **No false "helper stopped" after a restart.** Just after the Mac starts, macOS can take a minute to start the helper; Chargectl now waits for it instead of asking you to install it again. ([#130](https://github.com/tyldra/chargectl/pull/130))
+
 ## [0.3.8] - 2026-11-28
 
 ### Added
