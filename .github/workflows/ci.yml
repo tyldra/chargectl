@@ -6,8 +6,9 @@
 # (scripts/ci-scope.sh), so a docs-only change finishes in seconds. A changed
 # path that no list in the script names runs everything. Pull requests also
 # run only the test suites the change reaches; pushes to main, the weekly run
-# and manual runs run every test. The cask check runs beside the macOS build
-# and tests, on its own runner.
+# and manual runs run every test. Only the format check, the build and the
+# tests need a Mac; the cask check, the shell scripts and the workflows run on
+# Linux.
 # There are deliberately no paths filters on the triggers: a skipped workflow
 # never reports "ci", and the merge would wait forever.
 name: CI
@@ -180,18 +181,22 @@ jobs:
           key: ${{ steps.cache.outputs.key }}-${{ github.sha }}
 
   cask:
-    # brew style and audit on the cask, as the tap's CI runs them. Its own job, so
-    # it runs beside the build instead of after it. It needs Homebrew, not Xcode;
-    # the image matches the release workflow's cask check.
+    # brew style and audit on the cask, as the tap's CI runs them. They need
+    # Homebrew, not a Mac (the tap checks casks on Linux too), so this runs on
+    # Linux, as the release workflow's cask check does.
     name: Homebrew cask
     needs: changes
     if: needs.changes.outputs.cask == 'true'
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@ceec4e8419bb3c97ce96e9dda7738499ed5f869d # 2026.11.14.1
+        with:
+          token: ${{ github.token }}
       # check-cask.sh checks with the newest Homebrew, as the tap's CI does.
       # Updating first lets the gem cache key follow Homebrew's Gemfile.lock.
       - name: Update Homebrew

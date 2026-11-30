@@ -177,8 +177,8 @@ review says. Open an issue describing the change instead.
 - `scripts/check.sh` and `scripts/ci-scope.sh`, which decide what CI checks.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `import-release-certificate.sh`, `make-release-certificate.sh`, `cask.sh`,
-  `check-cask.sh`, `release-notes.sh`, `credits.sh` and `e2e-test.sh` in
-  `scripts/`.
+  `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh` and
+  `compare-cpu.sh` in `scripts/`.
 - The `.entitlements` files, which set what the app and widgets may do.
 
 ## Pull requests
@@ -204,22 +204,25 @@ review says. Open an issue describing the change instead.
 1. Set `MARKETING_VERSION` in [`project.yml`](project.yml) and move the
    `Unreleased` entries in [`CHANGELOG.md`](CHANGELOG.md) under the new version.
    Add a one-sentence summary in bold, unless the release has one entry.
-2. Run `./scripts/measure-cpu.sh` and compare it with the last release. With
-   the window in front, a page that uses clearly more CPU than before needs a
-   reason before you ship.
-3. Merge that to `main`, then tag it:
+2. Merge that to `main`, run the release workflow by hand on it (a dry run),
+   and read its CPU table: `scripts/compare-cpu.sh` measures this version
+   beside the last release on a GitHub Mac. With the window in front, a page
+   that uses clearly more CPU than before needs a reason before you ship.
+3. Tag it:
 
    ```sh
    git tag -a v0.2.0 -m "Chargectl 0.2.0" && git push origin v0.2.0
    ```
 
-The [release workflow](.github/workflows/release.yml) checks that the tag
-matches `project.yml`, runs the tests, and builds `Chargectl-<version>.zip`.
+The [release workflow](.github/workflows/release.yml) runs on GitHub's
+runners, Linux for everything that doesn't need a Mac. On Linux it checks that
+the tag matches `project.yml`, the release notes and credits, and the cask; on
+macOS it runs the tests, builds `Chargectl-<version>.zip` and measures CPU.
 Before attesting it, `scripts/e2e-test.sh` tests the zip as users get it:
 it checks the signatures, versions and certificate of the app, its helper and
 its widgets, then installs the zip through the cask, opens the app, and
-uninstalls it with `--zap`, checking nothing is left. The cask check runs on
-another runner meanwhile. Once both are done, it publishes the release with
+uninstalls it with `--zap`, checking nothing is left. Once every job is done,
+it publishes the release with
 notes from the changelog, downloads it again to check the checksum and the
 attestation, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
