@@ -23,6 +23,10 @@ the entry.
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-11-30
+
+**Chargectl no longer says the helper stopped while it is only starting, after a restart or when the app reopens.**
+
 ### Fixed
 
 - **No false "helper stopped" when Chargectl reopens right after Quit.** The helper stays when the app comes back within a second, and the app starts it again within a few seconds otherwise. ([#131](https://github.com/tyldra/chargectl/pull/131))
@@ -663,7 +667,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/tyldra/chargectl/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/tyldra/chargectl/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/tyldra/chargectl/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/tyldra/chargectl/compare/v0.3.5...v0.3.6
