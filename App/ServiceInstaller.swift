@@ -108,6 +108,27 @@ struct ServiceInstaller {
         return run("/usr/bin/sudo", ["-n"] + HelperStartRule.bootstrap) == 0
     }
 
+    /// What launchd says about the helper's job; none when it isn't loaded. Blocks; call off the
+    /// main actor.
+    nonisolated static func helperJob() -> LaunchdJob? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        process.arguments = ["print", "system/\(DaemonIdentity.machService)"]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        do {
+            try process.run()
+        } catch {
+            return nil
+        }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { return nil }
+        return LaunchdJob(printOutput: String(decoding: data, as: UTF8.self))
+    }
+
     nonisolated private static func run(_ tool: String, _ arguments: [String]) -> Int32 {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)

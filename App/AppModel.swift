@@ -36,8 +36,8 @@ final class AppModel {
     private static let serviceEvery = 3
     /// Seconds between looks at the calendar for trips.
     private static let calendarEvery = 15 * 60
-    /// How long an installed helper may be unreachable while it starts or restarts.
-    private static let helperStartGrace: TimeInterval = 20
+    /// How long a helper may report another version while it restarts into an update.
+    private static let helperStartGrace = HelperWait.restartGrace
     private static let conflictingApps = [
         "com.apphousekitchen.aldente-pro": "AlDente",
         "com.apphousekitchen.aldente": "AlDente",
@@ -317,13 +317,15 @@ final class AppModel {
             status = nil
             switch installer.registration {
             case .enabled:
-                // The helper restarts after an install or an app update; give it a moment before
-                // calling it unresponsive.
+                // The helper restarts after an install or an app update, and just after the Mac
+                // starts, launchd can hold it back for a minute or more: give it time before
+                // calling it unresponsive, more while launchd hasn't started it yet.
                 let since = unreachableSince ?? .now
                 unreachableSince = since
+                helperJob = await Task.detached { ServiceInstaller.helperJob() }.value
                 service =
-                    Date.now.timeIntervalSince(since) < Self.helperStartGrace
-                    ? .checking : .notResponding(error.localizedDescription)
+                    HelperWait.hasStopped(unreachableFor: Date.now.timeIntervalSince(since), job: helperJob)
+                    ? .notResponding(error.localizedDescription) : .checking
             case .needsApproval:
                 unreachableSince = nil
                 service = .needsApproval
@@ -459,6 +461,8 @@ final class AppModel {
 
     private(set) var isInstallingService = false
     @ObservationIgnored private var unreachableSince: Date?
+    /// What launchd said about the helper's job the last time the helper didn't answer.
+    @ObservationIgnored private var helperJob: LaunchdJob?
     @ObservationIgnored private var didRepairHelper = false
     /// Resume is sent once per launch, the first time the helper answers.
     @ObservationIgnored private var didResumeHelper = false
@@ -494,7 +498,8 @@ final class AppModel {
             // After Quit stopped the helper there is nothing to wait for.
             let stopped =
                 unreachableSince.map {
-                    HelperHandBack.isPending || Date.now.timeIntervalSince($0) > Self.helperStartGrace
+                    HelperHandBack.isPending
+                        || HelperWait.hasStopped(unreachableFor: Date.now.timeIntervalSince($0), job: helperJob)
                 }
                 ?? false
             let outdated = versionMismatchSince.map { Date.now.timeIntervalSince($0) > Self.helperStartGrace } ?? false
