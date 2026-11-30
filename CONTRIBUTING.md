@@ -177,7 +177,8 @@ review says. Open an issue describing the change instead.
 - `scripts/check.sh` and `scripts/ci-scope.sh`, which decide what CI checks.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `import-release-certificate.sh`, `make-release-certificate.sh`, `cask.sh`,
-  `check-cask.sh`, `release-notes.sh` and `credits.sh` in `scripts/`.
+  `check-cask.sh`, `release-notes.sh`, `credits.sh` and `e2e-test.sh` in
+  `scripts/`.
 - The `.entitlements` files, which set what the app and widgets may do.
 
 ## Pull requests
@@ -213,14 +214,21 @@ review says. Open an issue describing the change instead.
    ```
 
 The [release workflow](.github/workflows/release.yml) checks that the tag
-matches `project.yml`, runs the tests, and builds and attests
-`Chargectl-<version>.zip`, while the cask check runs on another runner. Once
-both are done, it publishes the release with notes from the changelog, and
-opens a pull request that updates the cask in
+matches `project.yml`, runs the tests, and builds `Chargectl-<version>.zip`.
+Before attesting it, `scripts/e2e-test.sh` tests the zip as users get it:
+it checks the signatures, versions and certificate of the app, its helper and
+its widgets, then installs the zip through the cask, opens the app, and
+uninstalls it with `--zap`, checking nothing is left. The cask check runs on
+another runner meanwhile. Once both are done, it publishes the release with
+notes from the changelog, downloads it again to check the checksum and the
+attestation, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
 Running the workflow by hand from the Actions tab is a dry run: the same checks
 and signed build, with nothing published. `./scripts/package.sh` builds the same
-zip locally.
+zip locally, and `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` runs the
+unpacked checks on it. The install, open and uninstall part runs only on a
+GitHub Actions runner: on your Mac it would replace your copy of Chargectl and
+delete its settings and history.
 
 ## Licensing
 

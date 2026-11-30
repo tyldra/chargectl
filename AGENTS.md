@@ -46,6 +46,7 @@ newly matching skills before continuing. Human contributors do not need them.
 | Everything CI runs | `./scripts/check.sh` (`--list` shows stages; one stage: `./scripts/check.sh test`). A missing tool (`shellcheck`, `actionlint`, `zizmor`, `brew`) is skipped and named; CI runs `--all`, where a skip fails |
 | Fix formatting | `xcrun swift-format format --in-place --recursive App Daemon Shared Tests Widgets` |
 | Package a release zip | `./scripts/package.sh` |
+| Check a release zip: signatures, versions, certificate | `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` |
 | Print the Homebrew cask | `./scripts/cask.sh <version> <sha256>` |
 | Check that a version's changelog entries credit everyone who did real work: authors, reporters, co-authors, earlier pull requests | `./scripts/credits.sh <version>` |
 | Check the cask as the tap's CI does | `./scripts/check.sh cask` |
@@ -74,6 +75,9 @@ Run `./scripts/check.sh` once before saying the work is done.
 
 - `./scripts/install.sh`, `./scripts/uninstall.sh` or `./scripts/run.sh`
   unless the user asks. They change how the Mac charges.
+- `scripts/e2e-test.sh` with `CHARGECTL_E2E_INSTALL=1` and CI variables set:
+  its install part replaces `/Applications/Chargectl.app` and its zap deletes
+  the user's settings, history and helper. It runs only in the release workflow.
 - Anything that writes SMC keys or PowerUIAgent preferences outside the app.
 - Commits, pushes of a work branch, pull requests, merges through the
   required checks, and issue work for the change, unless the user asks,

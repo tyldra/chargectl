@@ -26,6 +26,7 @@ is_full() {
 # Swift sources, app resources and what builds them: format, build and test on macOS.
 is_swift() {
   case $1 in
+    .github/actions/select-xcode/*) return 0 ;;
     *.swift | project.yml | .swift-format | App/* | Daemon/* | Shared/* | Widgets/* | Tests/*) return 0 ;;
     scripts/build.sh | scripts/test.sh | scripts/generate.sh | scripts/env.sh) return 0 ;;
   esac
@@ -41,7 +42,7 @@ is_shell() {
   return 1
 }
 is_workflow() {
-  case $1 in .github/workflows/* | .github/actionlint.yaml) return 0 ;; esac
+  case $1 in .github/workflows/* | .github/actions/* | .github/actionlint.yaml) return 0 ;; esac
   return 1
 }
 # Files no check reads. A Markdown file the app bundles goes in is_swift instead.
