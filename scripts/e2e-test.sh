@@ -199,15 +199,14 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   # Every path the cask's zap names, globs included.
   left=()
   while IFS= read -r path; do
-    path=${path/#\~/$HOME}
-    # shellcheck disable=SC2206 # Expand the cask's globs.
-    matches=($path)
-    for match in "${matches[@]}"; do
-      if [[ -e "$match" ]]; then left+=("$match"); fi
-    done
+    # compgen -G expands the cask's globs without splitting paths at spaces, and
+    # prints only paths that exist.
+    while IFS= read -r match; do
+      left+=("$match")
+    done < <(compgen -G "${path/#\~/$HOME}" || true)
   done < <(sed -n '/^  zap trash: \[/,/^  \]/s/^ *"\(.*\)",$/\1/p' "$cask")
   if [[ ${#left[@]} -eq 0 ]]; then pass 'the zap left none of its paths'; else
-    fail "the zap left ${left[*]}"
+    fail "the zap left $(printf '"%s" ' "${left[@]}")"
   fi
 else
   skip 'install, launch and uninstall through the cask (GitHub Actions with CHARGECTL_E2E_INSTALL=1 only)'
