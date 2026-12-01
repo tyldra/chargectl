@@ -23,6 +23,8 @@ the entry.
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-11-30
+
 ### Fixed
 
 - **The helper updates with the app.** After an update, the helper moves to the new version by itself instead of asking you to install it again. ([#136](https://github.com/tyldra/chargectl/pull/136))
@@ -671,7 +673,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.9...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/tyldra/chargectl/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/tyldra/chargectl/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/tyldra/chargectl/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/tyldra/chargectl/compare/v0.3.6...v0.3.7
