@@ -172,6 +172,7 @@ final class ChargeController {
         compactStoredLines()
         moveToProgramPath()
         removeLegacyProgram()
+        followUpdateMadeWhileStopped()
         macOSLimit = limit
         if limit == nil {
             log("macOS charge limit is not available; holding the limit by switching wall power", level: .warning)
@@ -484,6 +485,32 @@ final class ChargeController {
         var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
         guard proc_pidpath(getpid(), &buffer, UInt32(buffer.count)) > 0 else { return CommandLine.arguments[0] }
         return String(cString: buffer)
+    }
+
+    /// The app was updated while this helper wasn't running: after Quit, which stops it, or
+    /// across a restart. followAppUpdates only sees the app change while the helper runs, so a
+    /// start compares this program with the one in the app, and moves to that one when they differ.
+    private func followUpdateMadeWhileStopped() {
+        guard getuid() == 0, !runsFromApp,
+            let bundled = Self.programVersion(bundledProgram),
+            let own = Self.programVersion(executablePath), bundled != own,
+            installUpdatedProgram()
+        else { return }
+        log("Chargectl was updated while the helper was stopped; restarting into \(bundled)", source: .chargectl)
+        shutdown()
+        // launchd starts the new executable again (KeepAlive).
+        exit(0)
+    }
+
+    /// The version and build linked into a helper program, like "0.3.9 (32)"; none when it can't
+    /// be read.
+    static func programVersion(_ path: String) -> String? {
+        guard
+            let info = CFBundleCopyInfoDictionaryForURL(URL(fileURLWithPath: path) as CFURL) as? [String: Any],
+            let version = info["CFBundleShortVersionString"] as? String,
+            let build = info["CFBundleVersion"] as? String
+        else { return nil }
+        return "\(version) (\(build))"
     }
 
     private static func modificationDate(_ path: String) -> Date? {
