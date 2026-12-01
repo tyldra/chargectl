@@ -23,6 +23,8 @@ the entry.
 
 ## [Unreleased]
 
+## [0.3.11] - 2026-11-30
+
 ### Fixed
 
 - **Uninstall removes everything again.** Homebrew forgets Chargectl and the Dock tile goes, so installing it again works. ([#140](https://github.com/tyldra/chargectl/pull/140))
@@ -677,7 +679,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.10...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.11...HEAD
+[0.3.11]: https://github.com/tyldra/chargectl/compare/v0.3.10...v0.3.11
 [0.3.10]: https://github.com/tyldra/chargectl/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/tyldra/chargectl/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/tyldra/chargectl/compare/v0.3.7...v0.3.8
