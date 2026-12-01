@@ -602,17 +602,13 @@ final class AppModel {
     }
 
     /// Starts UninstallCleanup.script, which outlives the app: once the app has quit it removes
-    /// what quitting wrote again, the Dock tile and Homebrew's record.
+    /// what quitting wrote again, the Dock tile and Homebrew's record. In a session of its own,
+    /// or launchd would end it with the app.
     private static func cleanUpAfterQuitting(brew: URL?) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = [
-            "-c", UninstallCleanup.script, "chargectl-cleanup", brew?.path ?? "",
+        DetachedProcess.run([
+            "/bin/sh", "-c", UninstallCleanup.script, "chargectl-cleanup", brew?.path ?? "",
             String(ProcessInfo.processInfo.processIdentifier),
-        ]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try? process.run()
+        ])
     }
 
     /// Everything in UninstallCleanup.libraryItems, while the app is still on screen: macOS may ask

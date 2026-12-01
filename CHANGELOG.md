@@ -23,6 +23,10 @@ the entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Uninstall removes everything again.** Homebrew forgets Chargectl and the Dock tile goes, so installing it again works. ([#140](https://github.com/tyldra/chargectl/pull/140))
+
 ## [0.3.10] - 2026-11-30
 
 ### Fixed
