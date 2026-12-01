@@ -3,7 +3,7 @@
 #   git tag -a v0.1.0 -m "Chargectl 0.1.0" && git push origin v0.1.0
 #
 # The tag must match MARKETING_VERSION in project.yml, and CHANGELOG.md must
-# have a section for that version. Six jobs:
+# have a section for that version. Five jobs:
 #   verify    (Linux) checks the tag against project.yml, the release notes and
 #             the credits in CHANGELOG.md, and the shell scripts
 #   cask      (Linux) the Homebrew tap's own checks on the cask
@@ -14,10 +14,9 @@
 #   publish   (Linux) once verify, cask and build passed: the GitHub release
 #             with the zip, its checksum and the Homebrew cask, then downloads
 #             them again and checks the checksum and the attestation
-#   files     the cask, in a dry run too
-#   homebrew  tyldra/.github's shared distribute workflow: a pull request
-#             with the new cask in tyldra/homebrew-tools, which merges itself
-#             once the tap's CI passes
+#   homebrew  opens a pull request with the new cask in
+#             tyldra/homebrew-tools, which merges itself once the tap's
+#             CI passes
 # Only the build needs macOS; the checking jobs run beside it on Linux.
 # A failed homebrew job can be rerun on its own; the release stays published.
 #
@@ -26,9 +25,8 @@
 # runner it took 2m41s (dry run 42590886557).
 #
 # Run it by hand (Actions > Release > Run workflow) for a dry run: the same
-# checks and signed build for the version in project.yml, and the shared
-# workflow's check of the cask, without attesting, publishing or touching the
-# tap.
+# checks and signed build for the version in project.yml, without attesting,
+# publishing or touching the tap.
 name: Release
 
 on:
@@ -243,50 +241,84 @@ jobs:
           done
           gh attestation verify "Chargectl-$VERSION.zip" --repo "$GITHUB_REPOSITORY"
 
-
-  # The cask, in a dry run too, so the homebrew job below checks it.
-  files:
-    name: Write the cask
-    needs: build
+  homebrew:
+    name: Update the Homebrew tap
+    needs: [build, publish]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Write the cask
+
+      # The tyldra-release GitHub App can write to the tap and open pull
+      # requests there; nothing else.
+      - name: Get a token for the tap
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TAP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TAP_APP_PRIVATE_KEY }}
+          owner: tyldra
+          repositories: homebrew-tools
+          # Only what opening and auto-merging the pull request needs, not every
+          # permission of the app's installation.
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tyldra/homebrew-tools
+          token: ${{ steps.token.outputs.token }}
+          path: tap
+          # The git push below uses these credentials; nothing in this job uploads the folder.
+          persist-credentials: true # zizmor: ignore[artipacked]
+
+      - name: Open a pull request with the new cask
+        working-directory: tap
         env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
           VERSION: ${{ needs.build.outputs.version }}
           SHA256: ${{ needs.build.outputs.sha256 }}
+          BOT: ${{ steps.token.outputs.app-slug }}[bot]
         run: |
-          mkdir -p "$RUNNER_TEMP/homebrew/Casks"
-          ./scripts/cask.sh "$VERSION" "$SHA256" > "$RUNNER_TEMP/homebrew/Casks/chargectl.rb"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: homebrew
-          path: ${{ runner.temp }}/homebrew/
-          if-no-files-found: error
-          retention-days: 7
+          branch="chargectl-$VERSION"
+          title="feat(chargectl): update to $VERSION"
+          git switch -c "$branch"
+          mkdir -p Casks
+          ../scripts/cask.sh "$VERSION" "$SHA256" > Casks/chargectl.rb
+          git add Casks/chargectl.rb
+          if git diff --cached --quiet; then
+            echo "The tap already has Chargectl $VERSION."
+            exit 0
+          fi
+          user_id=$(gh api "/users/$BOT" --jq .id)
+          git config user.name "$BOT"
+          git config user.email "$user_id+$BOT@users.noreply.github.com"
+          git commit -q -m "$title"
+          git push --force origin "$branch"
+          cat > "$RUNNER_TEMP/body.md" <<BODY
+          ## What changed
 
-  # tyldra/.github's shared workflow, the same for every tyldra tool: a pull
-  # request with the new cask in tyldra/homebrew-tools, which merges itself
-  # once the tap's CI passes. A dry run (no publish job) checks it without a
-  # token, a push or a pull request.
-  homebrew:
-    name: Homebrew
-    needs: [build, files, publish]
-    if: ${{ !cancelled() && needs.files.result == 'success' && (needs.publish.result == 'success' || github.event_name != 'push') }}
-    permissions:
-      actions: read
-    uses: tyldra/.github/.github/workflows/distribute.yml@e59dade91ba81de87b67a336be916f12d6c8a97b # main
-    with:
-      repository: homebrew-tools
-      artifact: homebrew
-      name: chargectl
-      version: ${{ needs.build.outputs.version }}
-      app-client-id: ${{ vars.TAP_APP_CLIENT_ID }}
-      dry-run: ${{ github.event_name != 'push' }}
-    secrets:
-      app-private-key: ${{ secrets.TAP_APP_PRIVATE_KEY }}
+          \`Casks/chargectl.rb\` at $VERSION, from the [v$VERSION release](https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION).
+
+          ## Why
+
+          A new Chargectl release.
+
+          ## Evidence
+
+          - tested: the release workflow built, attested and checksummed \`Chargectl-$VERSION.zip\`; this cask pins that checksum. This pull request's CI audits it.
+
+          ## What's left
+
+          Nothing. It merges by itself when CI passes.
+          BODY
+          # Only an open pull request counts: earlier releases left merged
+          # ones behind on reused branch names.
+          url=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+          if [[ -z "$url" ]]; then
+            url=$(gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md")
+          fi
+          gh pr merge "$url" --auto --squash
+          echo "Pull request: $url"
