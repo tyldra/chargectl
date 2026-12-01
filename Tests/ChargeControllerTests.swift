@@ -271,18 +271,21 @@ import Testing
         #expect(rig.store.loadLines(HistorySample.self, from: .history).count == 2)
     }
 
-    @Test func eachDayIsSummedUpOnce() {
+    @Test func eachDayIsSummedUpOnce() throws {
         let rig = Rig(settings: .limit(80, sailing: 5))
         defer { rig.remove() }
-        let today = Calendar.current.startOfDay(for: .now)
+        // Noon, not the clock: run within four minutes of midnight, the ticks below would fall on
+        // the next day and sum up another one (the v0.3.9 release's first run did).
+        let noon = try #require(Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: .now))
+        let today = Calendar.current.startOfDay(for: noon)
         let lateYesterday = HistorySample(
             date: today.addingTimeInterval(-60), percent: 92, temperature: 31, systemPower: 8, wallPower: 30,
             batteryPower: 0)
         rig.store.replaceLines([lateYesterday], in: .history)
         let controller = ChargeController(store: rig.store, smc: nil, battery: rig.battery, wallPower: rig.wallPower)
         controller.finishStarting(macOSLimit: rig.macOSLimit)
-        controller.tick(now: .now.addingTimeInterval(120))
-        controller.tick(now: .now.addingTimeInterval(240))
+        controller.tick(now: noon.addingTimeInterval(120))
+        controller.tick(now: noon.addingTimeInterval(240))
         #expect(controller.board.daily.map(\.minutesHighCharge) == [1])
         #expect(rig.store.loadLines(DailySample.self, from: .daily).count == 1)
     }
