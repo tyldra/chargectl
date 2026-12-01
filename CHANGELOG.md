@@ -23,6 +23,10 @@ the entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The helper updates with the app.** After an update, the helper moves to the new version by itself instead of asking you to install it again. ([#136](https://github.com/tyldra/chargectl/pull/136))
+
 ## [0.3.9] - 2026-11-30
 
 **Chargectl no longer says the helper stopped while it is only starting, after a restart or when the app reopens.**
