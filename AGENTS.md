@@ -13,13 +13,11 @@ Stack: Swift 5 language mode, SwiftUI and AppKit, XcodeGen, Swift Testing.
 Default actor isolation is `MainActor` with complete strict concurrency.
 macOS 27 and Xcode 27 only (`scripts/env.sh` refuses any other Xcode).
 
-## Skill routing
+## Skills
 
-Before the first action of any task, find the rows below that match the work
-and load those skills first, from the global `~/.agents/skills/` installation.
-Do not start reading code, editing or running commands until they are loaded.
-When several rows match, load each; when the work changes mid-task, load the
-newly matching skills before continuing. Human contributors do not need them.
+Before working in an area below, load its skill from `~/.agents/skills/`.
+Everyday skills (Git, GitHub, CI and releases, writing, this file) come from
+your own setup, not this table. Human contributors do not need them.
 
 | Work | Skill |
 | --- | --- |
@@ -27,12 +25,6 @@ newly matching skills before continuing. Human contributors do not need them.
 | Swift, SwiftUI, AppKit, XPC, concurrency, Xcode and XcodeGen | `swift-development` |
 | Dashboard and menu bar panel look, layout, color | `design` |
 | Reviewing a diff, branch or pull request | `code-review` plus `swift-development` |
-| CI and release workflows, `scripts/check.sh`, `scripts/ci-scope.sh`, the cask, README, CONTRIBUTING, SECURITY | `open-source-repo` |
-| Only when the user asks to simplify code or for a strict review | `code-quality` |
-| Any Git command: status, diff, staging, commits, branches, history | `git` |
-| GitHub work: issues, pull requests, Actions and CI logs, releases | `github` |
-| This file or other agent instruction files | `agents-md` |
-| Commit messages, PR text, release notes, docs | `unslop` |
 
 ## Commands
 
