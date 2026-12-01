@@ -3,7 +3,7 @@
 #   git tag -a v0.1.0 -m "Chargectl 0.1.0" && git push origin v0.1.0
 #
 # The tag must match MARKETING_VERSION in project.yml, and CHANGELOG.md must
-# have a section for that version. Four jobs:
+# have a section for that version. Five jobs:
 #   verify    (Linux) checks the tag against project.yml, the release notes and
 #             the credits in CHANGELOG.md, and the shell scripts
 #   cask      (Linux) the Homebrew tap's own checks on the cask
@@ -11,16 +11,13 @@
 #             Chargectl-<version>.zip from scratch, signs it, tests it end to
 #             end (scripts/e2e-test.sh: installs it through the cask, opens it,
 #             uninstalls it) and attests it
-#   cpu       (macOS, dry runs only) measures CPU use page by page beside the
-#             last release's, in the run's summary (scripts/compare-cpu.sh),
-#             when the app's code changed since that release
 #   publish   (Linux) once verify, cask and build passed: the GitHub release
 #             with the zip, its checksum and the Homebrew cask, then downloads
 #             them again and checks the checksum and the attestation
-# Only what needs macOS runs on a Mac; the checking jobs run side by side.
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
+# Only the build needs macOS; the checking jobs run beside it on Linux.
 # A failed homebrew job can be rerun on its own; the release stays published.
 #
 # The tests and the build share one runner on purpose. After the tests, in the
@@ -54,28 +51,10 @@ jobs:
       contents: read
       pull-requests: read # credits.sh reads who wrote each pull request
       issues: read # and who reported the issues they fix
-    outputs:
-      measure-cpu: ${{ steps.app.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The last release's tag, to see whether the app changed since.
-          fetch-depth: 0
           persist-credentials: false
-
-      # The CPU table compares the app with the last release, so it only says
-      # something new when the app's code changed; a Mac for nine minutes
-      # otherwise measures the same app twice.
-      - name: Did the app change since the last release?
-        id: app
-        run: |
-          version=$(./scripts/version.sh)
-          previous=$(git tag --list 'v*' --sort=-v:refname | grep -vx "v$version" | head -1 || true)
-          if [[ -z "$previous" ]] || ! git diff --quiet "$previous" HEAD -- App Shared Widgets project.yml; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Check the tag against project.yml and CHANGELOG.md
         env:
@@ -208,37 +187,6 @@ jobs:
 
       - name: Check the cask
         run: ./scripts/check.sh --all cask
-
-  cpu:
-    # The CPU check that used to run on the maintainer's Mac before each release:
-    # this version beside the last release, one after the other on one runner,
-    # in the run's summary. It runs in the dry run before the tag, where its
-    # numbers can still change the release, and only when the app changed; the
-    # tag's run would measure the same commit again.
-    name: Measure CPU
-    needs: verify
-    if: github.event_name == 'workflow_dispatch' && needs.verify.outputs.measure-cpu == 'true'
-    runs-on: xcode-27
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The last release's tag, to build it beside this version.
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: $/.github/actions/select-xcode
-
-      - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: brew install xcodegen
-
-      - name: Measure this version and the last release
-        env:
-          CHARGECTL_DERIVED_DATA: ${{ runner.temp }}/DerivedData
-        run: ./scripts/compare-cpu.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
   publish:
     name: Publish the release
