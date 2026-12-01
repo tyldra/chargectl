@@ -177,8 +177,8 @@ review says. Open an issue describing the change instead.
 - `scripts/check.sh` and `scripts/ci-scope.sh`, which decide what CI checks.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `import-release-certificate.sh`, `make-release-certificate.sh`, `cask.sh`,
-  `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh` and
-  `compare-cpu.sh` in `scripts/`.
+  `check-cask.sh`, `release-notes.sh`, `credits.sh` and `e2e-test.sh` in
+  `scripts/`.
 - The `.entitlements` files, which set what the app and widgets may do.
 
 ## Pull requests
@@ -205,11 +205,7 @@ review says. Open an issue describing the change instead.
    `Unreleased` entries in [`CHANGELOG.md`](CHANGELOG.md) under the new version.
    Add a one-sentence summary in bold, unless the release has one entry.
 2. Merge that to `main` and run the release workflow by hand on it (a dry
-   run). When the app's code changed since the last release, the dry run
-   measures CPU with `scripts/compare-cpu.sh`, this version beside the last
-   release on a GitHub Mac, and shows both tables in its summary. With the
-   window in front, a page that uses clearly more CPU than before needs a
-   reason before you ship.
+   run).
 3. Tag it:
 
    ```sh
@@ -219,8 +215,7 @@ review says. Open an issue describing the change instead.
 The [release workflow](.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
 the tag matches `project.yml`, the release notes and credits, and the cask; on
-macOS it runs the tests and builds `Chargectl-<version>.zip`, and in a dry run
-it measures CPU when the app changed.
+macOS it runs the tests and builds `Chargectl-<version>.zip`.
 Before attesting it, `scripts/e2e-test.sh` tests the zip as users get it:
 it checks the signatures, versions and certificate of the app, its helper and
 its widgets, then installs the zip through the cask, opens the app, and
