@@ -56,9 +56,8 @@ working while the app is closed.
 brew install --cask tyldra/tools/chargectl
 ```
 
-You can also download `Chargectl-<version>.zip` from
-[Releases](https://github.com/tyldra/chargectl/releases/latest), or
-[build it from source](#build-from-source).
+You can also [download the newest version](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip)
+([how to open it](#download)), or [build it from source](#build-from-source).
 
 Then open **Chargectl** from Applications. A short welcome walks you through:
 
@@ -309,16 +308,17 @@ other taps when you name them, or after `brew trust tyldra/tools`.
 
 ### Download
 
-Each [release](https://github.com/tyldra/chargectl/releases) has
-`Chargectl-<version>.zip`, its SHA-256 checksum and a build provenance
-attestation. Unzip it and move Chargectl to Applications. Releases are not
+[Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip)
+is always the newest version. Each [release](https://github.com/tyldra/chargectl/releases)
+has the same file as `Chargectl-<version>.zip`, each with its SHA-256 checksum,
+and a build provenance attestation. Unzip it and move Chargectl to Applications. Releases are not
 notarized, so macOS blocks the first launch of a downloaded copy: open it once,
 then choose **Open Anyway** in System Settings › Privacy & Security. To check a
 download:
 
 ```sh
-shasum -a 256 -c Chargectl-<version>.zip.sha256
-gh attestation verify Chargectl-<version>.zip --repo tyldra/chargectl
+shasum -a 256 -c Chargectl.zip.sha256
+gh attestation verify Chargectl.zip --repo tyldra/chargectl
 ```
 
 ### Build from source
