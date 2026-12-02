@@ -342,10 +342,10 @@ struct ControlPage: View {
                 .padding(.top, 6)
                 if let months {
                     HStack {
-                        Text("How often").font(.system(size: 13, weight: .medium))
+                        Text("Every").font(.system(size: 13, weight: .medium))
                         Spacer()
                         SlidingSegments(
-                            options: ChargeSettings.calibrationMonthsRange.map { ($0, "Every \($0) months") },
+                            options: ChargeSettings.calibrationMonthsRange.map { ($0, "\($0) months") },
                             selection: Binding(get: { months }, set: { setCalibration($0) }))
                     }
                     .padding(.vertical, 12)
