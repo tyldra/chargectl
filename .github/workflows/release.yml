@@ -1,8 +1,8 @@
 # Publishes a release when a version tag is pushed:
 #
-#   git tag -a v0.1.0 -m "Chargectl 0.1.0" && git push origin v0.1.0
+#   git tag -s v0.1.0 -m "Chargectl 0.1.0" && git push origin v0.1.0
 #
-# The tag must match MARKETING_VERSION in project.yml, and CHANGELOG.md must
+# The tag must be signed and match MARKETING_VERSION in project.yml, and CHANGELOG.md must
 # have a section for that version. Five jobs:
 #   verify    (Linux) checks the tag against project.yml, the release notes and
 #             the credits in CHANGELOG.md, and the shell scripts
@@ -57,6 +57,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The tag must be signed by a key GitHub knows, so it shows Verified:
+      # git tag -s, never -a.
+      - name: Check that the tag is signed
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '"\(.object.type) \(.object.sha)"')
+          verified=false
+          if [[ "$type" == tag ]]; then
+            verified=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .verification.verified)
+          fi
+          if [[ "$verified" != true ]]; then
+            echo "::error::Tag $TAG is not signed. Sign release tags with git tag -s and check them with git tag -v before pushing."
+            exit 1
+          fi
 
       - name: Check the tag against project.yml and CHANGELOG.md
         env:
