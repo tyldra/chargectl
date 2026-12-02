@@ -282,9 +282,10 @@ No. Chargectl needs an Apple silicon MacBook with macOS 27 or later.
 
 ### Does Chargectl collect any data?
 
-No. It has no account, analytics or tracking. Its only network request asks
-GitHub for the latest release every few hours. With automatic updates on, it
-downloads that release from GitHub.
+No. It has no account, analytics or tracking. It makes network requests only
+to GitHub: about once an hour, when it opens and after the Mac wakes, it asks
+for the latest release and reads a signed file with the maintainers' messages.
+With automatic updates on, it downloads that release from GitHub.
 
 ### How do I uninstall it?
 

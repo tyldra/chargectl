@@ -44,7 +44,7 @@ struct UpdatePrompt: View {
                         .foregroundStyle(.tertiary)
                     Text(
                         failed
-                            ?? "Chargectl restarts into the new version. It’s downloaded from GitHub and checked against its published checksum and code signature first."
+                            ?? "Chargectl restarts into the new version. It’s downloaded from GitHub and checked against its signed checksum and code signature first."
                     )
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)

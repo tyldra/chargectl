@@ -13,6 +13,10 @@ Stack: Swift 5 language mode, SwiftUI and AppKit, XcodeGen, Swift Testing.
 Default actor isolation is `MainActor` with complete strict concurrency.
 macOS 27 and Xcode 27 only (`scripts/env.sh` refuses any other Xcode).
 
+Profile: public, collaboration on, a Mac app. Release channels: a Homebrew
+cask and the zip on each release, also as `Chargectl.zip`, whose link always
+gets the newest. The app updates itself.
+
 ## Skills
 
 Before working in an area below, load its skill from `~/.agents/skills/`.
@@ -43,6 +47,7 @@ your own setup, not this table. Human contributors do not need them.
 | Check that a version's changelog entries credit everyone who did real work: authors, reporters, co-authors, earlier pull requests | `./scripts/credits.sh <version>` |
 | Check the cask as the tap's CI does | `./scripts/check.sh cask` |
 | Sign `feed/app.json` after editing it (key in the maintainer's login Keychain) | `swift scripts/remote-config.swift sign feed/app.json` |
+| Sign a published release so apps update to it (only when the user asks) | `./scripts/sign-release.sh <version>` |
 | Retake the README screenshots | `./scripts/screenshots.sh` (after `./scripts/build.sh Debug`; see CONTRIBUTING.md) |
 | Render the dashboard pages, menu bar panel and widgets to PNG files, light and dark, with sample data | `"${TMPDIR:-/tmp}/Chargectl-DerivedData/Build/Products/Debug/Chargectl.app/Contents/MacOS/Chargectl" --render-design <folder> --only <name prefix>` after `./scripts/build.sh Debug`. It never talks to the helper; shot names are in `App/Debug/DesignRender.swift` |
 | Measure the app's CPU with sample data, page by page, without taking the keyboard or mouse | `./scripts/measure-cpu.sh` (or `./scripts/measure-cpu.sh <Chargectl.app>` for another Debug build). Run it after dashboard or menu bar changes |

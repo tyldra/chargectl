@@ -86,6 +86,23 @@ import Testing
         #expect(RemoteConfigFeed.verify(data, signature: Data("not base64".utf8), key: publicKey) == nil)
     }
 
+    @Test func anOlderFileOrAnotherAppsChangesNothing() throws {
+        let key = Curve25519.Signing.PrivateKey()
+        let publicKey = key.publicKey.rawRepresentation.base64EncodedString()
+        func verified(_ text: String) throws -> RemoteConfig? {
+            let data = Data(text.utf8)
+            let signature = Data(try key.signature(for: data).base64EncodedString().utf8)
+            return RemoteConfigFeed.verify(data, signature: signature, key: publicKey)
+        }
+        #expect(try verified(#"{"serial": 4, "app": "keynook", "items": []}"#) == nil)
+        #expect(try verified(#"{"serial": 4, "items": []}"#) == nil)
+        let unnumbered = try #require(try verified(#"{"items": []}"#))
+        let fourth = try #require(try verified(#"{"serial": 4, "app": "chargectl", "items": []}"#))
+        let fifth = try #require(try verified(#"{"serial": 5, "app": "chargectl", "items": []}"#))
+        #expect(fourth.mayReplace(unnumbered) && fifth.mayReplace(fourth) && fifth.mayReplace(fifth))
+        #expect(!fourth.mayReplace(fifth) && !unnumbered.mayReplace(fourth))
+    }
+
     /// The file the apps download is signed with the key they carry, so a change to it can't
     /// reach main unsigned.
     @Test func theRepositorysFileIsSigned() throws {

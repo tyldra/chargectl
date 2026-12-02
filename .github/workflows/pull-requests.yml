@@ -84,6 +84,7 @@ jobs:
               scripts/import-release-certificate.sh | scripts/make-release-certificate.sh) return 0 ;;
               scripts/cask.sh | scripts/check-cask.sh | scripts/release-notes.sh) return 0 ;;
               scripts/credits.sh | scripts/e2e-test.sh) return 0 ;;
+              scripts/sign-release.sh | scripts/remote-config.swift | feed/*) return 0 ;;
               *.entitlements) return 0 ;;
             esac
             return 1

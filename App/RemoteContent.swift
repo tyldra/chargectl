@@ -60,7 +60,8 @@ final class RemoteContent {
         do {
             let data = try await Self.download(RemoteConfigFeed.url)
             let signature = try await Self.download(RemoteConfigFeed.signatureURL)
-            guard let verified = RemoteConfigFeed.verify(data, signature: signature) else { return }
+            guard let verified = RemoteConfigFeed.verify(data, signature: signature), verified.mayReplace(config)
+            else { return }
             config = verified
             Self.saveCache(data, signature: signature)
         } catch {

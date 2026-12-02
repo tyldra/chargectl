@@ -53,14 +53,19 @@ launchd runs it as root. It can:
 - keep the Mac awake with a power assertion;
 - read and write its own files in `/Library/Application Support/Chargectl`.
 
-The app checks `api.github.com` for new releases every few hours. Before
-installing one, it checks the zip against the release's SHA-256 file, verifies
-its code signature, and requires the bundle identifier `com.tyldra.chargectl`
-and the expected version. Releases signed with Chargectl's release certificate
+The app checks `api.github.com` for new releases every hour. It offers or
+installs only the release listed in `feed/app.json`, a file a maintainer signs on
+their own computer after checking the release's build provenance attestation
+(`scripts/sign-release.sh`); the private key isn't on GitHub, so a release page
+or workflow alone can't give the app a new version. Each signed file has a higher
+number than the last and the app keeps the highest it has seen, so an older file
+served again can't bring back a release that was withdrawn. Before installing, it
+checks the zip against the SHA-256 in that file, verifies its code signature,
+and requires the bundle identifier `com.tyldra.chargectl` and the expected
+version. Releases signed with Chargectl's release certificate
 (a self-signed code-signing certificate whose SHA-1 is built into the app and the
 helper) must be signed with that certificate. Releases signed ad hoc prove only
-that the app is intact, not who built it; their checksum comes from the same
-GitHub release over HTTPS.
+that the app is intact, not who built it; for those, the signed checksum does.
 
 When the app is updated, the helper copies the new helper over its root-owned
 copy only if the new one is signed with the release certificate; the copy is
