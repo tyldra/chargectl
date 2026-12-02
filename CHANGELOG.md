@@ -35,6 +35,10 @@ the entry.
 
 - **One download link for the newest version.** Each release also has `Chargectl.zip`, so `https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip` always gets the newest one. ([#146](https://github.com/tyldra/chargectl/pull/146))
 
+### Fixed
+
+- **Calibration's "2 months" and "3 months" are no longer cut off** at the window's default width. ([#152](https://github.com/tyldra/chargectl/pull/152))
+
 ## [0.3.11] - 2026-11-30
 
 ### Fixed
