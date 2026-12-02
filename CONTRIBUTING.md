@@ -211,10 +211,10 @@ review says. Open an issue describing the change instead.
    Add a one-sentence summary in bold, unless the release has one entry.
 2. Merge that to `main` and run the release workflow by hand on it (a dry
    run).
-3. Tag it:
+3. Tag it, signed. The release stops on a tag GitHub doesn't show as Verified:
 
    ```sh
-   git tag -a v0.2.0 -m "Chargectl 0.2.0" && git push origin v0.2.0
+   git tag -s v0.2.0 -m "Chargectl 0.2.0" && git tag -v v0.2.0 && git push origin v0.2.0
    ```
 4. Once the release is out, sign it and land `feed/app.json` and its signature
    by pull request. Until then apps don't offer it:
