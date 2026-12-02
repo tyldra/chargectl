@@ -177,8 +177,9 @@ review says. Open an issue describing the change instead.
 - `scripts/check.sh` and `scripts/ci-scope.sh`, which decide what CI checks.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `import-release-certificate.sh`, `make-release-certificate.sh`, `cask.sh`,
-  `check-cask.sh`, `release-notes.sh`, `credits.sh` and `e2e-test.sh` in
-  `scripts/`.
+  `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh`,
+  `sign-release.sh` and `remote-config.swift` in `scripts/`.
+- `feed/`, which says what the app shows and which release it installs.
 - The `.entitlements` files, which set what the app and widgets may do.
 
 ## Pull requests
