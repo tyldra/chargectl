@@ -6,6 +6,10 @@ import Foundation
 /// the repository (`feed/app.json`), and only text, links and fixed actions travel in it; nothing in
 /// it runs. A file whose signature doesn't check out is ignored.
 nonisolated struct RemoteConfig: Codable, Equatable, Sendable {
+    /// Goes up with every signature, so an older file served again can't replace a newer one.
+    var serial: Int?
+    /// The app the file is for: one key signs several apps' files.
+    var app: String?
     var items: [Item]
     /// Features shipped switched off, or to switch off: name to state.
     var flags: [String: Flag]?
@@ -23,6 +27,17 @@ nonisolated struct RemoteConfig: Codable, Equatable, Sendable {
     }
 
     static let empty = RemoteConfig(items: [])
+
+    /// Whether this file is Chargectl's. Files from before they named their app count, with no
+    /// number to go by.
+    var isOurs: Bool {
+        app.map { $0 == "chargectl" } ?? ((serial ?? 0) == 0)
+    }
+
+    /// Whether this file may replace `kept`, the one in use.
+    func mayReplace(_ kept: RemoteConfig) -> Bool {
+        (serial ?? 0) >= (kept.serial ?? 0)
+    }
 
     /// A prompt or a banner.
     nonisolated struct Item: Codable, Equatable, Sendable, Identifiable {
@@ -139,7 +154,7 @@ nonisolated enum RemoteConfigFeed {
     static let publicKey = "jusA1wLM8uN1Z3bAOo5xEKMrNEuS3vtEXqr9LCXBih0="
 
     /// The file's contents when `signature` (base64 text) is `key`'s signature of exactly these
-    /// bytes; nil otherwise.
+    /// bytes and the file is Chargectl's; nil otherwise.
     static func verify(_ data: Data, signature: Data, key: String = publicKey) -> RemoteConfig? {
         guard let keyData = Data(base64Encoded: key),
             let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
@@ -149,7 +164,8 @@ nonisolated enum RemoteConfigFeed {
         else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(RemoteConfig.self, from: data)
+        guard let config = try? decoder.decode(RemoteConfig.self, from: data), config.isOurs else { return nil }
+        return config
     }
 
     /// The Homebrew taps on this Mac, like "tyldra/tools", read from Homebrew's folders.

@@ -57,7 +57,9 @@ The app checks `api.github.com` for new releases every hour. It offers or
 installs only the release listed in `feed/app.json`, a file a maintainer signs on
 their own computer after checking the release's build provenance attestation
 (`scripts/sign-release.sh`); the private key isn't on GitHub, so a release page
-or workflow alone can't give the app a new version. Before installing, it
+or workflow alone can't give the app a new version. Each signed file has a higher
+number than the last and the app keeps the highest it has seen, so an older file
+served again can't bring back a release that was withdrawn. Before installing, it
 checks the zip against the SHA-256 in that file, verifies its code signature,
 and requires the bundle identifier `com.tyldra.chargectl` and the expected
 version. Releases signed with Chargectl's release certificate

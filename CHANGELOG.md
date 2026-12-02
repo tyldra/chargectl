@@ -25,7 +25,7 @@ the entry.
 
 ### Security
 
-- **Updates are signed.** Chargectl installs only a zip whose checksum is in the file its maintainers sign with a key kept off GitHub. Until now the checksum came from the same release page as the zip. ([#148](https://github.com/tyldra/chargectl/pull/148))
+- **Updates are signed.** Chargectl installs only a zip whose checksum is in the file its maintainers sign with a key kept off GitHub. An older signed file served again changes nothing, so it can't bring back a withdrawn release. Until now the checksum came from the same release page as the zip. ([#148](https://github.com/tyldra/chargectl/pull/148), [#150](https://github.com/tyldra/chargectl/pull/150))
 
 ### Added
 
