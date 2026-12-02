@@ -13,6 +13,10 @@ Stack: Swift 5 language mode, SwiftUI and AppKit, XcodeGen, Swift Testing.
 Default actor isolation is `MainActor` with complete strict concurrency.
 macOS 27 and Xcode 27 only (`scripts/env.sh` refuses any other Xcode).
 
+Profile: public, collaboration on, a Mac app. Release channels: a Homebrew
+cask and the zip on each release, also as `Chargectl.zip`, whose link always
+gets the newest. The app updates itself.
+
 ## Skills
 
 Before working in an area below, load its skill from `~/.agents/skills/`.
