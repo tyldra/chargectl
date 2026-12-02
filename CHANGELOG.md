@@ -23,6 +23,10 @@ the entry.
 
 ## [Unreleased]
 
+### Added
+
+- **One download link for the newest version.** Each release also has `Chargectl.zip`, so `https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip` always gets the newest one. ([#146](https://github.com/tyldra/chargectl/pull/146))
+
 ## [0.3.11] - 2026-11-30
 
 ### Fixed

@@ -13,7 +13,9 @@
 #             uninstalls it) and attests it
 #   publish   (Linux) once verify, cask and build passed: the GitHub release
 #             with the zip, its checksum and the Homebrew cask, then downloads
-#             them again and checks the checksum and the attestation
+#             them again and checks the checksum and the attestation. The zip
+#             and checksum are also attached as Chargectl.zip and
+#             Chargectl.zip.sha256, so one link always gets the newest release
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
@@ -220,9 +222,12 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/dist"
           sha256sum --check "Chargectl-$VERSION.zip.sha256"
+          cp "Chargectl-$VERSION.zip" Chargectl.zip
+          sha256sum Chargectl.zip > Chargectl.zip.sha256
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" chargectl.rb
+            "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb
 
       # What users download: every file arrived whole, and the zip is the one this
       # workflow built.
@@ -235,8 +240,9 @@ jobs:
           mkdir "$RUNNER_TEMP/published"
           cd "$RUNNER_TEMP/published"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
-          sha256sum --check "Chargectl-$VERSION.zip.sha256"
-          for file in "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" chargectl.rb; do
+          sha256sum --check "Chargectl-$VERSION.zip.sha256" Chargectl.zip.sha256
+          for file in "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb; do
             cmp "$file" "$RUNNER_TEMP/dist/$file"
           done
           gh attestation verify "Chargectl-$VERSION.zip" --repo "$GITHUB_REPOSITORY"
