@@ -99,9 +99,7 @@ the build is signed ad hoc. Releases are signed with the release certificate.
    script's lists: when you add a new kind of file, add it to the list for what
    reads it, with a case in `scripts/ci-scope.test.sh`. To see what CI will pick
    for your branch, run `./scripts/ci-scope.sh areas origin/main` and
-   `./scripts/ci-scope.sh tests origin/main`. The macOS job runs on GitHub's
-   Macs, except that the maintainer's own pull requests and pushes use the
-   maintainer's Mac when it is free. A re-run always uses GitHub's.
+   `./scripts/ci-scope.sh tests origin/main`.
 
 Changes to how charging is controlled must also be tried on a real MacBook.
 Say in the pull request which Mac and macOS version you used and what you saw.

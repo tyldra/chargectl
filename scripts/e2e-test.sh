@@ -9,7 +9,7 @@
 # for Apple silicon, carrying the version in project.yml and naming the
 # certificate they are signed with, which the helper and the updater check.
 #
-# Installed part, only on GitHub's own runners with CHARGECTL_E2E_INSTALL=1:
+# Installed part, only on a GitHub Actions runner with CHARGECTL_E2E_INSTALL=1:
 # installs the zip through the cask scripts/cask.sh prints, opens the app,
 # then uninstalls it with --zap and checks nothing is left. Never run it on
 # your Mac: it replaces /Applications/Chargectl.app, and the zap deletes
@@ -152,8 +152,7 @@ ditto -x -k "$zip" "$work/unpacked"
 equal 'the zip holds Chargectl.app and nothing else' Chargectl.app "$(ls "$work/unpacked")"
 check_app "$work/unpacked/Chargectl.app" unpacked
 
-if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted &&
-  "${CHARGECTL_E2E_INSTALL:-}" == 1 ]]; then
+if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INSTALL:-}" == 1 ]]; then
   installed=/Applications/Chargectl.app
   if [[ -e "$installed" ]]; then
     echo "e2e-test.sh: $installed already exists; this runner is not a fresh one." >&2

@@ -39,9 +39,6 @@ jobs:
     name: Detect changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read # who wrote the commits
     defaults:
       run:
         # pipefail: a failing scope script must fail the job, never leave the
@@ -53,31 +50,7 @@ jobs:
       shell: ${{ steps.scope.outputs.shell }}
       workflows: ${{ steps.scope.outputs.workflows }}
       tests: ${{ steps.scope.outputs.tests }}
-      mac: ${{ steps.mac.outputs.runner || 'xcode-27' }}
     steps:
-      # The maintainer's Mac takes the macOS job when the run and every commit in
-      # it are the maintainer's alone and that Mac said it was free in the last
-      # few minutes (MAC_RUNNER). Any other run, a re-run, and a Mac that is busy,
-      # asleep or on battery use GitHub's. The Mac checks the same again.
-      - name: Choose the Mac
-        id: mac
-        if: >-
-          github.run_attempt == 1 && github.actor == 'yogeshprasad098' && github.triggering_actor == 'yogeshprasad098'
-          && (github.event_name == 'push' || (github.event_name == 'pull_request'
-          && github.event.pull_request.user.login == 'yogeshprasad098' && github.event.pull_request.head.repo.full_name == github.repository))
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FREE_AT: ${{ vars.MAC_RUNNER }}
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          [[ $FREE_AT =~ ^[0-9]+$ ]] && [ $(($(date +%s) - FREE_AT)) -lt 420 ] || exit 0
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            others=$(jq '[.commits[] | select(.author.username != "yogeshprasad098" or (.message | test("co-authored-by:"; "i")))] | length' "$GITHUB_EVENT_PATH")
-          else
-            others=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits" | jq -s '[add[] | select(.author.login != "yogeshprasad098" or (.commit.message | test("co-authored-by:"; "i")))] | length')
-          fi
-          [ "$others" = 0 ] || exit 0
-          echo "runner=tyldra-mac" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A pull request checks out its merge commit; its first parent is
@@ -166,8 +139,8 @@ jobs:
     name: Format, build and test
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    # macOS 27 with Xcode 27.
-    runs-on: ${{ github.run_attempt == 1 && needs.changes.outputs.mac || 'xcode-27' }}
+    # macOS 27 with Xcode 27 (public preview image).
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -178,25 +151,18 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: command -v xcodegen || brew install xcodegen
+        run: brew install xcodegen
       # Xcode's compilation cache (COMPILATION_CACHE_ENABLE_CACHING in project.yml) is kept
       # between runs, so a build compiles only what changed: about 5 seconds instead of 40 for a
       # full Release build on a Mac. DerivedData sits at a fixed path so cache entries match; the
       # key changes with Xcode and each month, which starts the cache afresh. release.yml
       # restores the same key for its tests. Only main saves it; pull requests restore main's.
-      # The maintainer's Mac keeps the folder between runs instead.
       - name: Choose the DerivedData folder and the cache key
         id: cache
         run: |
-          dir="$RUNNER_TEMP/DerivedData"
-          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
-            dir="$HOME/Library/Caches/mac-runner/$RUNNER_NAME/chargectl"
-            if [ -d "$dir" ] && [ "$(du -sk "$dir" | cut -f1)" -gt 20971520 ]; then rm -rf "$dir"; fi
-          fi
-          echo "CHARGECTL_DERIVED_DATA=$dir" >> "$GITHUB_ENV"
+          echo "CHARGECTL_DERIVED_DATA=$RUNNER_TEMP/DerivedData" >> "$GITHUB_ENV"
           echo "key=compilation-cache-$(xcodebuild -version | head -1 | tr -d ' ')-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       - name: Restore the compilation cache
-        if: runner.environment == 'github-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
@@ -208,36 +174,11 @@ jobs:
           CHARGECTL_TEST_SUITES: ${{ needs.changes.outputs.tests }}
         run: ./scripts/check.sh --all format build test
       - name: Save the compilation cache
-        if: github.ref == 'refs/heads/main' && runner.environment == 'github-hosted'
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
           key: ${{ steps.cache.outputs.key }}-${{ github.sha }}
-
-  mac-watch:
-    # A Mac that fell asleep after saying it was free leaves its job queued.
-    # mac-fallback.yml then moves the job to GitHub's Mac.
-    name: Watch for the Mac
-    needs: changes
-    if: needs.changes.outputs.mac == 'tyldra-mac' && github.run_attempt == 1
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      actions: write # start mac-fallback.yml
-    steps:
-      - name: Wait until the Mac has its job
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.run_id }}
-          BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          for _ in $(seq 9); do
-            sleep 5
-            waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.status == "queued" and (.labels | index("tyldra-mac")))] | length')
-            [ "$waiting" -gt 0 ] || exit 0
-          done
-          gh workflow run mac-fallback.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f run="$RUN_ID"
 
   cask:
     # brew style and audit on the cask, as the tap's CI runs them. They need
