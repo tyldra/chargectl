@@ -96,7 +96,7 @@ switch options and drag the white marker to change the limit.
 | **Widgets and controls** | Widgets in every size for the charge, power, health, today, Full by, time left and quick controls; Control Center controls for charge control, Top Up, Discharge and Full by. |
 | **Shortcuts and notifications** | Shortcuts actions for the limit, jobs and Full by. Notifications for problems, finished jobs and the limit. |
 | **Checks** | Warns when the charger is too weak to run the Mac, when cutting wall power stops working after an update, or when the battery's cells stay far apart at rest. |
-| **Automatic updates** | New releases install themselves while Chargectl's windows are closed, checked against their checksum and code signature. On by default; Settings › Updates. |
+| **Automatic updates** | New releases install themselves while Chargectl's windows are closed, checked against a checksum the maintainers signed and the app's code signature. On by default; Settings › Updates. |
 | **Clean removal** | Uninstall restores normal charging and your macOS limit, and removes every file Chargectl added, including its caches, widget data and Dock tile. Dragging the app to the Trash does the same within a few minutes, through the helper. |
 
 ## Screenshots
