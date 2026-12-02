@@ -14,7 +14,11 @@ What it can change without a release:
 - **values:** `{"name": {"number": 30}}`, read with
   `RemoteContent.shared.value("name", default: 5)`.
 
-Each one can take `when`: `below` and `atLeast` (versions), `tapped` (a
+- **release:** the version, and its zip's SHA-256, that the app offers and
+  installs; it ignores any other. `scripts/sign-release.sh` writes it after a
+  release; don't edit it by hand.
+
+Items, flags and values can take `when`: `below` and `atLeast` (versions), `tapped` (a
 Homebrew tap on the Mac), `installedFrom` (the tap Homebrew installed
 Chargectl from) and `homebrew` (true or false). Items also take `until`.
 Target narrowly, so people who already did the thing never see it.
