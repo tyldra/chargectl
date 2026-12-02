@@ -23,6 +23,10 @@ the entry.
 
 ## [Unreleased]
 
+## [0.3.12] - 2026-12-02
+
+**Chargectl installs only updates its maintainers signed, and one link always downloads the newest version.**
+
 ### Security
 
 - **Updates are signed.** Chargectl installs only a zip whose checksum is in the file its maintainers sign with a key kept off GitHub. An older signed file served again changes nothing, so it can't bring back a withdrawn release. Until now the checksum came from the same release page as the zip. ([#148](https://github.com/tyldra/chargectl/pull/148), [#150](https://github.com/tyldra/chargectl/pull/150))
@@ -687,7 +691,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.11...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.12...HEAD
+[0.3.12]: https://github.com/tyldra/chargectl/compare/v0.3.11...v0.3.12
 [0.3.11]: https://github.com/tyldra/chargectl/compare/v0.3.10...v0.3.11
 [0.3.10]: https://github.com/tyldra/chargectl/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/tyldra/chargectl/compare/v0.3.8...v0.3.9
