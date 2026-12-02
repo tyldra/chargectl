@@ -8,7 +8,8 @@
 # Run it on the maintainer's Mac once the release is out, read the diff, and
 # land feed/app.json and feed/app.json.sig by pull request. Until then no app
 # offers or installs the release. To take a bad release back, put the previous
-# version's entry back and sign again.
+# version's entry back and sign again: a revert has an older "serial", which the
+# app ignores.
 #
 # The zip counts only when it matches its published checksum and GitHub's
 # attestation that this repository's release workflow built it from this tag.
@@ -27,7 +28,7 @@ gh attestation verify "$work/$archive" --repo "$repository" --source-ref "refs/t
 echo "sign-release: $archive was built by the release workflow from v$version"
 sha256=$(cut -d' ' -f1 "$work/$archive.sha256")
 jq --arg version "$version" --arg archive "$archive" --arg sha256 "$sha256" \
-  '.release = {version: $version, sha256: {($archive): $sha256}}' "$root/feed/app.json" >"$work/app.json"
+  '{serial: 0, app: "chargectl"} + . | .release = {version: $version, sha256: {($archive): $sha256}}' "$root/feed/app.json" >"$work/app.json"
 cp "$work/app.json" "$root/feed/app.json"
 swift "$root/scripts/remote-config.swift" sign "$root/feed/app.json"
 key=$(sed -n 's/.*static let publicKey = "\(.*\)"$/\1/p' "$root/Shared/Remote/RemoteConfig.swift")
