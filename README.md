@@ -56,9 +56,8 @@ working while the app is closed.
 brew install --cask tyldra/tools/chargectl
 ```
 
-You can also download `Chargectl-<version>.zip` from
-[Releases](https://github.com/tyldra/chargectl/releases/latest), or
-[build it from source](#build-from-source).
+You can also [download the newest version](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip)
+([how to open it](#download)), or [build it from source](#build-from-source).
 
 Then open **Chargectl** from Applications. A short welcome walks you through:
 
@@ -77,7 +76,7 @@ switch options and drag the white marker to change the limit.
 
 ## Features
 
-| | |
+| Feature | What it does |
 | --- | --- |
 | **Charge limit, 20% to 100%** | Charging stops at the limit and the Mac runs on the charger. The battery is not used to hold it. |
 | **Smart limit (beta)** | Learns how much charge you use each time you unplug, and holds that plus a 20% reserve, from 50% up to your limit. With calendar trips on, holds your full limit before flights, trains and trips in the next day. Off unless you turn it on. |
@@ -85,19 +84,22 @@ switch options and drag the white marker to change the limit.
 | **Above the limit** | Plugged in above the limit, either hold the current charge or discharge down to the limit. |
 | **Overcharge guard** | When macOS charges past the limit anyway (its occasional charge to 100%, or "Charge to Full Now"), Chargectl brings the battery back. |
 | **Two-way sync** | Chargectl's limit shows in System Settings › Battery, and a limit chosen there becomes Chargectl's limit. |
-| **Jobs** | Top up to 100% once, discharge to the limit, or calibrate the battery gauge. |
-| **Full by** | Charge to 100% just in time for a time you set, once or on chosen days, then back to the limit. |
-| **Heat protection** | Pause charging while the battery is warm. |
+| **Jobs** | Top up to 100% once, discharge to the limit, or calibrate the battery gauge now. |
+| **Automatic calibration** | Calibrates every 2 or 3 months: the first time the Mac is on the charger once it is due, the battery runs down to 15%, charges to 100%, rests for an hour and goes back to your limit. Keeps the percentage accurate, most of all with a limit below 80%. Off unless you turn it on. |
+| **Full by (scheduled charging)** | Charge to 100% just in time for a time you set, once, on weekdays, every day or on the days you pick, then back to the limit. Skip the next one without losing the schedule. |
+| **Heat protection** | Pause charging while the battery is warmer than you allow, from 25 °C to 45 °C. |
+| **Sleep** | macOS holds the limit while the Mac sleeps. Choose whether a discharge carries on through sleep. |
+| **MagSafe light** | Leave it to macOS, or keep it dark. |
 | **Live readings** | Charger, Mac and battery power each second, battery health, cycles and temperature. |
 | **Time to the limit** | How long until the charge reaches your limit, the end of sailing or a discharge target, or empty on battery. |
 | **Energy by app** | The apps using significant energy, averaged over the last minute, with each app's helpers and commands counted for it. |
 | **History and logs** | 24 hours of charge, temperature and power, and a log of what the battery and Chargectl did. |
 | **Health over time** | One summary a day, kept for years: health, cycles, hours at 90% or more and the warmest moment. |
 | **Ageing avoided** | An estimate of the battery ageing Chargectl saved, from the charge and temperature each minute, against macOS charging to 100% whenever plugged in. |
-| **Widgets and controls** | Widgets in every size for the charge, power, health, today, Full by, time left and quick controls; Control Center controls for charge control, Top Up, Discharge and Full by. |
-| **Shortcuts and notifications** | Shortcuts actions for the limit, jobs and Full by. Notifications for problems, finished jobs and the limit. |
+| **Widgets and controls** | Widgets for the charge, power, health, today, Full by, time left and quick controls; Control Center controls for the charge limit, Top Up, Discharge and Full by. |
+| **Shortcuts and notifications** | Shortcuts actions to set the limit, turn charge control on or off, top up, discharge, stop, set, skip or turn off Full by, and read the charge. Notifications for problems, finished jobs and the limit. |
 | **Checks** | Warns when the charger is too weak to run the Mac, when cutting wall power stops working after an update, or when the battery's cells stay far apart at rest. |
-| **Automatic updates** | New releases install themselves while Chargectl's windows are closed, checked against their checksum and code signature. On by default; Settings › Updates. |
+| **Automatic updates** | New releases install themselves while Chargectl's windows are closed, checked against a checksum the maintainers signed and the app's code signature. On by default; Settings › Updates. |
 | **Clean removal** | Uninstall restores normal charging and your macOS limit, and removes every file Chargectl added, including its caches, widget data and Dock tile. Dragging the app to the Trash does the same within a few minutes, through the helper. |
 
 ## Screenshots
@@ -109,10 +111,10 @@ Every page comes in light and dark; GitHub shows the one that matches your theme
     <td align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/control-dark.png">
-        <img alt="Control page: the charge limit on a slider with the sailing range, Full by, charge control, heat and the MagSafe light" src="docs/assets/screenshots/control-light.png" width="420">
+        <img alt="Control page: the charge limit on a slider with the sailing range, discharge to the limit, smart limit, Full by, charge control and heat" src="docs/assets/screenshots/control-light.png" width="420">
       </picture><br>
       <b>Control</b><br>
-      <sub>The limit on a slider with the sailing range drawn in, Full by, heat and the MagSafe light.</sub>
+      <sub>The limit on a slider with the sailing range drawn in, smart limit, Full by and heat; sleep, the MagSafe light and automatic calibration below.</sub>
     </td>
     <td align="center" valign="top">
       <picture>
@@ -181,7 +183,7 @@ widget answers one question, and clicking one opens the matching page.
 | Controls | Small, Medium | The limit in 5% steps, Top Up and Discharge; Medium adds the charge control switch |
 | Time left | Small, Medium | How long until the limit, full or empty |
 
-Control Center has controls for charge control, Top Up, Discharge and Full by.
+Control Center has controls for Charge Limit, Top Up, Discharge and Full By.
 Add them in Control Center › Edit Controls; each can also sit in the menu bar.
 
 ## How it works
@@ -219,6 +221,8 @@ that remain:
 | Above the limit, discharging, below 80% | Cuts wall power until the limit, sets macOS's limit, then reconnects. |
 | Sailing | macOS's limit follows the charge down until limit minus sailing, then charging resumes. |
 | Heat protection | Cuts wall power at the threshold and reconnects 2 °C below it. |
+| Calibrating | Cuts wall power down to 15%, then reconnects it and sets macOS's limit to 100% until the battery has been full for an hour, then goes back to the limit. |
+| Full by | Sets macOS's limit to 100% in time for the deadline, then goes back to the limit. |
 | Sleep | macOS holds the limit while asleep. A discharge in progress reconnects wall power before sleep unless "Sleep discharge" is on. |
 
 Chargectl saves your own macOS charge limit before its first change and restores
@@ -233,8 +237,8 @@ Readings come from the `AppleSmartBattery` registry entry and live SMC keys
 macOS 26.4 and later can do it without an app: open System Settings › Battery,
 click the info button next to Charging and choose a Charge Limit from 80% to
 100%. Chargectl uses that same setting, so a limit chosen in either place shows
-in both. Install Chargectl when you want a limit below 80%, sailing, Full by or
-heat protection.
+in both. Install Chargectl when you want a limit below 80%, sailing, Full by,
+automatic calibration or heat protection.
 
 ### Can I set a charge limit below 80%?
 
@@ -267,6 +271,12 @@ and charge cycles.
 Yes. Both stop a MacBook from charging to 100%. Chargectl is free and open source
 under the Apache 2.0 license. Run one or the other, not both. Two charge limiters
 fight over the same settings.
+
+### Can it calibrate the battery or charge on a schedule?
+
+Yes, both. **Control › Calibration** runs a calibration every 2 or 3 months, and
+Calibrate on Overview runs one now. **Control › Full by** charges to 100% by a time
+you set, once or on the days you pick, then goes back to your limit.
 
 ### Does it keep working when the app is closed or the Mac is asleep?
 
@@ -310,16 +320,17 @@ other taps when you name them, or after `brew trust tyldra/tools`.
 
 ### Download
 
-Each [release](https://github.com/tyldra/chargectl/releases) has
-`Chargectl-<version>.zip`, its SHA-256 checksum and a build provenance
-attestation. Unzip it and move Chargectl to Applications. Releases are not
+[Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip)
+is always the newest version. Each [release](https://github.com/tyldra/chargectl/releases)
+has the same file as `Chargectl-<version>.zip`, each with its SHA-256 checksum,
+and a build provenance attestation. Unzip it and move Chargectl to Applications. Releases are not
 notarized, so macOS blocks the first launch of a downloaded copy: open it once,
 then choose **Open Anyway** in System Settings › Privacy & Security. To check a
 download:
 
 ```sh
-shasum -a 256 -c Chargectl-<version>.zip.sha256
-gh attestation verify Chargectl-<version>.zip --repo tyldra/chargectl
+shasum -a 256 -c Chargectl.zip.sha256
+gh attestation verify Chargectl.zip --repo tyldra/chargectl
 ```
 
 ### Build from source
