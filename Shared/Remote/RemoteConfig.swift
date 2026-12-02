@@ -11,6 +11,16 @@ nonisolated struct RemoteConfig: Codable, Equatable, Sendable {
     var flags: [String: Flag]?
     /// Numbers the app reads instead of a built-in default: name to value.
     var values: [String: Value]?
+    /// The release the app may install.
+    var release: SignedRelease?
+
+    /// A release's downloads, named and hashed here so that the signature on this file covers them:
+    /// a release page alone, even a tampered one, can't give the app a new version.
+    nonisolated struct SignedRelease: Codable, Equatable, Sendable {
+        var version: String
+        /// Each download's name and SHA-256, in hexadecimal.
+        var sha256: [String: String]
+    }
 
     static let empty = RemoteConfig(items: [])
 

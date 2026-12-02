@@ -215,6 +215,12 @@ review says. Open an issue describing the change instead.
    ```sh
    git tag -a v0.2.0 -m "Chargectl 0.2.0" && git push origin v0.2.0
    ```
+4. Once the release is out, sign it and land `feed/app.json` and its signature
+   by pull request. Until then apps don't offer it:
+
+   ```sh
+   ./scripts/sign-release.sh 0.2.0
+   ```
 
 The [release workflow](.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that

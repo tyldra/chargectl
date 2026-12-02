@@ -3,7 +3,8 @@ import CryptoKit
 import Observation
 
 /// Keeps Chargectl up to date from its GitHub releases. Checks shortly after launch, every hour
-/// and when the Mac wakes; with automatic updates on, or after Later in the dashboard's update prompt,
+/// and when the Mac wakes; a release counts once its maintainers have signed it in the remote config.
+/// With automatic updates on, or after Later in the dashboard's update prompt,
 /// installs a new version once no Chargectl window is open. The helper notices the replaced app,
 /// restarts into its own new version and reopens the app.
 @Observable
@@ -118,6 +119,9 @@ final class Updater {
         guard !isBusy else { return }
         phase = .checking
         failure = nil
+        // It changes without a release, so it is read on the same schedule; first, because it says
+        // which release may be installed.
+        await RemoteContent.shared.refresh()
         do {
             var request = URLRequest(url: AppRelease.feed)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -128,7 +132,9 @@ final class Updater {
             lastChecked = .now
             checkedSinceLaunch = true
             UserDefaults.standard.set(lastChecked, forKey: PreferenceKey.lastUpdateCheck)
-            if AppRelease.isNewer(latest.version, than: DaemonIdentity.version) {
+            if AppRelease.isNewer(latest.version, than: DaemonIdentity.version),
+                latest.signedChecksum(in: RemoteContent.shared.config) != nil
+            {
                 release = latest
                 phase = .available(latest.version)
             } else {
@@ -138,8 +144,6 @@ final class Updater {
         } catch {
             phase = .failed("Could not check for updates: \(error.localizedDescription)")
         }
-        // The remote config changes without a release, so it is read on the same schedule.
-        await RemoteContent.shared.refresh()
     }
 
     func installAvailable() async {
@@ -153,7 +157,10 @@ final class Updater {
         }
         phase = .installing(release.version)
         do {
-            try await Self.replace(app, with: release)
+            guard let checksum = release.signedChecksum(in: RemoteContent.shared.config) else {
+                throw UpdateError.unsigned
+            }
+            try await Self.replace(app, with: release, checksum: checksum)
         } catch {
             failure = (release.version, error.localizedDescription)
             phase = .failed("The update to \(release.version) failed: \(error.localizedDescription)")
@@ -174,9 +181,9 @@ final class Updater {
         return app
     }
 
-    /// Downloads the release, checks it against its published SHA-256, its code signature, bundle
+    /// Downloads the release, checks it against its signed SHA-256, its code signature, bundle
     /// identifier and version, then swaps it in for the installed app in one step.
-    nonisolated private static func replace(_ app: URL, with release: AppRelease) async throws {
+    nonisolated private static func replace(_ app: URL, with release: AppRelease, checksum: String) async throws {
         let files = FileManager.default
         let staging = try files.url(
             for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
@@ -186,12 +193,8 @@ final class Updater {
         let zip = staging.appendingPathComponent("Chargectl.zip")
         try files.moveItem(at: download, to: zip)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.download }
-        let (checksum, checksumResponse) = try await URLSession.shared.data(from: release.checksum)
-        guard (checksumResponse as? HTTPURLResponse)?.statusCode == 200,
-            let expected = String(decoding: checksum, as: UTF8.self).split(separator: " ").first
-        else { throw UpdateError.download }
         let actual = SHA256.hash(data: try Data(contentsOf: zip)).map { String(format: "%02x", $0) }.joined()
-        guard actual == expected.lowercased() else { throw UpdateError.checksum }
+        guard actual == checksum.lowercased() else { throw UpdateError.checksum }
 
         try run("/usr/bin/ditto", "-x", "-k", zip.path, staging.path)
         let new = staging.appendingPathComponent("Chargectl.app")
@@ -251,6 +254,7 @@ enum UpdateError: LocalizedError {
     case noRelease
     case download
     case checksum
+    case unsigned
     case wrongApp
     case tool(String)
 
@@ -258,7 +262,8 @@ enum UpdateError: LocalizedError {
         switch self {
         case .noRelease: "GitHub did not return a release."
         case .download: "The download failed."
-        case .checksum: "The download did not match its checksum."
+        case .checksum: "The download did not match its signed checksum."
+        case .unsigned: "Its maintainers have not signed this release for updates yet."
         case .wrongApp: "The download is not the expected Chargectl version."
         case .tool(let name): "\(name) failed."
         }

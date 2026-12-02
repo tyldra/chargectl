@@ -5,13 +5,11 @@ nonisolated struct AppRelease: Equatable, Sendable {
     var version: String
     /// Chargectl-<version>.zip
     var archive: URL
-    /// Chargectl-<version>.zip.sha256
-    var checksum: URL
 
     static let feed = URL(string: "https://api.github.com/repos/tyldra/chargectl/releases/latest")!
 
     /// nil for a draft or prerelease, a tag that is not vMAJOR.MINOR.PATCH, or a release without
-    /// its zip and checksum.
+    /// its zip. The zip's SHA-256 comes from the signed remote config, not from the release.
     static func parse(_ data: Data) -> AppRelease? {
         nonisolated struct Payload: Decodable {
             nonisolated struct Asset: Decodable {
@@ -32,9 +30,16 @@ nonisolated struct AppRelease: Equatable, Sendable {
         guard components(version) != nil else { return nil }
         let zip = "Chargectl-\(version).zip"
         guard let archive = payload.assets.first(where: { $0.name == zip })?.browserDownloadUrl,
-            let checksum = payload.assets.first(where: { $0.name == zip + ".sha256" })?.browserDownloadUrl
+            archive.absoluteString.hasPrefix("https://github.com/tyldra/chargectl/")
         else { return nil }
-        return AppRelease(version: version, archive: archive, checksum: checksum)
+        return AppRelease(version: version, archive: archive)
+    }
+
+    /// The SHA-256 the remote config gives this release's zip; nil until its maintainers have
+    /// signed this release.
+    func signedChecksum(in config: RemoteConfig) -> String? {
+        guard let signed = config.release, signed.version == version else { return nil }
+        return signed.sha256["Chargectl-\(version).zip"]
     }
 
     /// Compares MAJOR.MINOR.PATCH numerically; false when either is not in that form.

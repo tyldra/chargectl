@@ -366,7 +366,7 @@ struct SettingsPage: View {
                 }
                 .padding(.top, 8)
                 Text(
-                    "Chargectl checks GitHub for a new release when it starts, every hour and when your Mac wakes. Each download is checked against its published checksum and code signature."
+                    "Chargectl checks GitHub for a new release when it starts, every hour and when your Mac wakes. Each download is checked against its signed checksum and code signature."
                 )
                 .font(.system(size: 11.5))
                 .foregroundStyle(.tertiary)
@@ -432,7 +432,7 @@ struct SettingsPage: View {
                         .background(Theme.accent, in: Capsule())
                 }
                 Text(
-                    "Chargectl restarts into the new version. It is downloaded from GitHub and checked against its published checksum and code signature first."
+                    "Chargectl restarts into the new version. It is downloaded from GitHub and checked against its signed checksum and code signature first."
                 )
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)

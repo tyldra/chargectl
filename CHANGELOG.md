@@ -23,6 +23,10 @@ the entry.
 
 ## [Unreleased]
 
+### Security
+
+- **Updates are signed.** Chargectl installs only a zip whose checksum is in the file its maintainers sign with a key kept off GitHub. Until now the checksum came from the same release page as the zip. ([#148](https://github.com/tyldra/chargectl/pull/148))
+
 ### Added
 
 - **One download link for the newest version.** Each release also has `Chargectl.zip`, so `https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip` always gets the newest one. ([#146](https://github.com/tyldra/chargectl/pull/146))
