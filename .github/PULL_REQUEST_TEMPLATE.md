@@ -17,6 +17,7 @@ Delete this section if there is nothing. -->
 
 ### Testing
 
+Regression test: <!-- the test that fails without this change, or why there is none -->
 Tested: <!-- what you ran by hand beyond CI, where, and what you saw -->
 Not tested: <!-- what you could not check, and why -->
 
