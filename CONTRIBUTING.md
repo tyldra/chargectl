@@ -216,9 +216,8 @@ review says. Open an issue describing the change instead.
 
 1. Set `MARKETING_VERSION` in [`project.yml`](project.yml) and move the
    `Unreleased` entries in [`CHANGELOG.md`](CHANGELOG.md) under the new version.
-   Add a one-sentence summary in bold, unless the release has one entry, and
-   keep `### Action needed` ("None. This release needs no changes from you."
-   when there is nothing to do).
+   Add a one-sentence summary in bold, and keep `### Action needed` ("None.
+   This release needs no changes from you." when there is nothing to do).
 2. Open that as a pull request titled `chore: release <version>`, merge it, and
    once `ci` passes on `main`, run the release workflow by hand on `main` (a
    dry run).

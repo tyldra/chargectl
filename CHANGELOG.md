@@ -7,23 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 Each version's section is that release's notes on GitHub.
 
 <!--
-Section order: a one-sentence summary in bold (left out when the release has
-one entry), Action needed (always there; "None. This release needs no changes
-from you." when there is nothing to do), Security, Highlights (3 to 5, only
-for large releases), then Added, Changed, Deprecated, Removed, Fixed. Each
-entry is what a user now sees, with its pull request link and then its
-credits, which list people under Contributors on the release: "by @handle"
-for an outside author, "reported by @handle in #N" for whoever opened the
-issue it fixes, "with @handle" for anyone else who did real work in it (10 or
-more changed lines outside merge commits, or a Co-authored-by line), and
+Section order: a one-sentence summary in bold that a user would repeat, with up
+to two sentences of context, then Action needed (always there; "None. This
+release needs no changes from you." when there is nothing to do), Security,
+Highlights (3 to 5, only for large releases), then Added, Changed, Deprecated,
+Removed, Fixed. Each entry is what a user now sees, with its pull request link
+and then its credits, which list people under Contributors on the release: "by
+@handle" for an outside author, "reported by @handle in #N" for whoever opened
+the issue it fixes, "with @handle" for anyone else who did real work in it (10
+or more changed lines outside merge commits, or a Co-authored-by line), and
 "based on #N by @handle" for an earlier pull request it says it is based on,
 supersedes or replaces. Maintainers, bots and AI tools' accounts get none.
 scripts/credits.sh checks all four before a release; where it misjudges, add
-<!-- credits: skip @handle --> to the entry. scripts/release-notes.sh refuses
-a section after 0.3.12 without Action needed.
+<!-- credits: skip @handle --> to the entry. scripts/release-notes.sh refuses a
+section after 0.3.12 without Action needed.
 -->
 
 ## [Unreleased]
+
+**Releases have a new signing certificate, so this one update needs installing by hand.**
+It also adds Skip This Version and a link to the release notes after each update, and Chargectl now reconnects the charger and keeps your limit when it can't read the hardware or its settings.
 
 ### Action needed
 
