@@ -39,8 +39,8 @@
 # same DerivedData, the Release build took 65 s (v0.2.3); alone on a fresh
 # runner it took 2m41s (dry run 42590886557).
 #
-# Run it by hand on main (Actions > Release > Run workflow) for a dry run: the
-# same checks and the unsigned build for the version in project.yml, without
+# Run it by hand on any branch (Actions > Release > Run workflow) for a dry run:
+# the same checks and the unsigned build for the version in project.yml, without
 # signing, the end-to-end test, attesting, publishing or touching the tap. A dry
 # run never uses the release environment.
 name: Release
