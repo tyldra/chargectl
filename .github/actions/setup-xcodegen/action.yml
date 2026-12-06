@@ -1,0 +1,26 @@
+# Installs the XcodeGen release scripts/env.sh pins (CHARGECTL_XCODEGEN_VERSION), checked
+# against its SHA-256 (CHARGECTL_XCODEGEN_SHA256), so every run generates the project with
+# the same XcodeGen. Run it after checking out the repository.
+name: Set up XcodeGen
+description: Install the XcodeGen version Chargectl pins.
+runs:
+  using: composite
+  steps:
+    - name: Install the XcodeGen scripts/env.sh names
+      shell: bash
+      # The path written to GITHUB_PATH is under RUNNER_TEMP and the version is digits only.
+      run: | # zizmor: ignore[github-env]
+        version=$(sed -n -E 's/^CHARGECTL_XCODEGEN_VERSION=([0-9]+(\.[0-9]+)*)$/\1/p' scripts/env.sh)
+        sha256=$(sed -n -E 's/^CHARGECTL_XCODEGEN_SHA256=([0-9a-f]{64})$/\1/p' scripts/env.sh)
+        if [ -z "$version" ] || [ -z "$sha256" ]; then
+          echo "::error::scripts/env.sh names no CHARGECTL_XCODEGEN_VERSION or CHARGECTL_XCODEGEN_SHA256"
+          exit 1
+        fi
+        dir="$RUNNER_TEMP/xcodegen-$version"
+        mkdir -p "$dir"
+        curl -fsSL --retry 3 -o "$dir/xcodegen.zip" \
+          "https://github.com/yonaskolb/XcodeGen/releases/download/$version/xcodegen.zip"
+        echo "$sha256  $dir/xcodegen.zip" | shasum -a 256 -c -
+        unzip -q "$dir/xcodegen.zip" -d "$dir"
+        echo "$dir/xcodegen/bin" >> "$GITHUB_PATH"
+        "$dir/xcodegen/bin/xcodegen" --version
