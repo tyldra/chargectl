@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Prints the GitHub release notes for a version from its CHANGELOG.md section: the summary,
-# the changes under release headings, install steps and a link to the full diff.
+# Action needed, the changes under release headings, install steps, what the release
+# workflow tested and a link to the full diff. Fails when the section is missing, or when
+# a version after 0.3.12 does not start its changes with an Action needed heading.
 #
 #   ./scripts/release-notes.sh <version>
 set -euo pipefail
@@ -12,6 +14,10 @@ if [[ $# -ne 1 ]]; then
   exit 2
 fi
 version=$1
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "release-notes.sh: not MAJOR.MINOR.PATCH: $version" >&2
+  exit 2
+fi
 zip="Chargectl-$version.zip"
 
 # The version's section, with Keep a Changelog's headings renamed for readers.
@@ -19,6 +25,7 @@ section=$(awk -v heading="## [$version]" '
   index($0, heading) == 1 { take = 1; next }
   take && (/^## \[/ || /^\[[^]]+\]: /) { exit }
   !take { next }
+  /^### Action needed/ { print "## Action needed"; next }
   /^### Highlights/ { print "## Highlights"; next }
   /^### Added/      { print "## New features"; next }
   /^### Changed/    { print "## Changes"; next }
@@ -29,6 +36,17 @@ section=$(awk -v heading="## [$version]" '
   { print }' "$changelog")
 if [[ -z "${section//[[:space:]]/}" ]]; then
   echo "release-notes.sh: CHANGELOG.md has no section for $version" >&2
+  exit 1
+fi
+# Action needed came back after 0.3.12; the sections before it stay as published.
+after_0_3_12() {
+  local major minor patch
+  IFS=. read -r major minor patch <<<"$1"
+  ((major > 0 || minor > 3 || (minor == 3 && patch > 12)))
+}
+if after_0_3_12 "$version" && [[ "$(grep -m1 '^##' <<<"$section")" != '## Action needed' ]]; then
+  echo "release-notes.sh: the $version section in CHANGELOG.md must start its changes with ### Action needed" >&2
+  echo '("None. This release needs no changes from you." when there is nothing to do)' >&2
   exit 1
 fi
 # The compare link at the bottom of CHANGELOG.md; the first release has none.
@@ -78,6 +96,20 @@ Requires an Apple silicon MacBook on macOS 27 or later.
 Chargectl is signed with its own certificate, not an Apple developer one, and is not
 notarized, so macOS blocks the first launch of a downloaded copy. Open it once, then choose **Open Anyway** in System Settings › Privacy &
 Security. Copies installed with Homebrew open normally.
+
+</details>
+
+<details>
+<summary>What was tested</summary>
+
+<br>
+
+Before publishing, the release workflow tested this zip on a GitHub macOS runner. It
+unpacked it as Homebrew and Archive Utility do and checked that the app, its helper and its
+widgets are signed with Chargectl's certificate, built for Apple silicon and carry version
+$version. Then it installed the zip through the Homebrew cask, opened the app, and
+uninstalled it with \`--zap\`, checking that nothing was left. It did not install the helper
+or limit charging: that needs an administrator's approval and a Mac with a battery.
 
 </details>
 
