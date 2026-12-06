@@ -133,9 +133,7 @@ Never:
 - Conventional commits: `type(scope?): description`. Pull requests are squash
   merged with the PR title as the commit subject.
 - A pull request names the issue it resolves, if there is one, with
-  `Closes #<n>`. Outside pull requests need one (`linked-issue`; exemptions in
-  CONTRIBUTING.md); maintainers' do not, and open an issue only for work worth
-  tracking on its own.
+  `Closes #<n>`. Open no issue just for a pull request.
 - Keep changes focused; do not reformat or refactor unrelated code.
 - Pin GitHub Actions to full commit SHAs with the tag in a trailing comment.
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes: what a

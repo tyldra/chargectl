@@ -41,7 +41,7 @@ everything=$(areas true true true true true)
 expect "$nothing" classify README.md CHANGELOG.md docs/assets/icon.png LICENSE
 expect "$nothing" classify .github/PULL_REQUEST_TEMPLATE.md .github/ISSUE_TEMPLATE/bug_report.yml
 expect "$nothing" classify .gitignore docs/assets/screenshots/overview.png
-expect "$nothing" classify .github/VOUCHED.td .github/labeler.yml .github/MAINTAINERS
+expect "$nothing" classify .github/MAINTAINERS
 expect "$(areas false true false false false)" classify App/Dashboard/OverviewPage.swift
 expect "$(areas false true false false false)" classify App/Resources/AppIcon.icon/icon.json Daemon/Resources/Info.plist
 expect "$(areas false true true false false)" classify project.yml

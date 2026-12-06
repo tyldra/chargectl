@@ -1,7 +1,7 @@
 # Dependabot's pull requests, kept as pull requests so every change can be
 # read, land on main by themselves once the ruleset's required checks pass:
-# "ci", plus "linked-issue" and "protected-files" from pull-requests.yml,
-# which pass for Dependabot while every commit is its own signed one. Patch
+# "ci", plus "protected-files" from pull-requests.yml, which passes for
+# Dependabot while every commit is its own signed one. Patch
 # and minor updates merge, GitHub Actions ones included. A failing check
 # leaves any of them open.
 #

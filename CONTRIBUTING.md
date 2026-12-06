@@ -159,23 +159,9 @@ not `fix: update helper code`. A title with two actions describes two
 changes; split them. Keep it lowercase after the colon, with no period, and
 under 64 characters where you can.
 
-The `pr-messages` check fails a pull request whose title is not
-`type(scope?): summary` within 72 characters, or whose title, description or
-commits credit an AI tool.
-
 Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
 `build`, `ci`, `chore`, `revert`. Mark breaking changes with `!` after the type
 or scope and explain the migration in the body.
-
-## Labels and trust
-
-Issues and pull requests carry an `area:` label for the part of Chargectl
-they touch, such as `area: charging` or `area: widgets`; pull requests get
-theirs from the files they change. Anyone may open a pull request. People
-the maintainer trusts, after a merged pull request or a confirmed bug report
-with a fix, are listed in [`.github/VOUCHED.td`](.github/VOUCHED.td), and
-their pull requests are marked `contributor: vouched`. Issues and pull
-requests from people denounced there close automatically.
 
 ## Files only maintainers change
 
@@ -200,15 +186,13 @@ review says. Open an issue describing the change instead.
 ## Pull requests
 
 - Name the issue your change resolves, if there is one, in the description:
-  `Closes #<number>`. A pull request from an outside contributor needs one:
-  the `linked-issue` check fails without it, except for Markdown-only changes.
-  Pull requests from the maintainers in
-  [`.github/MAINTAINERS`](.github/MAINTAINERS) and from Dependabot need none.
+  `Closes #<number>`. For anything beyond a small fix, open or find the issue
+  first, so the change is agreed before you build it.
 - Dependabot's pull requests merge by themselves once the checks pass, except a
   major update, which a maintainer takes over: the auto-merge workflow comments
   once on Dependabot's pull request, and the maintainer merges it or opens their
   own pull request from that commit when the update needs more changes.
-  Dependabot is exempt from `protected-files` and `linked-issue` only while
+  Dependabot is exempt from `protected-files` only while
   every commit is its own signed one; once anyone else pushes to its pull
   request, the exemption ends.
 - Maintainers link issues too, and use `Refs #<number>` for an issue a change
