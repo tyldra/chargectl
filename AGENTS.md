@@ -126,6 +126,11 @@ Never:
   or remove the helper) belongs in `Shared`, where the test target reaches it.
 - Log what the hardware did (`PowerObserver`) separately from what Chargectl
   decided.
+- A change that stops using a file, folder, preference key or label a released
+  version created adds it to `Leftovers.retired` (`Shared/Leftovers.swift`)
+  with the version that dropped it, in the same pull request. Updates remove
+  it; Uninstall, `scripts/uninstall.sh` and the cask's zap in `scripts/cask.sh`
+  must cover it too.
 - Conventional commits: `type(scope?): description`. Pull requests are squash
   merged with the PR title as the commit subject.
 - A pull request names the issue it resolves, if there is one, with
