@@ -27,7 +27,7 @@ a section after 0.3.12 without Action needed.
 
 ### Action needed
 
-None. This release needs no changes from you.
+- **Update by hand once if you have 0.3.12 or older.** Releases are now signed with a new certificate, so the app can't install this update by itself. Run `brew upgrade --cask chargectl`, or download [Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip) and replace the app, then approve the helper when Chargectl asks. Later updates install by themselves again.
 
 ### Added
 

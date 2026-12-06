@@ -33,9 +33,12 @@ cat <<EOF
 Release certificate: $folder/chargectl-release.p12
 SHA-1: $sha1
 
-Store it for the release workflow (run these yourself):
-  base64 -i "$folder/chargectl-release.p12" | gh secret set CHARGECTL_RELEASE_CERTIFICATE
-  printf '%s' '$password' | gh secret set CHARGECTL_RELEASE_CERTIFICATE_PASSWORD
+Store it for the release workflow (run these yourself), and keep the password with the
+.p12, for example in your login Keychain:
+  base64 -i "$folder/chargectl-release.p12" | gh secret set CHARGECTL_RELEASE_CERTIFICATE --env release
+  printf '%s' '$password' | gh secret set CHARGECTL_RELEASE_CERTIFICATE_PASSWORD --env release
+
+Then set expected= in scripts/import-release-certificate.sh to the SHA-1 above.
 
 To sign a local build with it, import it into your login keychain, then build with
 CHARGECTL_RELEASE_CERT=$sha1 ./scripts/package.sh
