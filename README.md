@@ -12,20 +12,14 @@
   <a href="https://github.com/tyldra/chargectl/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/tyldra/chargectl/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/tyldra/chargectl/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/tyldra/chargectl"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
-  <img alt="macOS 27" src="https://img.shields.io/badge/macOS-27-black.svg?logo=apple">
-  <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-arm64-black.svg">
+  <a href="CONTRIBUTING.md"><img alt="Contributions welcome" src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg"></a>
 </p>
 
 <p align="center">
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#widgets">Widgets</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#faq">FAQ</a> ·
   <a href="#install-and-uninstall">Install</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a> ·
-  <a href="SECURITY.md">Security</a>
+  <a href="#how-it-works">Docs</a> ·
+  <a href="https://github.com/tyldra/chargectl/releases">Releases</a> ·
+  <a href="CONTRIBUTING.md">Community</a>
 </p>
 
 <p align="center">
@@ -341,13 +335,16 @@ Needs Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 ```sh
 git clone https://github.com/tyldra/chargectl.git
 cd chargectl
+./scripts/check.sh             # format, build, test and the other CI checks
 ./scripts/install.sh           # build and install the app
 ./scripts/install.sh --logs    # same, then follow the helper's log
 ./scripts/uninstall.sh         # remove everything Chargectl added
 ```
 
-Run `install.sh` again after pulling changes. The helper notices the new app and
-restarts into it. If `Chargectl.app` is deleted, the helper removes itself.
+`install.sh` replaces the installed app and helper with your build, which then
+controls how this Mac charges. Run it again after pulling changes. The helper
+notices the new app and restarts into it. If `Chargectl.app` is deleted, the
+helper removes itself.
 How local builds are signed, and what that changes for the helper, is in
 [CONTRIBUTING.md](CONTRIBUTING.md#signing).
 

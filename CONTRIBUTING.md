@@ -1,14 +1,12 @@
 # Contributing to Chargectl
 
-This guide explains how to propose a change and what makes it easy to accept.
-
 ## Before you start
 
 - Read the [Code of Conduct](CODE_OF_CONDUCT.md). It applies everywhere the
   project operates.
 - Search [existing issues](https://github.com/tyldra/chargectl/issues) first.
-- Every pull request starts from an issue. Find one or open one; for anything
-  larger than a small fix, agree on the approach there before writing code.
+- For anything larger than a small fix, find or open an issue and agree on the
+  approach there before writing code.
 - Report security problems privately through [SECURITY.md](SECURITY.md), never
   in a public issue.
 - Issues labelled `good first issue` and `help wanted` are ready for outside
@@ -16,7 +14,9 @@ This guide explains how to propose a change and what makes it easy to accept.
 
 ## Set up
 
-You need an Apple silicon Mac on macOS 27, Xcode 27 and XcodeGen.
+You need an Apple silicon Mac on macOS 27, Xcode 27 and XcodeGen. CI builds with
+the Xcode and XcodeGen versions [`scripts/env.sh`](scripts/env.sh) names, and the
+build scripts say when yours differ.
 
 ```sh
 brew install xcodegen
@@ -83,8 +83,8 @@ the build is signed ad hoc. Releases are signed with the release certificate.
    | Format | `xcrun swift-format lint --strict --recursive App Daemon Shared Tests Widgets` |
    | Build | `./scripts/build.sh Release` |
    | Test | `./scripts/test.sh` |
-   | Shell | `shellcheck` on every tracked `*.sh` file |
-   | Workflows | `actionlint`, `zizmor`, then `scripts/ci-scope.test.sh` |
+   | Shell | `scripts/ci-scope.test.sh`, then `shellcheck` on every tracked `*.sh` file |
+   | Workflows | `actionlint` and `zizmor` |
    | Cask | `./scripts/check-cask.sh`: the Homebrew tap's `brew style` and `brew audit` on the cask |
 
    Fix formatting with `xcrun swift-format format --in-place --recursive App Daemon Shared Tests Widgets`.
@@ -149,6 +149,10 @@ subject, so the title should follow the format:
 type(optional-scope): short imperative description
 ```
 
+The `pr-messages` check fails a pull request whose title is not
+`type(scope?): summary` within 72 characters, or whose title, description or
+commits credit an AI tool.
+
 Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
 `build`, `ci`, `chore`, `revert`. Mark breaking changes with `!` after the type
 or scope and explain the migration in the body.
@@ -173,8 +177,9 @@ review says. Open an issue describing the change instead.
 - `.github/`: workflows, issue forms, the pull request template and Dependabot.
 - `LICENSE`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` and other
   policy files.
-- `AGENTS.md`.
-- `scripts/check.sh` and `scripts/ci-scope.sh`, which decide what CI checks.
+- `AGENTS.md`, `*/AGENTS.md`, `CLAUDE.md`, `*/CLAUDE.md`, `.claude/` and `.agents/`:
+  agent instructions and settings.
+- `scripts/check.sh` and `scripts/ci-scope.*`, which decide what CI checks.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `import-release-certificate.sh`, `make-release-certificate.sh`, `cask.sh`,
   `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh`,
@@ -184,20 +189,21 @@ review says. Open an issue describing the change instead.
 
 ## Pull requests
 
-- Open an issue first, so the change is agreed before you write it, and name
-  it in the description: `Closes #<number>`. The `linked-issue` check fails
-  without one, unless the pull request changes Markdown files only, such as a
-  typo fix. Pull requests from the maintainers in
-  [`.github/MAINTAINERS`](.github/MAINTAINERS) and from Dependabot need none.
+- Name the issue your change resolves in the description: `Closes #<number>`.
+  The `linked-issue` check fails without one, except for Markdown-only changes
+  and pull requests from the maintainers in
+  [`.github/MAINTAINERS`](.github/MAINTAINERS) or Dependabot.
 - Dependabot's pull requests merge by themselves once the checks pass, except a
-  major update: for one of those, `dependabot-auto-merge` opens a draft pull
-  request on `deps/major/…` from the same commit, where the changes the update
-  needs are made. Dependabot's own pull request closes when that one merges.
-- Link the issue your change fixes, maintainers included: `Fixes #<number>`,
-  or `Refs #<number>` when it fixes part of it. If it continues someone
-  else's pull request, say `Based on #<number>` (or `Supersedes` or
-  `Replaces`). The release uses these links to credit whoever reported the
-  problem or started the work.
+  major update, which a maintainer takes over: the auto-merge workflow comments
+  once on Dependabot's pull request, and the maintainer merges it or opens their
+  own pull request from that commit when the update needs more changes.
+  Dependabot is exempt from `protected-files` and `linked-issue` only while
+  every commit is its own signed one; once anyone else pushes to its pull
+  request, the exemption ends.
+- Maintainers link issues too, and use `Refs #<number>` for an issue a change
+  fixes only in part. If a change continues someone else's pull request, say
+  `Based on #<number>` (or `Supersedes` or `Replaces`). The release uses
+  these links to credit whoever reported the problem or started the work.
 - Fill in the pull request template, including how you verified the change.
 - Keep pull requests small; they are reviewed faster and more thoroughly.
 - All required checks must pass before merge.
@@ -208,10 +214,15 @@ review says. Open an issue describing the change instead.
 
 1. Set `MARKETING_VERSION` in [`project.yml`](project.yml) and move the
    `Unreleased` entries in [`CHANGELOG.md`](CHANGELOG.md) under the new version.
-   Add a one-sentence summary in bold, unless the release has one entry.
-2. Merge that to `main` and run the release workflow by hand on it (a dry
-   run).
-3. Tag it, signed. The release stops on a tag GitHub doesn't show as Verified:
+   Add a one-sentence summary in bold, unless the release has one entry, and
+   keep `### Action needed` ("None. This release needs no changes from you."
+   when there is nothing to do).
+2. Open that as a pull request titled `chore: release <version>`, merge it, and
+   once `ci` passes on `main`, run the release workflow by hand on `main` (a
+   dry run).
+3. Tag the merged `chore: release <version> (#N)` commit, signed. The release
+   stops on a tag GitHub doesn't show as Verified, on any other commit, or on a
+   commit whose `ci` check has not passed:
 
    ```sh
    git tag -s v0.2.0 -m "Chargectl 0.2.0" && git tag -v v0.2.0 && git push origin v0.2.0
@@ -227,13 +238,14 @@ The [release workflow](.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
 the tag matches `project.yml`, the release notes and credits, and the cask; on
 macOS it runs the tests and builds `Chargectl-<version>.zip`.
-Before attesting it, `scripts/e2e-test.sh` tests the zip as users get it:
+Before the zip leaves that job, `scripts/e2e-test.sh` tests it as users get it:
 it checks the signatures, versions and certificate of the app, its helper and
 its widgets, then installs the zip through the cask, opens the app, and
-uninstalls it with `--zap`, checking nothing is left. Once every job is done,
-it publishes the release with
-notes from the changelog, downloads it again to check the checksum and the
-attestation, and opens a pull request that updates the cask in
+uninstalls it with `--zap`, checking nothing is left. A separate Linux job,
+which runs no project code, checks `SHA256SUMS` and attests every file. Then
+the workflow publishes the release with notes from the changelog, downloads it
+again to check the checksums and that each attestation comes from this
+workflow on this tag, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
 Running the workflow by hand from the Actions tab is a dry run: the same checks
 and signed build, with nothing published. `./scripts/package.sh` builds the same
@@ -248,9 +260,10 @@ Contributions are licensed under the project license, Apache-2.0 (see
 [LICENSE](LICENSE)), without additional terms. Submit only work you have the
 right to license that way.
 
-## AI-assisted contributions
+## Your responsibility
 
-AI tools are welcome. You remain responsible for every line you submit: read
-it, test it, and be able to explain it. Commits and pull requests carry no AI
-credit: remove the `Co-authored-by` lines, "Generated with" notes and similar
-that tools add by default. Agents should follow [AGENTS.md](AGENTS.md).
+Whatever tools you use, you are responsible for every line you submit: read it,
+test it, and be able to explain it. Unreviewed generated output is closed.
+Commits and pull requests carry no tool credit: remove the `Co-authored-by`
+lines, "Generated with" notes and similar that tools add by default. Coding
+agents follow [AGENTS.md](AGENTS.md).
