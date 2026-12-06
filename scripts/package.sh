@@ -8,6 +8,8 @@
 # unless CHARGECTL_SIGN_IDENTITY and CHARGECTL_TEAM are set, or with Chargectl's release
 # certificate when CHARGECTL_RELEASE_CERT holds its SHA-1 (CHARGECTL_KEYCHAIN: the keychain
 # it is in, when not the login keychain). See scripts/make-release-certificate.sh.
+# CHARGECTL_UNSIGNED=1 builds that SHA-1 in but leaves the app signed ad hoc: the release
+# workflow's sign job signs it, so the build never sees the certificate.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
@@ -21,7 +23,7 @@ if [[ "$built" != "$version" ]]; then
   echo "package.sh: built version $built does not match project.yml ($version)" >&2
   exit 1
 fi
-if [[ -n "${CHARGECTL_RELEASE_CERT:-}" && -z "${CHARGECTL_TEAM:-}" ]]; then
+if [[ -n "${CHARGECTL_RELEASE_CERT:-}" && -z "${CHARGECTL_TEAM:-}" && "${CHARGECTL_UNSIGNED:-0}" != 1 ]]; then
   keychain=()
   if [[ -n "${CHARGECTL_KEYCHAIN:-}" ]]; then keychain=(--keychain "$CHARGECTL_KEYCHAIN"); fi
   # The helper and the widgets first, then the app that seals them.

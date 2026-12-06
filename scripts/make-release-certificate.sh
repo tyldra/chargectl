@@ -39,7 +39,7 @@ Store it for the release workflow (run these yourself), and keep the password wi
   base64 -i "$folder/chargectl-release.p12" | gh secret set CHARGECTL_RELEASE_CERTIFICATE --env release
   printf '%s' '$password' | gh secret set CHARGECTL_RELEASE_CERTIFICATE_PASSWORD --env release
 
-Then set expected= in scripts/import-release-certificate.sh to the SHA-1 above.
+Then set RELEASE_CERTIFICATE_SHA1 in .github/workflows/release.yml to the SHA-1 above.
 
 To sign a local build with it, import it into your login keychain, then build with
 CHARGECTL_RELEASE_CERT=$sha1 ./scripts/package.sh

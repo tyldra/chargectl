@@ -38,20 +38,17 @@ your own setup, not this table. Human contributors do not need them.
 | Build | `./scripts/build.sh Release` |
 | Test | `./scripts/test.sh` (some suites: `CHARGECTL_TEST_SUITES='ChargePolicyTests' ./scripts/test.sh`) |
 | The jobs and test suites CI picks for your branch | `./scripts/ci-scope.sh areas origin/main`, `./scripts/ci-scope.sh tests origin/main` |
-| Format check | `xcrun swift-format lint --strict --recursive App Daemon Shared Tests Widgets` |
 | Everything CI runs | `./scripts/check.sh` (`--list` shows stages; one stage: `./scripts/check.sh test`). A missing tool (`shellcheck`, `actionlint`, `zizmor`, `brew`) is skipped and named; CI runs `--all`, where a skip fails |
-| Fix formatting | `xcrun swift-format format --in-place --recursive App Daemon Shared Tests Widgets` |
+| Format check; fix formatting | `xcrun swift-format lint --strict --recursive App Daemon Shared Tests Widgets`; `xcrun swift-format format --in-place --recursive App Daemon Shared Tests Widgets` |
 | Package a release zip | `./scripts/package.sh` |
 | Check a release zip: signatures, versions, certificate | `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` |
-| Print the Homebrew cask | `./scripts/cask.sh <version> <sha256>` |
 | Check that a version's changelog entries credit everyone who did real work: authors, reporters, co-authors, earlier pull requests | `./scripts/credits.sh <version>` |
-| Check the cask as the tap's CI does | `./scripts/check.sh cask` |
 | Sign `feed/app.json` after editing it (key in the maintainer's login Keychain) | `swift scripts/remote-config.swift sign feed/app.json` |
 | Sign a published release so apps update to it (only when the user asks) | `./scripts/sign-release.sh <version>` |
 | Retake the README screenshots | `./scripts/screenshots.sh` (after `./scripts/build.sh Debug`; see CONTRIBUTING.md) |
 | Render the dashboard pages, menu bar panel and widgets to PNG files, light and dark, with sample data | `"${TMPDIR:-/tmp}/Chargectl-DerivedData/Build/Products/Debug/Chargectl.app/Contents/MacOS/Chargectl" --render-design <folder> --only <name prefix>` after `./scripts/build.sh Debug`. It never talks to the helper; shot names are in `App/Debug/DesignRender.swift` |
 | Measure the app's CPU with sample data, page by page, without taking the keyboard or mouse | `./scripts/measure-cpu.sh` (or `./scripts/measure-cpu.sh <Chargectl.app>` for another Debug build). Run it after dashboard or menu bar changes |
-| Dry-run the release workflow without publishing, once a change to it is on `main` (only when the user asks) | `gh workflow run release.yml --ref main` |
+| Dry-run the release workflow: checks and the unsigned build, nothing signed or published (only when the user asks) | `gh workflow run release.yml --ref <branch>` |
 
 The build and test scripts regenerate the Xcode project from `project.yml`
 first, so edit `project.yml`, never the generated `.xcodeproj`.
@@ -74,8 +71,7 @@ Commits, pushes of a work branch, pull requests, merges through the required
 checks and issue work follow the user's git policy, in the conversation or in
 their own agent files (for example an automatic mode); where there is none, ask
 first. Add no AI attribution anywhere: no `Co-authored-by` or `Assisted-by`
-naming a model, no "Generated with" lines. GitHub lists a co-author as a
-contributor, and only rewriting `main` removes it. Strip any a tool adds.
+naming a model, no "Generated with" lines. Strip any a tool adds.
 
 Only when the user asks in this conversation:
 
