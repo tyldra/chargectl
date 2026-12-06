@@ -166,8 +166,10 @@ jobs:
       - uses: $/.github/actions/setup-xcodegen
       # Xcode's compilation cache (COMPILATION_CACHE_ENABLE_CACHING in project.yml) is kept
       # between runs, so a build compiles only what changed: about 5 seconds instead of 40 for a
-      # full Release build on a Mac. DerivedData sits at a fixed path so cache entries match; the
-      # key changes with Xcode and each month, which starts the cache afresh. release.yml
+      # full Release build on a Mac. DerivedData sits at a fixed path so cache entries match. The
+      # key names only the Xcode version and the month: main saves one entry, about 300 MB, the
+      # first time it builds in a month, and later runs restore it, so pushes to main do not
+      # fill the 10 GB cache quota. A new month or Xcode starts the cache afresh. release.yml
       # restores the same key for its tests. Only main saves it; pull requests restore main's.
       - name: Choose the DerivedData folder and the cache key
         id: cache
@@ -175,22 +177,22 @@ jobs:
           echo "CHARGECTL_DERIVED_DATA=$RUNNER_TEMP/DerivedData" >> "$GITHUB_ENV"
           echo "key=compilation-cache-$(xcodebuild -version | head -1 | tr -d ' ')-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       - name: Restore the compilation cache
+        id: restore
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
-          key: ${{ steps.cache.outputs.key }}-${{ github.sha }}
-          restore-keys: ${{ steps.cache.outputs.key }}-
+          key: ${{ steps.cache.outputs.key }}
       - name: Check
         env:
           # all, none (build the tests only) or the suites the change reaches.
           CHARGECTL_TEST_SUITES: ${{ needs.changes.outputs.tests }}
         run: ./scripts/check.sh --all format build test
       - name: Save the compilation cache
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
-          key: ${{ steps.cache.outputs.key }}-${{ github.sha }}
+          key: ${{ steps.cache.outputs.key }}
 
   cask:
     # brew style and audit on the cask, as the tap's CI runs them. They need

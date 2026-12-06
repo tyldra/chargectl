@@ -166,7 +166,8 @@ jobs:
         run: echo "version=$(./scripts/version.sh)" >> "$GITHUB_OUTPUT"
 
       # The tests use the compilation cache CI's macOS job keeps on main; the key must match
-      # ci.yml's. The build that is published does not: it is compiled from scratch below.
+      # ci.yml's exactly (Xcode version and month). The build that is published does not: it is
+      # compiled from scratch below.
       - name: Choose the DerivedData folder and the cache key
         id: cache
         run: |
@@ -177,8 +178,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
-          key: ${{ steps.cache.outputs.key }}-${{ github.sha }}
-          restore-keys: ${{ steps.cache.outputs.key }}-
+          key: ${{ steps.cache.outputs.key }}
 
       - name: Format and test
         run: ./scripts/check.sh --all format test
