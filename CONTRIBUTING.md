@@ -78,7 +78,10 @@ the build is signed ad hoc. Releases are signed with the release certificate.
    ./scripts/check.sh
    ```
 
-   Individual stages:
+   `./scripts/check.sh --list` shows the stages and `./scripts/check.sh test`
+   runs one. A stage whose tool is missing (`shellcheck`, `actionlint`,
+   `zizmor`, `brew`) is skipped and named; CI runs `--all`, where a skip
+   fails. The commands behind the stages:
 
    | Stage | Command |
    | --- | --- |
@@ -151,6 +154,11 @@ subject, so the title should follow the format:
 type(optional-scope): short imperative description
 ```
 
+Name one change by its effect: `fix(helper): reconnect wall power on stop`,
+not `fix: update helper code`. A title with two actions describes two
+changes; split them. Keep it lowercase after the colon, with no period, and
+under 64 characters where you can.
+
 The `pr-messages` check fails a pull request whose title is not
 `type(scope?): summary` within 72 characters, or whose title, description or
 commits credit an AI tool.
@@ -211,6 +219,7 @@ review says. Open an issue describing the change instead.
 - All required checks must pass before merge.
 - A maintainer will review, usually within a few working days. If there is no
   response after a week, a polite ping on the pull request is welcome.
+- Answer review comments with new commits; the history is squashed on merge.
 
 ## Releasing
 
