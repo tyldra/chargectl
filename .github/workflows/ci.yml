@@ -209,12 +209,11 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@61b401267256bb9c047d6d1481b176d5772a0ba7 # 2026.11.23.1
         with:
           token: ${{ github.token }}
-      # check-cask.sh checks with the newest Homebrew, as the tap's CI does.
-      # Updating first lets the gem cache key follow Homebrew's Gemfile.lock.
-      - name: Update Homebrew
+      # setup-homebrew checks out the newest Homebrew, so the gem cache key follows its
+      # Gemfile.lock. check-cask.sh updates Homebrew itself in CI.
+      - name: Find Homebrew's gems
         id: brew
         run: |
-          brew update --quiet
           repo=$(brew --repository)
           echo "gems-path=$repo/Library/Homebrew/vendor/bundle/ruby/" >> "$GITHUB_OUTPUT"
           echo "gems-hash=$(shasum -a 256 "$repo/Library/Homebrew/Gemfile.lock" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
