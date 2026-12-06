@@ -18,6 +18,9 @@
 #   Development. Maintainers, Dependabot and Markdown-only changes need none.
 #   It reruns when the description changes, which is why it is not a job in
 #   ci.yml: an edit must not rerun the build.
+# - pr-messages (advisory until the ruleset requires it): the title is a
+#   conventional commit subject of at most 72 characters, and neither the
+#   title, the description nor any commit message credits an AI tool or model.
 # - labeler: area labels by changed paths (.github/labeler.yml).
 # - contributors: reads .github/VOUCHED.td (github.com/mitchellh/vouch);
 #   closes issues and pull requests from denounced authors and labels pull
@@ -193,6 +196,74 @@ jobs:
             exit 0
           fi
           echo '::error::Link the issue this pull request resolves: add "Closes #<number>" to its description. Open an issue first if there is none. A change to Markdown files alone needs no issue.'
+          exit 1
+
+  pr-messages:
+    name: pr-messages
+    # Dependabot writes long titles and no attribution; a skipped job counts
+    # as passing.
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check the title, description and commit messages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          COMMITS: ${{ github.event.pull_request.commits }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The title becomes the squash commit's subject.
+          types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+          subject="^($types)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^[:space:]](.*[^.[:space:]])?$"
+          # A credit to an AI tool or model, in a trailer or a tool's footer.
+          ai='(claude|anthropic|copilot|cursor|gpt|openai)'
+          attribution="^[[:space:]]*(co-authored-by|assisted-by):.*$ai|noreply@anthropic[.]com|generated (with|by) [^[:alnum:]]*$ai"
+          # More commits than the API lists (250) cannot all be read.
+          if [ "$COMMITS" -ge 250 ]; then
+            echo "::error::$COMMITS commits: too many to check. Squash the branch."
+            exit 1
+          fi
+          # A failed read stops the step (bash -e) instead of passing it.
+          messages=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/commits" --jq '.[] | .commit.message')
+          # The list shows the pull request as it is now; the result lands on the
+          # commit that started this run. A moved head fails.
+          head=$(gh api "repos/$REPO/pulls/$NUMBER" --jq .head.sha)
+          if [ "$head" != "$HEAD_SHA" ]; then
+            echo "::error::The head moved since this run started; the newer run judges it."
+            exit 1
+          fi
+          errors=()
+          if [[ ! $TITLE =~ $subject ]]; then
+            errors+=("The title is not a conventional commit subject: type(scope): summary, with type one of ${types//|/, } and no period at the end.")
+          elif [ ${#TITLE} -gt 72 ]; then
+            errors+=("The title is ${#TITLE} characters; the limit is 72.")
+          fi
+          found=$(printf '%s\n%s\n%s\n' "$TITLE" "$BODY" "$messages" | grep -iE "$attribution" || true)
+          if [ -n "$found" ]; then
+            errors+=("The title, description or a commit message credits an AI tool. Remove the line from the description, and reword or squash the commits.")
+          fi
+          if [ ${#errors[@]} -eq 0 ]; then
+            echo "The title and messages follow the conventions."
+            exit 0
+          fi
+          # The text comes from the pull request; keep it from being read as
+          # workflow commands.
+          stop=$(openssl rand -hex 16)
+          echo "::stop-commands::$stop"
+          printf 'Title: %s\n' "$TITLE"
+          if [ -n "$found" ]; then
+            echo "Attribution found:"
+            printf '  %s\n' "$found"
+          fi
+          echo "::$stop::"
+          for error in "${errors[@]}"; do echo "::error::$error"; done
           exit 1
 
   labeler:
