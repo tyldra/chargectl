@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end test of a packaged Chargectl release, run by the release workflow on
-# the runner that built it, before anything is attested or published.
+# the signed zip, in a job with no secrets, before anything is attested or published.
 #
 #   ./scripts/e2e-test.sh <Chargectl-<version>.zip>
 #

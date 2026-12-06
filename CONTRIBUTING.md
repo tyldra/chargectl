@@ -47,13 +47,14 @@ the build is signed ad hoc. Releases are signed with the release certificate.
   release certificate; otherwise the app asks to install it again.
 - **Release certificate:** `./scripts/make-release-certificate.sh <folder>`
   creates a self-signed code-signing certificate and prints the commands that
-  store it as secrets of the `release` environment, which only `main` and `v*`
-  tags may use. Releases are then signed with it,
+  store it as secrets of the `release` environment, which only `v*` tags may
+  use. Releases are then signed with it,
   its SHA-1 is built into the app and the helper, and updates replace the helper
   without a password. Keep the `.p12` and its password private and backed up:
   a new certificate makes everyone update by hand once. The release
   workflow fails in this repository when the secrets are missing or hold a
-  different certificate ([`scripts/import-release-certificate.sh`](scripts/import-release-certificate.sh)).
+  different certificate (the `sign` job in
+  [`release.yml`](.github/workflows/release.yml)).
 - **With a team:** Install Helper registers the helper with SMAppService. It is
   listed under Chargectl in Login Items, you turn it on once, and the approval
   carries over to updates. The helper only accepts the Chargectl app signed by
@@ -172,12 +173,14 @@ review says. Open an issue describing the change instead.
 
 - `.github/`: workflows, issue forms, the pull request template and Dependabot.
 - `LICENSE`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` and other
-  policy files.
-- `AGENTS.md`, `*/AGENTS.md`, `CLAUDE.md`, `*/CLAUDE.md`, `.claude/` and `.agents/`:
-  agent instructions and settings.
-- `scripts/check.sh` and `scripts/ci-scope.*`, which decide what CI checks.
+  policy files, also under `docs/`.
+- `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`, `.agents/`, `.cursor/` and
+  `.mcp.json`, in any folder: agent instructions and settings.
+- `scripts/check.sh`, `scripts/ci-scope.*` and the scripts they run
+  (`build.sh`, `test.sh`, `env.sh`, `generate.sh`), which decide what CI
+  checks, and `project.yml`, which sets how the app is built and signed.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
-  `import-release-certificate.sh`, `make-release-certificate.sh`, `cask.sh`,
+  `make-release-certificate.sh`, `cask.sh`,
   `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh`,
   `sign-release.sh` and `remote-config.swift` in `scripts/`.
 - `feed/`, which says what the app shows and which release it installs.
@@ -232,8 +235,10 @@ review says. Open an issue describing the change instead.
 The [release workflow](.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
 the tag matches `project.yml`, the release notes and credits, and the cask; on
-macOS it runs the tests and builds `Chargectl-<version>.zip`.
-Before the zip leaves that job, `scripts/e2e-test.sh` tests it as users get it:
+macOS it runs the tests and builds `Chargectl-<version>.zip` without any secret.
+A separate macOS job, the only one in the `release` environment, checks out
+nothing and signs that zip with the release certificate. Then, in a job with no
+secrets, `scripts/e2e-test.sh` tests the signed zip as users get it:
 it checks the signatures, versions and certificate of the app, its helper and
 its widgets, then installs the zip through the cask, opens the app, and
 uninstalls it with `--zap`, checking nothing is left. Then it installs it again
@@ -245,10 +250,10 @@ the workflow publishes the release with notes from the changelog, downloads it
 again to check the checksums and that each attestation comes from this
 workflow on this tag, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
-Running the workflow by hand on `main` from the Actions tab is a dry run: the
-same checks and signed build, with nothing published. Other branches cannot use
-the `release` environment, so a change to the workflow gets its dry run once it
-is merged. `./scripts/package.sh` builds the same
+Running the workflow by hand from the Actions tab is a dry run: the same checks
+and the unsigned build, without signing, the end-to-end test or publishing. It
+never uses the `release` environment, so it runs on any branch, and the sign
+and end-to-end jobs run only for a tag. `./scripts/package.sh` builds the same
 zip locally, and `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` runs the
 unpacked checks on it. The install, open and uninstall part runs only on a
 GitHub Actions runner: on your Mac it would replace your copy of Chargectl and

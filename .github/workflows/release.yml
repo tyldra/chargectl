@@ -5,21 +5,26 @@
 # The tag must be signed and point at the release commit on main, "chore: release
 # <version> (#N)", after the required ci check passed on it. It must match
 # MARKETING_VERSION in project.yml, and CHANGELOG.md must have a section for that
-# version. Six jobs:
+# version. Eight jobs:
 #   verify    (Linux) checks the tag and its commit, the tag against project.yml,
 #             the release notes and the credits in CHANGELOG.md, the shell
 #             scripts and the workflows
 #   cask      (Linux) the Homebrew tap's own checks on the cask
 #   build     (macOS) runs the format check and the tests, then builds
-#             Chargectl-<version>.zip from scratch, signs it, tests it end to
-#             end (scripts/e2e-test.sh: installs it through the cask, opens it,
-#             uninstalls it with --zap and again as Settings › Uninstall does)
-#             and writes SHA256SUMS. The zip and its checksum
-#             are also copied to Chargectl.zip and Chargectl.zip.sha256, so one
-#             link always gets the newest release. It runs project code, so it
+#             Chargectl-<version>.zip from scratch, signed ad hoc and naming the
+#             release certificate. It runs project code, so it reads no secret,
 #             gets no identity token and signs nothing
-#   attest    (Linux) once verify, cask and build passed: checks SHA256SUMS and
-#             attests every file in it. It runs no project code
+#   sign      (macOS) the only job in the release environment, which only v*
+#             tags may use: signs build's app with the release certificate. It
+#             checks out nothing and runs no project code
+#   e2e       (macOS) tests the signed zip end to end (scripts/e2e-test.sh:
+#             installs it through the cask, opens it, uninstalls it with --zap
+#             and again as Settings › Uninstall does), then writes the cask and
+#             SHA256SUMS. The zip and its checksum are also copied to
+#             Chargectl.zip and Chargectl.zip.sha256, so one link always gets the
+#             newest release. It reads no secret
+#   attest    (Linux) once the checks and the end-to-end test passed: checks
+#             SHA256SUMS and attests every file in it. It runs no project code
 #   publish   (Linux) after attest: the GitHub release with the zips, their
 #             checksums, SHA256SUMS and the Homebrew cask, then downloads them
 #             again and checks the checksums and that each attestation comes
@@ -27,7 +32,7 @@
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
-# Only the build needs macOS; the checking jobs run beside it on Linux.
+# Only build, sign and e2e need macOS; the checking jobs run beside them on Linux.
 # A failed homebrew job can be rerun on its own; the release stays published.
 #
 # The tests and the build share one runner on purpose. After the tests, in the
@@ -35,9 +40,9 @@
 # runner it took 2m41s (dry run 42590886557).
 #
 # Run it by hand on main (Actions > Release > Run workflow) for a dry run: the
-# same checks and signed build for the version in project.yml, without attesting,
-# publishing or touching the tap. The release environment refuses other branches,
-# so a change to this file gets its dry run once it is on main.
+# same checks and the unsigned build for the version in project.yml, without
+# signing, the end-to-end test, attesting, publishing or touching the tap. A dry
+# run never uses the release environment.
 name: Release
 
 on:
@@ -47,6 +52,14 @@ on:
 
 # Each job asks for what it needs.
 permissions: {}
+
+env:
+  # SHA-1 of the release certificate (scripts/make-release-certificate.sh). Public; the private
+  # key exists only in the release environment's secrets and the maintainer's backup. Replaced
+  # after 0.3.12, when the earlier key had no backup; 0.3.12 and older update by hand once.
+  # build writes it into the app, the helper and the widgets; sign refuses any other certificate.
+  RELEASE_CERTIFICATE_SHA1: 4B01BDE296B50C3F6DDA446523A5AE48268A759F
+  UPSTREAM: tyldra/chargectl
 
 # bash with pipefail, so a failing command in a pipe fails its step.
 defaults:
@@ -151,20 +164,15 @@ jobs:
 
       - name: Check the shell scripts and workflows
         run: ./scripts/check.sh --all shell workflows
-
   build:
-    name: Build, sign and test
+    name: Build and test
     runs-on: xcode-27
     # About four times the slowest run: 4.7 minutes.
     timeout-minutes: 20
-    # The release certificate's secrets live in this environment, which only main and v* tags
-    # may use, so a workflow changed on another branch cannot read them.
-    environment: release
     permissions:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
-      sha256: ${{ steps.package.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -196,48 +204,160 @@ jobs:
       - name: Format and test
         run: ./scripts/check.sh --all format test
 
-      - name: Import the release certificate
-        env:
-          CERTIFICATE: ${{ secrets.CHARGECTL_RELEASE_CERTIFICATE }}
-          PASSWORD: ${{ secrets.CHARGECTL_RELEASE_CERTIFICATE_PASSWORD }}
-        run: ./scripts/import-release-certificate.sh
-
+      # Signed ad hoc, naming the release certificate, which the sign job signs it with. A fork
+      # names none and its release stays ad hoc.
       - name: Build and package
         id: package
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          CHARGECTL_RELEASE_CERT: ${{ github.repository == env.UPSTREAM && env.RELEASE_CERTIFICATE_SHA1 || '' }}
+          CHARGECTL_UNSIGNED: "1"
           # From scratch, not from the compilation cache: what is published is built only from
           # this commit.
           CHARGECTL_COMPILATION_CACHE: "0"
+        run: echo "zip=$(./scripts/package.sh "$RUNNER_TEMP/unsigned")" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the unsigned zip for signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: ${{ steps.package.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    # Installed helpers replace themselves only with a helper signed by this exact
+    # certificate, so a release signed with anything else makes every user install the
+    # helper again. In this repository a missing or different certificate therefore fails
+    # the release. A fork has no secrets and keeps the ad hoc build.
+    name: Sign with the release certificate
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: xcode-27
+    timeout-minutes: 10
+    # The release certificate's secrets live in this environment, which only v* tags may use,
+    # so a workflow changed on a branch cannot read them.
+    environment: release
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: ${{ runner.temp }}/unsigned
+
+      - name: Sign the app, its helper and its widgets
+        env:
+          CERTIFICATE: ${{ secrets.CHARGECTL_RELEASE_CERTIFICATE }}
+          PASSWORD: ${{ secrets.CHARGECTL_RELEASE_CERTIFICATE_PASSWORD }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          zip=$(./scripts/package.sh "$RUNNER_TEMP/dist")
-          sha256=$(awk '{ print $1 }' "$zip.sha256")
-          ./scripts/cask.sh "$VERSION" "$sha256" > "$RUNNER_TEMP/dist/chargectl.rb"
-          {
-            echo "zip=$zip"
-            echo "sha256=$sha256"
-          } >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          zip="Chargectl-$VERSION.zip"
+          mkdir "$RUNNER_TEMP/app" "$RUNNER_TEMP/signed"
+          if [[ -z "$CERTIFICATE" ]]; then
+            if [[ "$GITHUB_REPOSITORY" == "$UPSTREAM" ]]; then
+              echo "::error::The release certificate secrets are missing. A release signed ad hoc would make every user install the helper again."
+              exit 1
+            fi
+            echo "::notice::No release certificate; this release is signed ad hoc."
+            cp "$RUNNER_TEMP/unsigned/$zip" "$RUNNER_TEMP/signed/$zip"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          keychain_password=$(openssl rand -base64 24)
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/release.p12"
+          security import "$RUNNER_TEMP/release.p12" -f pkcs12 -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/release.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          # Self-signed, so not "valid" to find-identity -v; take the first code-signing identity.
+          sha1=$(security find-identity -p codesigning "$keychain" | awk '/[0-9A-F]{40}/ { print $2; exit }')
+          if [[ -z "$sha1" ]]; then
+            echo "::error::The release certificate has no code-signing identity."
+            exit 1
+          fi
+          if [[ "$GITHUB_REPOSITORY" == "$UPSTREAM" && "$sha1" != "$RELEASE_CERTIFICATE_SHA1" ]]; then
+            echo "::error::The release certificate is $sha1, not $RELEASE_CERTIFICATE_SHA1. Installed helpers would refuse this release."
+            exit 1
+          fi
+          ditto -x -k "$RUNNER_TEMP/unsigned/$zip" "$RUNNER_TEMP/app"
+          app="$RUNNER_TEMP/app/Chargectl.app"
+          named=$(/usr/libexec/PlistBuddy -c 'Print :ChargectlReleaseCertificate' "$app/Contents/Info.plist")
+          if [[ "$named" != "$sha1" ]]; then
+            echo "::error::The app names the certificate '$named', not $sha1."
+            exit 1
+          fi
+          # The helper and the widgets first, then the app that seals them.
+          for code in "$app/Contents/MacOS/Chargectl Service" "$app/Contents/PlugIns/ChargectlWidgets.appex" "$app"; do
+            codesign --force --options runtime --preserve-metadata=identifier,entitlements \
+              --sign "$sha1" --keychain "$keychain" "$code"
+          done
+          codesign --verify --strict \
+            -R="identifier \"com.tyldra.chargectl\" and certificate leaf = H\"$sha1\"" "$app"
+          codesign --verify --strict \
+            -R="identifier \"com.tyldra.chargectl.daemon\" and certificate leaf = H\"$sha1\"" \
+            "$app/Contents/MacOS/Chargectl Service"
+          codesign --verify --deep --strict "$app"
+          security delete-keychain "$keychain"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/signed/$zip"
+          echo "Signed with the release certificate $sha1."
+
+      - name: Keep the signed zip for testing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: ${{ runner.temp }}/signed/
+          if-no-files-found: error
+          retention-days: 7
+
+  e2e:
+    name: Test the signed zip
+    needs: [build, sign]
+    if: github.event_name == 'push'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.files.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/select-xcode
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: ${{ runner.temp }}/dist
 
       # The zip as users get it: unpacked and checked, then installed through the
       # cask, opened, and uninstalled with --zap. The runner is thrown away after.
       - name: Test the zip end to end
         env:
-          ZIP: ${{ steps.package.outputs.zip }}
+          VERSION: ${{ needs.build.outputs.version }}
           CHARGECTL_E2E_INSTALL: "1"
-        run: ./scripts/e2e-test.sh "$ZIP"
+        run: ./scripts/e2e-test.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip"
 
       # Chargectl.zip and its checksum are what the latest-download link gets.
       # SHA256SUMS lists every file the release publishes; attest signs each one.
-      - name: Write the checksums
+      - name: Write the cask and the checksums
+        id: files
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           cd "$RUNNER_TEMP/dist"
+          shasum -a 256 "Chargectl-$VERSION.zip" > "Chargectl-$VERSION.zip.sha256"
+          sha256=$(awk '{ print $1 }' "Chargectl-$VERSION.zip.sha256")
+          "$GITHUB_WORKSPACE/scripts/cask.sh" "$VERSION" "$sha256" > chargectl.rb
           cp "Chargectl-$VERSION.zip" Chargectl.zip
           shasum -a 256 Chargectl.zip > Chargectl.zip.sha256
           shasum -a 256 "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
             Chargectl.zip Chargectl.zip.sha256 chargectl.rb > SHA256SUMS
           cat SHA256SUMS
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
       - name: Keep the release files for attesting and publishing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -273,7 +393,7 @@ jobs:
     # The only job that can mint an identity token, so it runs no project code:
     # it checks the files against SHA256SUMS and attests them.
     name: Attest build provenance
-    needs: [verify, build, cask]
+    needs: [verify, build, cask, sign, e2e]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -296,7 +416,7 @@ jobs:
 
   publish:
     name: Publish the release
-    needs: [verify, build, cask, attest]
+    needs: [verify, build, cask, sign, e2e, attest]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -362,11 +482,11 @@ jobs:
 
   homebrew:
     name: Update the Homebrew tap
-    needs: [build, publish]
+    needs: [build, e2e, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # The app's key lives in this environment, which only main and v* tags may
-    # use, so a workflow changed on another branch cannot read it.
+    # The app's key lives in this environment, which only v* tags may use, so a
+    # workflow changed on a branch cannot read it.
     environment: release
     permissions:
       contents: read
@@ -403,7 +523,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           VERSION: ${{ needs.build.outputs.version }}
-          SHA256: ${{ needs.build.outputs.sha256 }}
+          SHA256: ${{ needs.e2e.outputs.sha256 }}
           BOT: ${{ steps.token.outputs.app-slug }}[bot]
         run: |
           branch="chargectl-$VERSION"
