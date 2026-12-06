@@ -19,7 +19,7 @@ gets the newest. The app updates itself.
 
 ## Skills
 
-Before working in an area below, load its skill from `~/.agents/skills/`.
+Before working in an area below, load the matching skill if your setup has it.
 Everyday skills (Git, GitHub, CI and releases, writing, this file) come from
 your own setup, not this table. Human contributors do not need them.
 
@@ -68,26 +68,40 @@ A new kind of file goes in a list in `scripts/ci-scope.sh` with a case in
 
 Run `./scripts/check.sh` once before saying the work is done.
 
-## Never run
+## Version control and limits
 
-- `./scripts/install.sh`, `./scripts/uninstall.sh` or `./scripts/run.sh`
+Commits, pushes of a work branch, pull requests, merges through the required
+checks and issue work follow the user's git policy, in the conversation or in
+their own agent files (for example an automatic mode); where there is none, ask
+first. Add no AI attribution anywhere: no `Co-authored-by` or `Assisted-by`
+naming a model, no "Generated with" lines. GitHub lists a co-author as a
+contributor, and only rewriting `main` removes it. Strip any a tool adds.
+
+Only when the user asks in this conversation:
+
+- Tags and releases. A `v*` tag publishes a release. Tag only the
+  `chore: release X.Y.Z (#N)` commit, and never move or delete a published tag.
+- Force pushes and rewrites of pushed history. Undo a merged change with
+  `git revert`, a `revert:` subject naming what it undoes and a body saying why.
+- Other commands that change GitHub state (`gh repo edit`, `gh label`,
+  `gh release create`, `gh secret`, `gh api -X POST|PUT|PATCH|DELETE`).
+
+Never:
+
+- Push straight to `main`: changes land only by pull request, so "push to
+  main" means push a branch and open one. A squash merge passes
+  `--subject "<title> (#<number>)"` and `--body`.
+- Merge a pull request that adds shared workflows, self-hosted runners or new
+  release jobs. It is a design and waits for the maintainer's approval.
+- Run `./scripts/install.sh`, `./scripts/uninstall.sh` or `./scripts/run.sh`
   unless the user asks. They change how the Mac charges.
-- `scripts/e2e-test.sh` with `CHARGECTL_E2E_INSTALL=1` and CI variables set:
-  its install part replaces `/Applications/Chargectl.app` and its zap deletes
-  the user's settings, history and helper. It runs only in the release workflow.
-- Anything that writes SMC keys or PowerUIAgent preferences outside the app.
-- Commits, pushes of a work branch, pull requests, merges through the
-  required checks, and issue work for the change, unless the user asks,
-  in the conversation or in standing instructions (for example an automatic
-  mode in their own agent files).
-- A force push, a rewrite of pushed history, a tag or a release, unless the
-  user asks in this conversation. A `v*` tag publishes a release.
-- Any other command that changes GitHub state (`gh repo edit`, `gh label`,
-  `gh release create`, `gh secret`, `gh api -X POST|PUT|PATCH|DELETE`),
-  unless the user asks in this conversation.
-- Edits to the files CONTRIBUTING lists under "Files only maintainers change",
-  unless you work as the maintainer: the `protected-files` check fails the
-  pull request.
+- Run `scripts/e2e-test.sh` with `CHARGECTL_E2E_INSTALL=1` and CI variables
+  set: its install part replaces `/Applications/Chargectl.app` and its zap
+  deletes the user's settings, history and helper. Only the release workflow
+  runs it.
+- Write SMC keys or PowerUIAgent preferences outside the app.
+- Edit the files CONTRIBUTING lists under "Files only maintainers change",
+  unless you work for a maintainer: the `protected-files` check fails them.
 
 ## Where things live
 
@@ -107,21 +121,15 @@ Run `./scripts/check.sh` once before saying the work is done.
 
 - Charging decisions belong in `ChargePolicy`, which is pure and tested. The
   daemon only reads hardware and applies decisions.
+- Helper lifecycle logic that can be tested (when to install, replace, restart
+  or remove the helper) belongs in `Shared`, where the test target reaches it.
 - Log what the hardware did (`PowerObserver`) separately from what Chargectl
   decided.
 - Conventional commits: `type(scope?): description`. Pull requests are squash
   merged with the PR title as the commit subject.
-- No AI attribution in commits, squash merges, pull requests or issues: no
-  `Co-authored-by` or `Assisted-by` naming Claude, Cursor, Copilot or any
-  model, and no "Generated with" lines. GitHub lists a co-author as a
-  contributor, and only rewriting `main` removes it. Strip any a tool adds.
-- A pull request closes an issue: find or open it first and put
-  `Closes #<n>` in the body. The required `linked-issue` check fails without
-  one, except for Markdown-only changes and pull requests from the maintainers
-  in `.github/MAINTAINERS`, Dependabot, or `dependabot-auto-merge`'s working
-  pull request for a major update. Maintainers open an issue when the
-  work is worth tracking on its own: a bug report, a feature, or work spread
-  over several pull requests.
+- A pull request names the issue it resolves with `Closes #<n>`; the
+  `linked-issue` rule and its exemptions are in CONTRIBUTING.md. Maintainers
+  open an issue only for work worth tracking on its own.
 - Keep changes focused; do not reformat or refactor unrelated code.
 - Pin GitHub Actions to full commit SHAs with the tag in a trailing comment.
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes: what a
@@ -134,6 +142,7 @@ Run `./scripts/check.sh` once before saying the work is done.
 A change is done when:
 
 1. `./scripts/check.sh` passes locally.
-2. New behavior has a test that fails without the change.
+2. New behavior has a test that fails without the change, and every fix has a
+   regression test, or the pull request says why it cannot.
 3. The PR description states what changed, why, and the exact commands used to
    verify it, including the Mac it ran on for charging changes.
