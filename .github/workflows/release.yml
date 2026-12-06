@@ -139,7 +139,7 @@ jobs:
         run: ./scripts/check.sh --all shell
 
   build:
-    name: Build, sign, test and attest
+    name: Build, sign and test
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
