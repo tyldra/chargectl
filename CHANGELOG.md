@@ -31,15 +31,15 @@ None. This release needs no changes from you.
 
 ### Added
 
-- **Skip This Version.** The update prompt can put a version away: Chargectl stops offering it and won't install it on its own. Check for Updates in Settings still shows it, and the next version is offered as usual. ([#PR](https://github.com/tyldra/chargectl/pull/PR))
-- **See what changed after an update.** The first time the dashboard opens on a new version, it says which version you updated from and links to that version's release notes. ([#PR](https://github.com/tyldra/chargectl/pull/PR))
+- **Skip This Version.** The update prompt can put a version away: Chargectl stops offering it and won't install it on its own. Check for Updates in Settings still shows it, and the next version is offered as usual. ([#163](https://github.com/tyldra/chargectl/pull/163))
+- **See what changed after an update.** The first time the dashboard opens on a new version, it says which version you updated from and links to that version's release notes. ([#163](https://github.com/tyldra/chargectl/pull/163))
 
 ### Fixed
 
 - **The charger always comes back when Chargectl stops.** If the helper can't read whether wall power is cut, it now reconnects it anyway when it stops, sleeps, uninstalls or can't read the battery, and logs it if that fails. ([#159](https://github.com/tyldra/chargectl/pull/159))
 - **Damaged settings no longer reset your limit.** If the settings file can't be read, Chargectl keeps it aside, starts from the defaults and says so in the log, instead of taking macOS's limit as your new one. ([#159](https://github.com/tyldra/chargectl/pull/159))
 - **A slow helper no longer looks like a failure.** When the helper answers late, Chargectl says the command may still have run and checks again, instead of reporting an error. ([#159](https://github.com/tyldra/chargectl/pull/159))
-- **Update checks no longer run into GitHub's limit.** Chargectl finds the newest release without GitHub's API, which allows 60 requests an hour for everyone on the same network, so Macs in an office or school keep getting updates. ([#PR](https://github.com/tyldra/chargectl/pull/PR))
+- **Update checks no longer run into GitHub's limit.** Chargectl finds the newest release without GitHub's API, which allows 60 requests an hour for everyone on the same network, so Macs in an office or school keep getting updates. ([#163](https://github.com/tyldra/chargectl/pull/163))
 
 ## [0.3.12] - 2026-12-02
 
