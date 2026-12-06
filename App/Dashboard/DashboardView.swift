@@ -38,6 +38,7 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     toolbar
                     NoticeStack(model: model, includeService: page == .overview)
+                    UpdatedBanner()
                     RemoteBanners()
                     content
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -65,7 +66,7 @@ struct DashboardView: View {
         .ignoresSafeArea(edges: .top)
         .onAppear {
             Dashboard.show()
-            Updater.announceNewVersion()
+            Updater.shared.announceNewVersion()
         }
         .onDisappear { Dashboard.didClose() }
         .onOpenURL { url in

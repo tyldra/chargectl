@@ -2,26 +2,37 @@ import Foundation
 import Testing
 
 @Suite struct AppReleaseTests {
-    func payload(tag: String = "v0.2.0", draft: Bool = false, prerelease: Bool = false, assets: [String]? = nil)
-        -> Data
-    {
-        let names = assets ?? ["Chargectl-0.2.0.zip", "chargectl.rb"]
-        let list = names.map {
-            #"{"name":"\#($0)","browser_download_url":"https://github.com/tyldra/chargectl/releases/download/\#(tag)/\#($0)"}"#
-        }
-        return Data(
-            #"{"tag_name":"\#(tag)","draft":\#(draft),"prerelease":\#(prerelease),"assets":[\#(list.joined(separator: ","))]}"#
-                .utf8)
+    func latest(_ url: String) -> AppRelease? {
+        URL(string: url).flatMap { AppRelease.parse(latest: $0) }
     }
 
-    @Test func parsesTheZip() throws {
-        let release = try #require(AppRelease.parse(payload()))
+    @Test func readsTheTagTheLatestRedirectEndsAt() throws {
+        let release = try #require(latest("https://github.com/tyldra/chargectl/releases/tag/v0.2.0"))
         #expect(release.version == "0.2.0")
-        #expect(release.archive.lastPathComponent == "Chargectl-0.2.0.zip")
+        #expect(
+            release.archive.absoluteString
+                == "https://github.com/tyldra/chargectl/releases/download/v0.2.0/Chargectl-0.2.0.zip")
+    }
+
+    @Test func downloadsOnlyFromThisRepository() {
+        #expect(latest("https://github.com/someone/chargectl/releases/tag/v0.2.0") == nil)
+        #expect(latest("https://example.com/tyldra/chargectl/releases/tag/v0.2.0") == nil)
+        #expect(latest("http://github.com/tyldra/chargectl/releases/tag/v0.2.0") == nil)
+        #expect(latest("https://github.com:8443/tyldra/chargectl/releases/tag/v0.2.0") == nil)
+        #expect(latest("https://github.com/tyldra/chargectl/releases/tag/v0.2.0?x=1") == nil)
+    }
+
+    @Test func skipsPagesThatAreNotARelease() {
+        // GitHub shows the list of releases when there is no latest one.
+        #expect(latest("https://github.com/tyldra/chargectl/releases") == nil)
+        #expect(latest("https://github.com/tyldra/chargectl/releases/latest") == nil)
+        #expect(latest("https://github.com/tyldra/chargectl/releases/tag/nightly") == nil)
+        #expect(latest("https://github.com/tyldra/chargectl/releases/tag/v0.2") == nil)
+        #expect(latest("https://github.com/tyldra/chargectl/releases/tag/v0.2.0/extra") == nil)
     }
 
     @Test func installsOnlyTheReleaseTheSignedFileLists() throws {
-        let release = try #require(AppRelease.parse(payload()))
+        let release = try #require(latest("https://github.com/tyldra/chargectl/releases/tag/v0.2.0"))
         func checksum(_ signed: RemoteConfig.SignedRelease?) -> String? {
             release.signedChecksum(in: RemoteConfig(items: [], release: signed))
         }
@@ -32,18 +43,27 @@ import Testing
         #expect(checksum(.init(version: "0.2.0", sha256: ["Chargectl-0.2.0.zip": "ab"])) == "ab")
     }
 
-    @Test func downloadsOnlyFromThisRepository() {
-        let data = String(decoding: payload(), as: UTF8.self)
-            .replacingOccurrences(of: "github.com/tyldra/", with: "github.com/someone/")
-        #expect(AppRelease.parse(Data(data.utf8)) == nil)
+    @Test func offersASkippedVersionOnlyWhenAsked() throws {
+        let release = try #require(latest("https://github.com/tyldra/chargectl/releases/tag/v0.2.0"))
+        let signed = RemoteConfig(items: [], release: .init(version: "0.2.0", sha256: ["Chargectl-0.2.0.zip": "ab"]))
+        func offer(installed: String = "0.1.0", config: RemoteConfig = signed, skipped: String?, manual: Bool = false)
+            -> AppRelease.Offer
+        {
+            release.offer(installed: installed, config: config, skipped: skipped, manual: manual)
+        }
+        #expect(offer(skipped: nil) == .available)
+        #expect(offer(skipped: "0.2.0") == .skipped)
+        #expect(offer(skipped: "0.2.0", manual: true) == .available)
+        // Skipping one version does not skip the next.
+        #expect(offer(skipped: "0.1.5") == .available)
+        #expect(offer(installed: "0.2.0", skipped: nil, manual: true) == .upToDate)
+        #expect(offer(config: RemoteConfig(items: [], release: nil), skipped: nil, manual: true) == .upToDate)
     }
 
-    @Test func skipsDraftsPrereleasesAndIncompleteReleases() {
-        #expect(AppRelease.parse(payload(draft: true)) == nil)
-        #expect(AppRelease.parse(payload(prerelease: true)) == nil)
-        #expect(AppRelease.parse(payload(assets: ["chargectl.rb"])) == nil)
-        #expect(AppRelease.parse(payload(tag: "nightly")) == nil)
-        #expect(AppRelease.parse(Data("not json".utf8)) == nil)
+    @Test func linksEachVersionsReleaseNotes() {
+        #expect(
+            AppRelease.notes("0.3.12")?.absoluteString == "https://github.com/tyldra/chargectl/releases/tag/v0.3.12")
+        #expect(AppRelease.notes("unknown") == nil)
     }
 
     @Test func comparesVersionsNumerically() {

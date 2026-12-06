@@ -587,7 +587,7 @@ final class AppModel {
         // goes first, so WidgetKit cannot start the widget extension again while its data is removed.
         let bundle = Bundle.main.bundleURL
         if bundle.path.hasPrefix("/Applications/") { try? FileManager.default.removeItem(at: bundle) }
-        Self.removeUserData()
+        await Self.removeUserData()
         Self.reportLeftovers()
         Self.cleanUpAfterQuitting(brew: Self.homebrewInstall)
         exit(0)
@@ -623,13 +623,14 @@ final class AppModel {
 
     /// Everything in UninstallCleanup.libraryItems, while the app is still on screen: macOS may ask
     /// to allow removing the widgets' data, which it protects as another app's.
-    private static func removeUserData() {
+    private static func removeUserData() async {
         let identifier = UninstallCleanup.bundleIdentifier
-        run("/usr/bin/pkill", ["-U", String(getuid()), "-x", UninstallCleanup.widgetsProcess])
+        let widgets = ["-U", String(getuid()), "-x", UninstallCleanup.widgetsProcess]
+        await ServiceInstaller.runBlocking { run("/usr/bin/pkill", widgets) }
         UserDefaults.standard.removePersistentDomain(forName: identifier)
         CFPreferencesAppSynchronize(identifier as CFString)
         // Goes through cfprefsd, so its cached copy cannot write the file back after it is deleted.
-        run("/usr/bin/defaults", ["delete", identifier])
+        await ServiceInstaller.runBlocking { run("/usr/bin/defaults", ["delete", identifier]) }
         DarwinDirectories.removeEntries(withPrefix: identifier)
         let files = FileManager.default
         for item in UninstallCleanup.libraryItems { try? files.removeItem(at: library.appendingPathComponent(item)) }
@@ -672,7 +673,8 @@ final class AppModel {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library")
     }
 
-    private static func run(_ tool: String, _ arguments: [String]) {
+    /// Blocks until the tool exits; call it through ServiceInstaller.runBlocking.
+    nonisolated private static func run(_ tool: String, _ arguments: [String]) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments

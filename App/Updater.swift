@@ -5,8 +5,9 @@ import Observation
 /// Keeps Chargectl up to date from its GitHub releases. Checks shortly after launch, every hour
 /// and when the Mac wakes; a release counts once its maintainers have signed it in the remote config.
 /// With automatic updates on, or after Later in the dashboard's update prompt,
-/// installs a new version once no Chargectl window is open. The helper notices the replaced app,
-/// restarts into its own new version and reopens the app.
+/// installs a new version once no Chargectl window is open. Skip This Version keeps one version from
+/// being offered or installed until the person checks for updates themselves. The helper notices
+/// the replaced app, restarts into its own new version and reopens the app.
 @Observable
 final class Updater {
     enum Phase: Equatable {
@@ -14,6 +15,8 @@ final class Updater {
         case checking
         case upToDate
         case available(String)
+        /// A new version put away with Skip This Version.
+        case skipped(String)
         case installing(String)
         case failed(String)
     }
@@ -35,6 +38,14 @@ final class Updater {
     /// The version whose install failed, and why, for the update prompt to say so.
     private(set) var failure: (version: String, reason: String)?
     @ObservationIgnored private var release: AppRelease?
+    /// The version Skip This Version put away. Scheduled checks don't offer it; Check for Updates
+    /// does, and choosing Later or Restart to Update for it forgets the skip.
+    private(set) var skipped = UserDefaults.standard.string(forKey: PreferenceKey.skippedUpdate)
+    /// "Updated from A to B", shown at the top of the dashboard until put away.
+    private(set) var updated: (from: String, to: String)?
+    /// Held while a check or an install runs, so scheduled, wake and manual ones never overlap. An
+    /// install keeps it until the app quits into the new version.
+    @ObservationIgnored private var lock: UpdateLock?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var wake: Task<Void, Never>?
 
@@ -86,7 +97,10 @@ final class Updater {
     private func runScheduled(force: Bool = false) async {
         let due = lastChecked.map { Date.now.timeIntervalSince($0) >= Self.checkInterval } ?? true
         if force || due || !checkedSinceLaunch { await check() }
-        guard Self.isAutomatic || postponed != nil, case .available = phase, !Dashboard.isShowingWindow else { return }
+        // A skipped version that Check for Updates showed installs only when the person chooses it.
+        guard Self.isAutomatic || postponed != nil, case .available(let version) = phase, version != skipped,
+            !Dashboard.isShowingWindow
+        else { return }
         await installAvailable()
     }
 
@@ -95,7 +109,26 @@ final class Updater {
     func postpone() {
         guard let version = promptVersion else { return }
         postponed = version
+        forgetSkip(of: version)
         Confirmations.shared.show("Updates when you close this window")
+    }
+
+    /// Skip This Version in the update prompt: checks no longer offer this version on their own,
+    /// and it doesn't install automatically. A newer version is offered as usual.
+    func skip() {
+        guard let version = promptVersion, !isBusy else { return }
+        skipped = version
+        UserDefaults.standard.set(version, forKey: PreferenceKey.skippedUpdate)
+        release = nil
+        failure = nil
+        if postponed == version { postponed = nil }
+        phase = .skipped(version)
+    }
+
+    private func forgetSkip(of version: String) {
+        guard skipped == version else { return }
+        skipped = nil
+        UserDefaults.standard.removeObject(forKey: PreferenceKey.skippedUpdate)
     }
 
     /// Installs a version put off with Later, now that no Chargectl window is open.
@@ -104,43 +137,71 @@ final class Updater {
         await installAvailable()
     }
 
-    /// Says "Updated to …" in the status island the first time the dashboard opens on a newer
-    /// version, after an update from here or from Homebrew.
-    static func announceNewVersion() {
+    /// Says "Updated from … to …" at the top of the dashboard the first time it opens on a newer
+    /// version, after an update from here or from Homebrew, with a link to that version's notes.
+    func announceNewVersion() {
         guard !Setup.isDemo else { return }
         let defaults = UserDefaults.standard
         let current = DaemonIdentity.version
         let last = defaults.string(forKey: PreferenceKey.lastDashboardVersion)
         defaults.set(current, forKey: PreferenceKey.lastDashboardVersion)
-        if let last, AppRelease.isNewer(current, than: last) { Confirmations.shared.show("Updated to \(current)") }
+        if let last, AppRelease.isNewer(current, than: last) { updated = (last, current) }
     }
 
-    func check() async {
+    /// Puts away "Updated from … to …".
+    func dismissUpdated() {
+        updated = nil
+    }
+
+    /// Takes the update lock for a check or an install. nil, with nothing changed, while another one
+    /// runs here or in another copy of Chargectl.
+    private func takeLock() throws -> UpdateLock? {
+        guard lock == nil else { return nil }
+        let folder = try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        ).appendingPathComponent(DaemonIdentity.appIdentifier)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        lock = try UpdateLock.take(at: folder.appendingPathComponent("update.lock").path)
+        return lock
+    }
+
+    /// manual: Check for Updates in Settings, which also offers a skipped version.
+    func check(manual: Bool = false) async {
         guard !isBusy else { return }
+        do {
+            guard try takeLock() != nil else { return }
+        } catch {
+            phase = .failed("Could not check for updates: \(error.localizedDescription)")
+            return
+        }
+        defer { lock = nil }
         phase = .checking
         failure = nil
         // It changes without a release, so it is read on the same schedule; first, because it says
         // which release may be installed.
         await RemoteContent.shared.refresh()
         do {
-            var request = URLRequest(url: AppRelease.feed)
-            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200, let latest = AppRelease.parse(data) else {
-                throw UpdateError.noRelease
-            }
+            // Only where the redirect ends matters, so this asks for no page.
+            var request = URLRequest(
+                url: AppRelease.latest, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+            request.httpMethod = "HEAD"
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard let response = response as? HTTPURLResponse, response.statusCode == 200,
+                let page = response.url, let latest = AppRelease.parse(latest: page)
+            else { throw UpdateError.noRelease }
             lastChecked = .now
             checkedSinceLaunch = true
             UserDefaults.standard.set(lastChecked, forKey: PreferenceKey.lastUpdateCheck)
-            if AppRelease.isNewer(latest.version, than: DaemonIdentity.version),
-                latest.signedChecksum(in: RemoteContent.shared.config) != nil
-            {
-                release = latest
-                phase = .available(latest.version)
-            } else {
-                release = nil
-                phase = .upToDate
-            }
+            let offer = latest.offer(
+                installed: DaemonIdentity.version, config: RemoteContent.shared.config, skipped: skipped,
+                manual: manual)
+            release = offer == .available ? latest : nil
+            phase =
+                switch offer {
+                case .available: .available(latest.version)
+                case .skipped: .skipped(latest.version)
+                case .upToDate: .upToDate
+                }
         } catch {
             phase = .failed("Could not check for updates: \(error.localizedDescription)")
         }
@@ -148,11 +209,20 @@ final class Updater {
 
     func installAvailable() async {
         guard let release, !isBusy else { return }
+        do {
+            guard try takeLock() != nil else { return }
+        } catch {
+            failure = (release.version, error.localizedDescription)
+            phase = .failed("The update to \(release.version) failed: \(error.localizedDescription)")
+            return
+        }
         failure = nil
+        forgetSkip(of: release.version)
         guard let app = Self.replaceableApp else {
             let reason = "Chargectl updates itself only when it is in the Applications folder."
             failure = (release.version, reason)
             phase = .failed(reason)
+            lock = nil
             return
         }
         phase = .installing(release.version)
@@ -164,10 +234,11 @@ final class Updater {
         } catch {
             failure = (release.version, error.localizedDescription)
             phase = .failed("The update to \(release.version) failed: \(error.localizedDescription)")
+            lock = nil
             return
         }
         // The new copy starts right away; the helper then restarts into its own new version and
-        // leaves an app started after the update alone.
+        // leaves an app started after the update alone. The lock goes when this process ends.
         Self.relaunch(app)
     }
 
@@ -196,30 +267,37 @@ final class Updater {
         let actual = SHA256.hash(data: try Data(contentsOf: zip)).map { String(format: "%02x", $0) }.joined()
         guard actual == checksum.lowercased() else { throw UpdateError.checksum }
 
-        try run("/usr/bin/ditto", "-x", "-k", zip.path, staging.path)
+        try await run("/usr/bin/ditto", "-x", "-k", zip.path, staging.path)
         let new = staging.appendingPathComponent("Chargectl.app")
-        try run("/usr/bin/codesign", "--verify", "--deep", "--strict", new.path)
+        try await run("/usr/bin/codesign", "--verify", "--deep", "--strict", new.path)
         // Releases signed with Chargectl's own certificate must be signed with that one.
         if let requirement = DaemonIdentity.requirement(identifier: DaemonIdentity.appIdentifier) {
-            try run("/usr/bin/codesign", "--verify", "--deep", "--strict", "-R=\(requirement)", new.path)
+            try await run("/usr/bin/codesign", "--verify", "--deep", "--strict", "-R=\(requirement)", new.path)
         }
         let info = NSDictionary(contentsOf: new.appendingPathComponent("Contents/Info.plist"))
         guard info?["CFBundleIdentifier"] as? String == DaemonIdentity.appIdentifier,
             info?["CFBundleShortVersionString"] as? String == release.version
         else { throw UpdateError.wrongApp }
-        try? run("/usr/bin/xattr", "-dr", "com.apple.quarantine", new.path)
+        try? await run("/usr/bin/xattr", "-dr", "com.apple.quarantine", new.path)
         _ = try files.replaceItemAt(app, withItemAt: new)
     }
 
-    nonisolated private static func run(_ tool: String, _ arguments: String...) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: tool)
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw UpdateError.tool((tool as NSString).lastPathComponent) }
+    /// Runs a tool and waits for it on ServiceInstaller's queue, so the wait never holds a thread
+    /// of Swift's cooperative pool.
+    nonisolated private static func run(_ tool: String, _ arguments: String...) async throws {
+        let status = try await ServiceInstaller.runBlocking {
+            Result { () throws -> Int32 in
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: tool)
+                process.arguments = arguments
+                process.standardOutput = FileHandle.nullDevice
+                process.standardError = FileHandle.nullDevice
+                try process.run()
+                process.waitUntilExit()
+                return process.terminationStatus
+            }
+        }.get()
+        guard status == 0 else { throw UpdateError.tool((tool as NSString).lastPathComponent) }
     }
 
     private static func relaunch(_ app: URL) {
@@ -260,7 +338,7 @@ enum UpdateError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noRelease: "GitHub did not return a release."
+        case .noRelease: "GitHub did not point to a release."
         case .download: "The download failed."
         case .checksum: "The download did not match its signed checksum."
         case .unsigned: "Its maintainers have not signed this release for updates yet."
