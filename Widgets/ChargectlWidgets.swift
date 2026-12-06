@@ -45,14 +45,37 @@ enum WidgetLoader {
             return entry
         }
         var entry = BatteryEntry(date: now, battery: battery, status: status)
-        entry.history = (try? await client.history()) ?? []
-        if DaemonIdentity.hasDailyHistory(status.version) { entry.daily = (try? await client.daily()) ?? [] }
-        entry.events = Array(
-            ((try? await client.logs()) ?? []).filter { $0.source == .chargectl || $0.level == .warning }.suffix(3)
-                .reversed())
-        HelperSnapshot(
-            date: now, status: status, history: entry.history, daily: entry.daily, events: entry.events
-        ).save()
+        // A part the helper did not send this time keeps what it last sent and marks the entry
+        // stale, so a missed answer is read again soon instead of showing as an empty chart.
+        let last = HelperSnapshot.load(now: now)
+        do {
+            entry.history = try await client.history()
+        } catch {
+            entry.history = last?.history ?? []
+            entry.isStale = true
+        }
+        if DaemonIdentity.hasDailyHistory(status.version) {
+            do {
+                entry.daily = try await client.daily()
+            } catch {
+                entry.daily = last?.daily ?? []
+                entry.isStale = true
+            }
+        }
+        do {
+            entry.events = Array(
+                try await client.logs().filter { $0.source == .chargectl || $0.level == .warning }.suffix(3)
+                    .reversed())
+        } catch {
+            entry.events = last?.events ?? []
+            entry.isStale = true
+        }
+        // Only a complete answer replaces the snapshot, so old parts do not pass for new ones.
+        if !entry.isStale {
+            HelperSnapshot(
+                date: now, status: status, history: entry.history, daily: entry.daily, events: entry.events
+            ).save()
+        }
         return entry
     }
 }
