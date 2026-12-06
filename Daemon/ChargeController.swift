@@ -607,6 +607,18 @@ final class ChargeController {
         tick()
     }
 
+    /// Takes `newSettings` only while the settings are still `expected`, the ones the client made
+    /// its change from, so a change from Shortcuts and one from the dashboard at the same time do
+    /// not undo each other. `expected` came over XPC, where dates lose their fractions of a second,
+    /// so the settings are compared as they travel.
+    func update(_ newSettings: ChargeSettings, ifUnchangedFrom expected: ChargeSettings) -> SettingsChangeResult {
+        // Decoding what was just encoded cannot fail; the plain value is compared if it ever did.
+        let sent = (try? Coding.decode(ChargeSettings.self, from: Coding.encode(settings))) ?? settings
+        guard sent == expected else { return .conflict(settings) }
+        update(newSettings)
+        return .applied(settings)
+    }
+
     /// Returns a message for the user when the command cannot run.
     func perform(_ command: DaemonCommand) -> String? {
         switch command {

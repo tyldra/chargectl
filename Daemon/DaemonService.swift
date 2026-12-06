@@ -39,6 +39,22 @@ final class DaemonService: NSObject, NSXPCListenerDelegate, ChargeDaemonProtocol
         }
     }
 
+    nonisolated func updateSettings(
+        _ settings: Data, ifUnchangedFrom expected: Data, reply: @escaping @Sendable (Data) -> Void
+    ) {
+        Task { @MainActor in
+            let result: SettingsChangeResult
+            do {
+                result = self.controller.update(
+                    try Coding.decode(ChargeSettings.self, from: settings),
+                    ifUnchangedFrom: try Coding.decode(ChargeSettings.self, from: expected))
+            } catch {
+                result = .rejected("The settings could not be read: \(error.localizedDescription)")
+            }
+            reply(Coding.encode(result))
+        }
+    }
+
     nonisolated func perform(_ command: String, reply: @escaping @Sendable (String?) -> Void) {
         Task { @MainActor in
             guard let command = DaemonCommand(rawValue: command) else {

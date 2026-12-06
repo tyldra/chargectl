@@ -8,11 +8,24 @@ nonisolated enum DaemonIdentity {
     static let appIdentifier = "com.tyldra.chargectl"
     /// The first helper with the daily record (dailyHistory).
     static let dailyHistorySince = "0.2.0"
+    /// The first helper that takes a settings change only on the settings it was made from
+    /// (updateSettings(_:ifUnchangedFrom:reply:)).
+    static let settingsCheckSince = "0.3.13"
 
     /// Whether a helper of this version has the daily record. An older helper does not answer the
     /// call, so it is not made.
     static func hasDailyHistory(_ version: String) -> Bool {
-        AppRelease.components(version) != nil && !AppRelease.isNewer(dailyHistorySince, than: version)
+        isAtLeast(dailyHistorySince, version)
+    }
+
+    /// Whether a helper of this version checks a settings change against the settings it was made
+    /// from. An older one only replaces them whole.
+    static func checksSettings(_ version: String) -> Bool {
+        isAtLeast(settingsCheckSince, version)
+    }
+
+    private static func isAtLeast(_ since: String, _ version: String) -> Bool {
+        AppRelease.components(version) != nil && !AppRelease.isNewer(since, than: version)
     }
     /// The helper's code-signing identifier.
     static let serviceIdentifier = "com.tyldra.chargectl.daemon"
@@ -75,6 +88,9 @@ nonisolated enum DaemonCommand: String, Codable, CaseIterable, Sendable {
 @objc protocol ChargeDaemonProtocol {
     func status(reply: @escaping @Sendable (Data) -> Void)
     func updateSettings(_ settings: Data, reply: @escaping @Sendable (String?) -> Void)
+    /// Takes the settings only while the helper's are still `expected`, the ones the change was
+    /// made from, and replies with a SettingsChangeResult. Helpers before 0.3.13 do not have it.
+    func updateSettings(_ settings: Data, ifUnchangedFrom expected: Data, reply: @escaping @Sendable (Data) -> Void)
     func perform(_ command: String, reply: @escaping @Sendable (String?) -> Void)
     func history(reply: @escaping @Sendable (Data) -> Void)
     func logs(reply: @escaping @Sendable (Data) -> Void)

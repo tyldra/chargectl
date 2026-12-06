@@ -409,11 +409,12 @@ final class AppModel {
         update { $0.tripUntil = trip }
     }
 
-    func update(_ change: (inout ChargeSettings) -> Void) {
-        guard var settings = status?.settings else { return }
+    func update(_ change: @escaping (inout ChargeSettings) -> Void) {
+        guard let helper = status else { return }
+        var settings = helper.settings
         change(&settings)
         settings = settings.normalized()
-        guard settings != status?.settings else { return }
+        guard settings != helper.settings else { return }
         status?.settings = settings
         if isPreview {
             // No helper decides here, so follow the new settings the way it would.
@@ -429,7 +430,9 @@ final class AppModel {
         }
         Task {
             do {
-                try await client.update(settings)
+                // Made on the helper's own settings, so a change from Shortcuts or Control Center
+                // since the last refresh stays.
+                _ = try await client.change(change, from: helper)
                 message = nil
             } catch DaemonClientError.timedOut {
                 // The helper may still have taken the change: the status it reports decides.

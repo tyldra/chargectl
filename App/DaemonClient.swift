@@ -46,6 +46,31 @@ final class DaemonClient {
         if let message { throw DaemonClientError.rejected(message) }
     }
 
+    /// Sends `settings` with `expected`, the helper's settings they were made from. Helpers from
+    /// DaemonIdentity.settingsCheckSince only.
+    func update(_ settings: ChargeSettings, ifUnchangedFrom expected: ChargeSettings) async throws
+        -> SettingsChangeResult
+    {
+        let payload = Coding.encode(settings)
+        let expectedPayload = Coding.encode(expected)
+        let data: Data = try await call { $0.updateSettings(payload, ifUnchangedFrom: expectedPayload, reply: $1) }
+        return try Coding.decode(SettingsChangeResult.self, from: data)
+    }
+
+    /// Makes `change` on the helper's settings from `status`, its last answer, and returns its
+    /// settings afterwards. A change another client made since is kept (SettingsChange); a helper
+    /// older than DaemonIdentity.settingsCheckSince can only have its settings replaced whole.
+    func change(_ change: (inout ChargeSettings) -> Void, from status: DaemonStatus) async throws -> ChargeSettings {
+        let checks = DaemonIdentity.checksSettings(status.version)
+        return try await SettingsChange.apply(change, from: status.settings) { settings, expected in
+            guard checks else {
+                try await update(settings)
+                return .applied(settings)
+            }
+            return try await update(settings, ifUnchangedFrom: expected)
+        }
+    }
+
     func perform(_ command: DaemonCommand) async throws {
         let message: String? = try await call { $0.perform(command.rawValue, reply: $1) }
         if let message { throw DaemonClientError.rejected(message) }

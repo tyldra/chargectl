@@ -297,6 +297,38 @@ import Testing
         #expect(rig.controller.board.logs.last?.message == rig.controller.logEntries().last?.message)
     }
 
+    /// Two clients change different settings from the same starting point: the second is told the
+    /// settings changed instead of undoing the first.
+    @Test func refusesAChangeMadeFromOlderSettings() {
+        let rig = Rig(settings: .limit(80, sailing: 5))
+        defer { rig.remove() }
+        rig.start()
+        let before = rig.controller.status().settings
+        var lower = before
+        lower.limit = 70
+        #expect(rig.controller.update(lower, ifUnchangedFrom: before) == .applied(lower))
+        var off = before
+        off.isEnabled = false
+        #expect(rig.controller.update(off, ifUnchangedFrom: before) == .conflict(lower))
+        #expect(rig.controller.status().settings == lower)
+        #expect(rig.store.load(ChargeSettings.self, from: .settings) == lower)
+    }
+
+    /// Settings read over XPC have lost the fractions of a second in their dates; they still match.
+    @Test func matchesSettingsAsTheyTravel() throws {
+        let rig = Rig(settings: .limit(80, sailing: 5))
+        defer { rig.remove() }
+        rig.start()
+        var trip = rig.controller.status().settings
+        trip.tripUntil = Date(timeIntervalSince1970: 1_800_000_000.25)
+        rig.controller.update(trip)
+        let seen = try Coding.decode(ChargeSettings.self, from: Coding.encode(rig.controller.status().settings))
+        #expect(seen != trip)
+        var lower = seen
+        lower.limit = 70
+        #expect(rig.controller.update(lower, ifUnchangedFrom: seen) == .applied(lower))
+    }
+
     /// Without macOS's limit, charging during sleep would run past the limit.
     @Test func sleepKeepsALimitMacOSCannotHold() {
         let rig = Rig(settings: .limit(60, sailing: 5))

@@ -22,17 +22,15 @@ enum IntentHelper {
         }
     }
 
-    /// Changes the helper's settings from what it has now.
+    /// Makes `change` on the helper's settings, keeping any change the dashboard or another
+    /// action made at the same time.
     static func update(_ change: (inout ChargeSettings) -> Void) async throws -> ChargeSettings {
-        var settings = try await status().settings
-        change(&settings)
-        settings = settings.normalized()
+        let status = try await status()
         do {
-            try await client.update(settings)
+            return try await client.change(change, from: status)
         } catch {
             throw ChargectlIntentError(message: error.localizedDescription)
         }
-        return settings
     }
 
     static func perform(_ command: DaemonCommand) async throws {
