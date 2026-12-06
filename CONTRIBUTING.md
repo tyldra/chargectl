@@ -199,10 +199,11 @@ review says. Open an issue describing the change instead.
 
 ## Pull requests
 
-- Name the issue your change resolves in the description: `Closes #<number>`.
-  The `linked-issue` check fails without one, except for Markdown-only changes
-  and pull requests from the maintainers in
-  [`.github/MAINTAINERS`](.github/MAINTAINERS) or Dependabot.
+- Name the issue your change resolves, if there is one, in the description:
+  `Closes #<number>`. A pull request from an outside contributor needs one:
+  the `linked-issue` check fails without it, except for Markdown-only changes.
+  Pull requests from the maintainers in
+  [`.github/MAINTAINERS`](.github/MAINTAINERS) and from Dependabot need none.
 - Dependabot's pull requests merge by themselves once the checks pass, except a
   major update, which a maintainer takes over: the auto-merge workflow comments
   once on Dependabot's pull request, and the maintainer merges it or opens their

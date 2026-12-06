@@ -5,6 +5,8 @@ Write in your own words and in prose, not a list of files. Don't hard-wrap
 paragraphs. Report security problems privately (SECURITY.md), not here.
 -->
 
+<!-- The issue this resolves. Outside contributors need one unless the change
+is Markdown only (CONTRIBUTING.md, Pull requests). Delete the line if there is none. -->
 Closes #
 
 <!-- One to three sentences: the problem, and what this change does about it.
