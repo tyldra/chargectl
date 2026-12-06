@@ -16,7 +16,9 @@ nonisolated enum UninstallCleanup {
     static let widgetsProcess = "ChargectlWidgets"
 
     /// Everything in a user's Library, relative to it. The widget extension is sandboxed, so macOS
-    /// gives it a container and an Application Scripts folder of its own.
+    /// gives it a container and an Application Scripts folder of its own. Application
+    /// Support/Chargectl holds the signed remote file (RemoteContent). Items older versions left
+    /// (Leftovers.libraryItems) must be here too.
     static let libraryItems = [
         "Preferences/\(bundleIdentifier).plist",
         "Caches/\(bundleIdentifier)",
@@ -24,6 +26,7 @@ nonisolated enum UninstallCleanup {
         "HTTPStorages/\(bundleIdentifier).binarycookies",
         "Saved Application State/\(bundleIdentifier).savedState",
         "Application Support/\(bundleIdentifier)",
+        "Application Support/Chargectl",
         "WebKit/\(bundleIdentifier)",
         "Containers/\(widgetsIdentifier)",
         "Application Scripts/\(widgetsIdentifier)",
@@ -50,7 +53,7 @@ nonisolated enum UninstallCleanup {
         /usr/bin/defaults delete "$id" 2>/dev/null
         /bin/rm -rf "$lib/Preferences/$id.plist" "$lib/Caches/$id" "$lib/HTTPStorages/$id"
         /bin/rm -rf "$lib/HTTPStorages/$id.binarycookies" "$lib/Saved Application State/$id.savedState"
-        /bin/rm -rf "$lib/Application Support/$id" "$lib/WebKit/$id"
+        /bin/rm -rf "$lib/Application Support/$id" "$lib/Application Support/Chargectl" "$lib/WebKit/$id"
         /bin/rm -rf "$lib/Containers/$widgets" "$lib/Application Scripts/$widgets"
         /bin/rm -f "$lib"/Logs/DiagnosticReports/Chargectl* "$lib"/Logs/DiagnosticReports/chargectld*
         for d in "$(/usr/bin/getconf DARWIN_USER_CACHE_DIR)" "$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)"; do

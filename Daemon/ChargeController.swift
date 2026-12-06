@@ -183,9 +183,10 @@ final class ChargeController {
 
     /// Called by start() once macOS's limit is loaded; tests call it directly.
     func finishStarting(macOSLimit limit: (any MacOSLimitControl)?) {
+        // Converts the history and log files of versions before 0.1.11 before older files go.
         compactStoredLines()
         moveToProgramPath()
-        removeLegacyProgram()
+        removeLeftovers()
         followUpdateMadeWhileStopped()
         macOSLimit = limit
         if let reason = unreadableSettings {
@@ -420,21 +421,35 @@ final class ChargeController {
         }
     }
 
-    /// Deletes the label-named copy of 0.2.0 to 0.2.4 once launchd runs this one instead.
-    private func removeLegacyProgram() {
-        guard getuid() == 0, executablePath == HelperInstall.programPath else { return }
-        let files = FileManager.default
-        var removed = false
-        for path in [HelperInstall.legacyProgramPath, "\(HelperInstall.legacyProgramPath).new"]
-        where files.fileExists(atPath: path) {
-            do {
-                try files.removeItem(atPath: path)
-                removed = true
-            } catch {
-                report("could not delete \(path): \(error.localizedDescription)")
-            }
+    /// Removes what older versions left as root and this one no longer uses (Leftovers), on the
+    /// first start of a new version, and the unreadable copies Store set aside beyond the newest
+    /// few. What it removed goes to the system log only; a failure shows in the log and is tried
+    /// again on the next start.
+    private func removeLeftovers() {
+        guard !isRemoved else { return }
+        let files = SystemFiles()
+        var report = Leftovers.trimSetAside(in: store.directory.path, files: files)
+        if getuid() == 0 {
+            // Never the program launchd runs, which is an old copy until a restart after
+            // moveToProgramPath.
+            var inUse: Set<String> = [executablePath]
+            if let program = Self.launchdProgram() { inUse.insert(program) }
+            let versioned = Leftovers.cleanUp(
+                owner: .root, dataVersion: store.load(String.self, from: .dataVersion),
+                current: DaemonIdentity.version, files: files, preferences: nil, library: "", inUse: inUse
+            ) { store.save($0, to: .dataVersion) }
+            if let versioned { report = report + versioned }
         }
-        if removed { log("removed the helper's old copy, \(HelperInstall.legacyProgramPath)", source: .chargectl) }
+        for path in report.removed { logger.info("removed \(path, privacy: .public), left by an older version") }
+        for failure in report.failed { self.report("could not remove what an older version left: \(failure)") }
+    }
+
+    /// The program the plist install's launchd job runs, when there is one.
+    private static func launchdProgram() -> String? {
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: HelperInstall.plistPath)),
+            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return nil }
+        return (plist["ProgramArguments"] as? [String])?.first ?? plist["Program"] as? String
     }
 
     private enum ExecutableChange: Equatable {
@@ -748,7 +763,9 @@ final class ChargeController {
         try? FileManager.default.removeItem(atPath: HelperStartRule.path)
         if getuid() == 0 {
             // The running process keeps its copy open; launchd stops it moments later.
-            for path in HelperInstall.programFiles { try? FileManager.default.removeItem(atPath: path) }
+            for path in HelperInstall.programFiles + Leftovers.rootPaths {
+                try? FileManager.default.removeItem(atPath: path)
+            }
         }
         let plist = HelperStartRule.plistPath
         guard FileManager.default.fileExists(atPath: plist) else { return }

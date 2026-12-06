@@ -181,6 +181,7 @@ struct ServiceInstaller {
                 // Reconnect wall power and restore the macOS charge limit before the files go.
                 "\(HelperInstall.quote(helper)) --restore 2>/dev/null",
                 "/bin/rm -f \(Self.plistPath) \(HelperStartRule.path) \(HelperInstall.programFiles.map(HelperInstall.quote).joined(separator: " "))",
+                "/bin/rm -rf \(Leftovers.rootPaths.map(HelperInstall.quote).joined(separator: " "))",
                 "/bin/rm -rf '\(Self.dataPath)'",
                 rootFolders,
                 "/bin/rm -f /Library/Logs/DiagnosticReports/Chargectl* /Library/Logs/DiagnosticReports/Retired/Chargectl* /Library/Logs/DiagnosticReports/chargectld* /Library/Logs/DiagnosticReports/Retired/chargectld*",

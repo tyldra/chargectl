@@ -101,6 +101,7 @@ final class AppModel {
                 try? await Task.sleep(for: Self.refreshInterval)
             }
         }
+        UserLeftovers.removeInBackground()
         WidgetExtension.replaceStale()
         Updater.shared.start()
     }

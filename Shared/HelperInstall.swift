@@ -19,8 +19,9 @@ nonisolated enum HelperInstall {
     /// The copy 0.2.0 to 0.2.4 installed, named after the label. Login Items showed it as
     /// "com.tyldra.chargectl.daemon" with a blank document icon, reading ".daemon" as a file type.
     static let legacyProgramPath = "\(folder)/\(DaemonIdentity.machService)"
-    /// Every file a plist install may have put in folder.
-    static let programFiles = [programPath, stagingPath, legacyProgramPath, "\(legacyProgramPath).new"]
+    /// Every file a plist install of this version may put in folder. Older versions' copies are
+    /// in Leftovers.rootPaths.
+    static let programFiles = [programPath, stagingPath]
 
     /// The helper inside a copy of Chargectl.app.
     static func bundledProgram(app: String) -> String {
@@ -64,7 +65,7 @@ nonisolated enum HelperInstall {
             "{ /usr/bin/ditto \(quote(bundledProgram(app: app))) \(staging) && /usr/sbin/chown root:wheel \(staging)"
                 + " && /bin/chmod 755 \(staging) && /usr/bin/xattr -c \(staging) && /bin/mv -f \(staging) \(quote(programPath)); }"
                 + " || { echo 'The helper could not be copied.' >&2; exit 1; }",
-            "/bin/rm -f \(quote(legacyProgramPath)) \(quote("\(legacyProgramPath).new"))",
+            "/bin/rm -rf \(Leftovers.rootPaths.map(quote).joined(separator: " "))",
             "/bin/echo \(data.base64EncodedString()) | /usr/bin/base64 -D > \(plistPath)",
             "/usr/sbin/chown root:wheel \(plistPath)",
             "/bin/chmod 644 \(plistPath)",
@@ -74,14 +75,15 @@ nonisolated enum HelperInstall {
         ].joined(separator: "; ")
     }
 
-    /// Stops the job and deletes its plist and program. Run as root.
+    /// Stops the job and deletes its plist and program, and what older versions left (Leftovers).
+    /// Run as root.
     static var removeCommand: String {
-        "/bin/launchctl bootout system/\(DaemonIdentity.machService) 2>/dev/null; /bin/rm -f \(plistPath) \(programFiles.map(quote).joined(separator: " "))"
+        "/bin/launchctl bootout system/\(DaemonIdentity.machService) 2>/dev/null; /bin/rm -f \(plistPath) \(programFiles.map(quote).joined(separator: " ")); /bin/rm -rf \(Leftovers.rootPaths.map(quote).joined(separator: " "))"
     }
 
-    /// Whether any copy of the helper is still in folder.
+    /// Whether any copy of the helper, or anything an older version left, is still there.
     static var programExists: Bool {
-        programFiles.contains { FileManager.default.fileExists(atPath: $0) }
+        (programFiles + Leftovers.rootPaths).contains { FileManager.default.fileExists(atPath: $0) }
     }
 
     /// A shell word that stands for exactly text.
