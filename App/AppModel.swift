@@ -322,7 +322,7 @@ final class AppModel {
                 // calling it unresponsive, more while launchd hasn't started it yet.
                 let since = unreachableSince ?? .now
                 unreachableSince = since
-                helperJob = await Task.detached { ServiceInstaller.helperJob() }.value
+                helperJob = await ServiceInstaller.runBlocking { ServiceInstaller.helperJob() }
                 service =
                     HelperWait.hasStopped(unreachableFor: Date.now.timeIntervalSince(since), job: helperJob)
                     ? .notResponding(error.localizedDescription) : .checking
@@ -430,6 +430,13 @@ final class AppModel {
             do {
                 try await client.update(settings)
                 message = nil
+            } catch DaemonClientError.timedOut {
+                // The helper may still have taken the change: the status it reports decides.
+                await refresh()
+                message =
+                    status?.settings == settings
+                    ? nil : "The helper did not confirm the new settings in time. They may still apply."
+                return
             } catch {
                 message = error.localizedDescription
             }
@@ -443,6 +450,9 @@ final class AppModel {
             do {
                 try await client.perform(command)
                 message = nil
+            } catch DaemonClientError.timedOut {
+                // Not a failure: the command may have run. The refresh shows what the helper is doing.
+                message = "The helper did not answer in time. The command may still have run."
             } catch {
                 message = error.localizedDescription
             }
@@ -488,7 +498,7 @@ final class AppModel {
             isStartingHelper = true
             lastStartAttempt = .now
             Task {
-                let started = await Task.detached { ServiceInstaller.startWithoutPassword() }.value
+                let started = await ServiceInstaller.runBlocking { ServiceInstaller.startWithoutPassword() }
                 isStartingHelper = false
                 if started {
                     unreachableSince = .now

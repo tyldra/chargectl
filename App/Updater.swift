@@ -75,7 +75,7 @@ final class Updater {
             for await _ in NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification) {
                 // The network takes a moment to come back after sleep.
                 try? await Task.sleep(for: .seconds(30))
-                guard let self else { return }
+                guard !Task.isCancelled, let self else { return }
                 if lastChecked.map({ Date.now.timeIntervalSince($0) >= Self.wakeRecheck }) ?? true {
                     await runScheduled(force: true)
                 }
