@@ -365,6 +365,9 @@ jobs:
     needs: [build, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # The app's key lives in this environment, which only main and v* tags may
+    # use, so a workflow changed on another branch cannot read it.
+    environment: release
     permissions:
       contents: read
     steps:
