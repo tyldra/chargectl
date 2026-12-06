@@ -10,8 +10,9 @@
 # secrets and is signed ad hoc.
 set -euo pipefail
 # SHA-1 of the certificate made with scripts/make-release-certificate.sh. Public; the private
-# key exists only in the secrets and the maintainer's backup.
-expected=653E52E5F86FE7D3F69BCAC212ABEFFC4DBCF82B
+# key exists only in the release environment's secrets and the maintainer's backup. Replaced
+# after 0.3.12, when the earlier key had no backup; 0.3.12 and older update by hand once.
+expected=4B01BDE296B50C3F6DDA446523A5AE48268A759F
 upstream=tyldra/chargectl
 if [[ -z "${CERTIFICATE:-}" ]]; then
   if [[ "${GITHUB_REPOSITORY:-}" == "$upstream" ]]; then

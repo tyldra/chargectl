@@ -34,9 +34,10 @@
 # same DerivedData, the Release build took 65 s (v0.2.3); alone on a fresh
 # runner it took 2m41s (dry run 42590886557).
 #
-# Run it by hand (Actions > Release > Run workflow) for a dry run: the same
-# checks and signed build for the version in project.yml, without attesting,
-# publishing or touching the tap.
+# Run it by hand on main (Actions > Release > Run workflow) for a dry run: the
+# same checks and signed build for the version in project.yml, without attesting,
+# publishing or touching the tap. The release environment refuses other branches,
+# so a change to this file gets its dry run once it is on main.
 name: Release
 
 on:
@@ -143,6 +144,9 @@ jobs:
     name: Build, sign and test
     runs-on: xcode-27
     timeout-minutes: 45
+    # The release certificate's secrets live in this environment, which only main and v* tags
+    # may use, so a workflow changed on another branch cannot read them.
+    environment: release
     permissions:
       contents: read
     outputs:

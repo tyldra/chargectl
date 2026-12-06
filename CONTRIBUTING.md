@@ -47,9 +47,11 @@ the build is signed ad hoc. Releases are signed with the release certificate.
   release certificate; otherwise the app asks to install it again.
 - **Release certificate:** `./scripts/make-release-certificate.sh <folder>`
   creates a self-signed code-signing certificate and prints the commands that
-  store it as the release workflow's secrets. Releases are then signed with it,
+  store it as secrets of the `release` environment, which only `main` and `v*`
+  tags may use. Releases are then signed with it,
   its SHA-1 is built into the app and the helper, and updates replace the helper
-  without a password. Keep the `.p12` private and backed up. The release
+  without a password. Keep the `.p12` and its password private and backed up:
+  a new certificate makes everyone update by hand once. The release
   workflow fails in this repository when the secrets are missing or hold a
   different certificate ([`scripts/import-release-certificate.sh`](scripts/import-release-certificate.sh)).
 - **With a team:** Install Helper registers the helper with SMAppService. It is
@@ -250,8 +252,10 @@ the workflow publishes the release with notes from the changelog, downloads it
 again to check the checksums and that each attestation comes from this
 workflow on this tag, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
-Running the workflow by hand from the Actions tab is a dry run: the same checks
-and signed build, with nothing published. `./scripts/package.sh` builds the same
+Running the workflow by hand on `main` from the Actions tab is a dry run: the
+same checks and signed build, with nothing published. Other branches cannot use
+the `release` environment, so a change to the workflow gets its dry run once it
+is merged. `./scripts/package.sh` builds the same
 zip locally, and `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` runs the
 unpacked checks on it. The install, open and uninstall part runs only on a
 GitHub Actions runner: on your Mac it would replace your copy of Chargectl and
