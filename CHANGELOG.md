@@ -29,6 +29,12 @@ a section after 0.3.12 without Action needed.
 
 None. This release needs no changes from you.
 
+### Fixed
+
+- **The charger always comes back when Chargectl stops.** If the helper can't read whether wall power is cut, it now reconnects it anyway when it stops, sleeps, uninstalls or can't read the battery, and logs it if that fails. ([#159](https://github.com/tyldra/chargectl/pull/159))
+- **Damaged settings no longer reset your limit.** If the settings file can't be read, Chargectl keeps it aside, starts from the defaults and says so in the log, instead of taking macOS's limit as your new one. ([#159](https://github.com/tyldra/chargectl/pull/159))
+- **A slow helper no longer looks like a failure.** When the helper answers late, Chargectl says the command may still have run and checks again, instead of reporting an error. ([#159](https://github.com/tyldra/chargectl/pull/159))
+
 ## [0.3.12] - 2026-12-02
 
 **Chargectl installs only updates its maintainers signed, and one link always downloads the newest version.**
