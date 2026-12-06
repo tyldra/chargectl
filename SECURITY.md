@@ -3,7 +3,8 @@
 ## Supported versions
 
 Security fixes go into the newest release only. Chargectl checks for one every
-hour and offers to install it; `brew upgrade --cask chargectl` works too.
+hour and offers to install it; `brew upgrade --cask tyldra/tools/chargectl`
+works too.
 
 ## Reporting a vulnerability
 
@@ -40,12 +41,12 @@ disclosure. Maintainers will agree a disclosure date with you.
 ## Verifying releases
 
 Each release has build provenance attestations, signed by its release
-workflow, and SHA-256 checksums: `Chargectl-<version>.zip.sha256` and
-`Chargectl.zip.sha256` today, and one `SHA256SUMS` file from the next release
-on. In the folder with the download:
+workflow, and a SHA-256 checksum for each zip (`Chargectl-<version>.zip.sha256`,
+`Chargectl.zip.sha256`). Releases after 0.3.12 also have `SHA256SUMS`, which
+lists every file the release publishes. In the folder with the download:
 
 ```sh
-shasum -a 256 --check --ignore-missing SHA256SUMS   # or: shasum -a 256 --check Chargectl.zip.sha256
+shasum -a 256 --check --ignore-missing SHA256SUMS   # 0.3.12 and older: shasum -a 256 --check Chargectl.zip.sha256
 gh attestation verify Chargectl.zip --repo tyldra/chargectl \
   --signer-workflow tyldra/chargectl/.github/workflows/release.yml
 ```
