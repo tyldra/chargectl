@@ -13,7 +13,8 @@
 #   build     (macOS) runs the format check and the tests, then builds
 #             Chargectl-<version>.zip from scratch, signs it, tests it end to
 #             end (scripts/e2e-test.sh: installs it through the cask, opens it,
-#             uninstalls it) and writes SHA256SUMS. The zip and its checksum
+#             uninstalls it with --zap and again as Settings › Uninstall does)
+#             and writes SHA256SUMS. The zip and its checksum
 #             are also copied to Chargectl.zip and Chargectl.zip.sha256, so one
 #             link always gets the newest release. It runs project code, so it
 #             gets no identity token and signs nothing

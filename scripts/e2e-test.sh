@@ -11,9 +11,12 @@
 #
 # Installed part, only on a GitHub Actions runner with CHARGECTL_E2E_INSTALL=1:
 # installs the zip through the cask scripts/cask.sh prints, opens the app,
-# then uninstalls it with --zap and checks nothing is left. Never run it on
-# your Mac: it replaces /Applications/Chargectl.app, and the zap deletes
-# Chargectl's settings, history and helper.
+# then uninstalls it with --zap and checks nothing is left. Then it installs and
+# opens it again, runs the cleanup Settings › Uninstall Chargectl starts after the
+# app quits, built from Shared and detached as the app starts it, and checks that
+# everything the cleanup promises is gone. Never run it on your Mac: it replaces
+# /Applications/Chargectl.app, and the zap and the cleanup delete Chargectl's
+# settings, history, helper and Dock tile.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -96,6 +99,23 @@ is_arm64() {
 }
 matches_checksum() { (cd "$(dirname "$1")" && shasum -a 256 -c "$(basename "$1").sha256"); }
 no_crash_report() { ! compgen -G "$HOME/Library/Logs/DiagnosticReports/Chargectl*" >/dev/null; }
+# not <command...>: succeeds when the command fails, so check can name a negative.
+not() { ! "$@"; }
+# wait_until <seconds> <command...>: polls each second until the command succeeds.
+wait_until() {
+  local seconds=$1
+  shift
+  for _ in $(seq "$seconds"); do
+    if "$@"; then return 0; fi
+    sleep 1
+  done
+  "$@"
+}
+dock_lists_app() {
+  local dock
+  dock=$(defaults export com.apple.dock -)
+  grep -q '<string>com.tyldra.chargectl</string>' <<<"$dock"
+}
 
 # check_app <Chargectl.app> <where>: the checks on an app bundle, unpacked or installed.
 check_app() {
@@ -208,8 +228,111 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   if [[ ${#left[@]} -eq 0 ]]; then pass 'the zap left none of its paths'; else
     fail "the zap left $(printf '"%s" ' "${left[@]}")"
   fi
+
+  # Settings › Uninstall Chargectl: the app deletes itself and its data, starts
+  # UninstallCleanup.script in a session of its own and quits. The script waits for it to quit,
+  # then removes what quitting wrote again, copies in the Trash, the Dock tile and Homebrew's
+  # record. The button needs the GUI, so a small program built from the same Shared files starts
+  # the script as AppModel.cleanUpAfterQuitting does and exits. What is left of its session is
+  # then ended, as launchd ends what a quitting app leaves, which killed the script in #140.
+  check 'brew installs the cask again for Uninstall' brew install --cask chargectl-e2e/cask/chargectl
+  open -g "$installed"
+  if wait_until 30 pgrep -xq Chargectl; then pass 'the app starts again'; else fail 'the app starts again'; fi
+  sleep 5
+  pkill -x Chargectl || true
+  if wait_until 10 not pgrep -xq Chargectl; then pass 'the app quits'; else fail 'the app quits'; fi
+  # Uninstall deletes the installed app before it starts the cleanup.
+  rm -rf "$installed"
+
+  mkdir "$work/uninstall"
+  cat >"$work/uninstall/main.swift" <<'SWIFT'
+import Darwin
+
+let argument = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ""
+// Ends every process left in the session that the process ID in the next argument leads, as
+// launchd ends what a quitting app leaves behind.
+if argument == "--end-session" {
+    let session = pid_t(CommandLine.arguments[2]) ?? 0
+    var pids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
+    let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+    for pid in pids.prefix(Int(max(count, 0))) where session > 0 && pid > 0 && getsid(pid) == session {
+        kill(pid, SIGTERM)
+    }
+    exit(0)
+}
+if argument == "--paths" {
+    for item in UninstallCleanup.libraryItems { print(item) }
+    for prefix in UninstallCleanup.crashReportPrefixes { print("Logs/DiagnosticReports/\(prefix)-e2e.ips") }
+    exit(0)
+}
+// A launched app leads a session of its own; so does this stand-in for it. The arguments are
+// those AppModel.cleanUpAfterQuitting passes: brew, then the process the script waits for.
+setsid()
+let started = DetachedProcess.run([
+    "/bin/sh", "-c", UninstallCleanup.script, "chargectl-cleanup", argument, String(getpid()),
+])
+exit(started == nil ? 1 : 0)
+SWIFT
+  launcher="$work/uninstall/cleanup"
+  check 'the cleanup builds from Shared' xcrun swiftc -swift-version 5 -o "$launcher" \
+    "$root/Shared/UninstallCleanup.swift" "$root/Shared/DetachedProcess.swift" "$work/uninstall/main.swift"
+
+  # What the cleanup promises to remove, created where the app's run did not, so each check
+  # below sees something to remove.
+  id=com.tyldra.chargectl
+  library_items=()
+  while IFS= read -r item; do library_items+=("$item"); done < <("$launcher" --paths)
+  defaults write "$id" ChargectlE2E -bool true
+  for item in ${library_items[@]+"${library_items[@]}"}; do
+    path="$HOME/Library/$item"
+    if [[ ! -e "$path" && "$item" != Preferences/* ]]; then
+      mkdir -p "$(dirname "$path")" 2>/dev/null && touch "$path" 2>/dev/null || true
+    fi
+  done
+  darwin_dirs=("$(getconf DARWIN_USER_CACHE_DIR)" "$(getconf DARWIN_USER_TEMP_DIR)")
+  for dir in "${darwin_dirs[@]}"; do mkdir -p "$dir$id"; done
+  trashed="$HOME/.Trash/Chargectl 2.app"
+  ditto "$work/unpacked/Chargectl.app" "$trashed" 2>/dev/null || true
+  defaults write com.apple.dock persistent-apps -array-add \
+    "<dict><key>tile-data</key><dict><key>bundle-identifier</key><string>$id</string></dict><key>tile-type</key><string>file-tile</string></dict>"
+  seeded=()
+  for item in ${library_items[@]+"${library_items[@]}"}; do
+    if [[ -e "$HOME/Library/$item" ]]; then seeded+=("$HOME/Library/$item"); else
+      skip "Uninstall removes ~/Library/$item (it did not exist before Uninstall)"
+    fi
+  done
+  if [[ -e "$trashed" ]]; then seeded+=("$trashed"); else skip 'Uninstall removes copies in the Trash (~/.Trash is not writable here)'; fi
+  check 'the Dock lists the app before Uninstall' dock_lists_app
+  check 'Homebrew records the cask before Uninstall' test -d "$(brew --prefix)/Caskroom/chargectl"
+
+  "$launcher" "$(brew --prefix)/bin/brew" &
+  launcher_pid=$!
+  if wait "$launcher_pid"; then pass 'the cleanup starts'; else fail 'the cleanup starts'; fi
+  "$launcher" --end-session "$launcher_pid" || true
+  check 'the cleanup outlives the session that started it' pgrep -fq chargectl-cleanup
+  if wait_until 120 not pgrep -fq chargectl-cleanup; then pass 'the cleanup finishes'; else
+    fail 'the cleanup finishes within 2 minutes'
+  fi
+
+  left=()
+  for path in ${seeded[@]+"${seeded[@]}"}; do
+    if [[ -e "$path" ]]; then left+=("$path"); fi
+  done
+  for dir in "${darwin_dirs[@]}"; do
+    while IFS= read -r match; do left+=("$match"); done < <(compgen -G "$dir$id*" || true)
+  done
+  if [[ ${#left[@]} -eq 0 ]]; then pass 'Uninstall left none of its files'; else
+    fail "Uninstall left $(printf '"%s" ' "${left[@]}")"
+  fi
+  check 'Uninstall removed the preferences from cfprefsd' not defaults read "$id" ChargectlE2E
+  check 'the app is gone after Uninstall' test ! -e "$installed"
+  check 'Uninstall removed the Dock tile' not dock_lists_app
+  check "Uninstall removed Homebrew's record" test ! -e "$(brew --prefix)/Caskroom/chargectl"
+  check 'the widget extension is not running' not pgrep -xq ChargectlWidgets
+  skip "Uninstall's helper and Login Items steps (they run inside the app, and no helper is installed on a runner)"
 else
   skip 'install, launch and uninstall through the cask (GitHub Actions with CHARGECTL_E2E_INSTALL=1 only)'
+  skip "Uninstall's cleanup after the app quits (GitHub Actions with CHARGECTL_E2E_INSTALL=1 only)"
 fi
 skip "the helper (installing it needs an administrator's approval, and a runner has no battery)"
 
