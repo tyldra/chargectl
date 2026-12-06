@@ -78,7 +78,10 @@ the build is signed ad hoc. Releases are signed with the release certificate.
    ./scripts/check.sh
    ```
 
-   Individual stages:
+   `./scripts/check.sh --list` shows the stages and `./scripts/check.sh test`
+   runs one. A stage whose tool is missing (`shellcheck`, `actionlint`,
+   `zizmor`, `brew`) is skipped and named; CI runs `--all`, where a skip
+   fails. The commands behind the stages:
 
    | Stage | Command |
    | --- | --- |
@@ -151,6 +154,11 @@ subject, so the title should follow the format:
 type(optional-scope): short imperative description
 ```
 
+Name one change by its effect: `fix(helper): reconnect wall power on stop`,
+not `fix: update helper code`. A title with two actions describes two
+changes; split them. Keep it lowercase after the colon, with no period, and
+under 64 characters where you can.
+
 The `pr-messages` check fails a pull request whose title is not
 `type(scope?): summary` within 72 characters, or whose title, description or
 commits credit an AI tool.
@@ -191,10 +199,11 @@ review says. Open an issue describing the change instead.
 
 ## Pull requests
 
-- Name the issue your change resolves in the description: `Closes #<number>`.
-  The `linked-issue` check fails without one, except for Markdown-only changes
-  and pull requests from the maintainers in
-  [`.github/MAINTAINERS`](.github/MAINTAINERS) or Dependabot.
+- Name the issue your change resolves, if there is one, in the description:
+  `Closes #<number>`. A pull request from an outside contributor needs one:
+  the `linked-issue` check fails without it, except for Markdown-only changes.
+  Pull requests from the maintainers in
+  [`.github/MAINTAINERS`](.github/MAINTAINERS) and from Dependabot need none.
 - Dependabot's pull requests merge by themselves once the checks pass, except a
   major update, which a maintainer takes over: the auto-merge workflow comments
   once on Dependabot's pull request, and the maintainer merges it or opens their
@@ -211,14 +220,14 @@ review says. Open an issue describing the change instead.
 - All required checks must pass before merge.
 - A maintainer will review, usually within a few working days. If there is no
   response after a week, a polite ping on the pull request is welcome.
+- Answer review comments with new commits; the history is squashed on merge.
 
 ## Releasing
 
 1. Set `MARKETING_VERSION` in [`project.yml`](project.yml) and move the
    `Unreleased` entries in [`CHANGELOG.md`](CHANGELOG.md) under the new version.
-   Add a one-sentence summary in bold, unless the release has one entry, and
-   keep `### Action needed` ("None. This release needs no changes from you."
-   when there is nothing to do).
+   Add a one-sentence summary in bold, and keep `### Action needed` ("None.
+   This release needs no changes from you." when there is nothing to do).
 2. Open that as a pull request titled `chore: release <version>`, merge it, and
    once `ci` passes on `main`, run the release workflow by hand on `main` (a
    dry run).

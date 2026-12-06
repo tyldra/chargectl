@@ -39,6 +39,14 @@ it, and keeps the Mac running on the charger while the battery rests. It shows
 what the charger, the Mac and the battery are doing each second, and keeps
 working while the app is closed.
 
+> [!NOTE]
+> Chargectl is before 1.0, so features and settings can still change between
+> releases; [CHANGELOG.md](CHANGELOG.md) lists every change. Smart limit is in
+> beta. Only Apple silicon MacBooks on macOS 27 are supported, and a macOS
+> update can change the private interfaces it relies on
+> ([Limitations](#limitations)). New versions appear under
+> [Releases](https://github.com/tyldra/chargectl/releases).
+
 ## Quickstart
 
 | Requirement | Version |
@@ -317,15 +325,20 @@ other taps when you name them, or after `brew trust tyldra/tools`.
 [Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip)
 is always the newest version. Each [release](https://github.com/tyldra/chargectl/releases)
 has the same file as `Chargectl-<version>.zip`, each with its SHA-256 checksum,
-and a build provenance attestation. Unzip it and move Chargectl to Applications. Releases are not
+and a build provenance attestation; releases after 0.3.12 also list every file
+in `SHA256SUMS`. Unzip it and move Chargectl to Applications. Releases are not
 notarized, so macOS blocks the first launch of a downloaded copy: open it once,
 then choose **Open Anyway** in System Settings › Privacy & Security. To check a
 download:
 
 ```sh
 shasum -a 256 -c Chargectl.zip.sha256
-gh attestation verify Chargectl.zip --repo tyldra/chargectl
+gh attestation verify Chargectl.zip --repo tyldra/chargectl \
+  --signer-workflow tyldra/chargectl/.github/workflows/release.yml
 ```
+
+To check every file of a release at once, see
+[Verifying releases](SECURITY.md#verifying-releases).
 
 ### Build from source
 
@@ -380,6 +393,7 @@ administrator.
 | --- | --- |
 | [`App/`](App) | Menu bar app: welcome, dashboard, menu bar panel, XPC client |
 | [`Daemon/`](Daemon) | Chargectl Service: control loop, SMC and macOS limit adapters, XPC service |
+| [`Widgets/`](Widgets) | Widget extension: widgets and Control Center controls |
 | [`Shared/`](Shared) | Code built into both: SMC access, battery readings, `ChargePolicy`, XPC models |
 | [`Tests/`](Tests) | Swift Testing suites for the charging policy and shared models |
 | [`scripts/`](scripts) | Build, test, install, uninstall and the CI entry point |

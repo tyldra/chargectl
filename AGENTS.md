@@ -27,7 +27,7 @@ your own setup, not this table. Human contributors do not need them.
 | --- | --- |
 | Any non-trivial code change: design, implementation, debugging | `engineering-judgment` |
 | Swift, SwiftUI, AppKit, XPC, concurrency, Xcode and XcodeGen | `swift-development` |
-| Dashboard and menu bar panel look, layout, color | `design` |
+| Dashboard, menu bar panel and widgets: look, layout, color, wording | `design` plus `swift-development` |
 | Reviewing a diff, branch or pull request | `code-review` plus `swift-development` |
 
 ## Commands
@@ -81,10 +81,13 @@ Only when the user asks in this conversation:
 
 - Tags and releases. A `v*` tag publishes a release. Tag only the
   `chore: release X.Y.Z (#N)` commit, and never move or delete a published tag.
-- Force pushes and rewrites of pushed history. Undo a merged change with
-  `git revert`, a `revert:` subject naming what it undoes and a body saying why.
-- Other commands that change GitHub state (`gh repo edit`, `gh label`,
-  `gh release create`, `gh secret`, `gh api -X POST|PUT|PATCH|DELETE`).
+- Force pushes, rewrites of pushed history and deletions (branches other than
+  your own merged one, tags, releases, files you did not create). Undo a merged
+  change with `git revert`, a `revert:` subject naming what it undoes and a
+  body saying why.
+- Repository settings, rulesets, labels, secrets, visibility and other changes
+  to GitHub state (`gh repo edit`, `gh label`, `gh release create`,
+  `gh secret`, `gh api -X POST|PUT|PATCH|DELETE`).
 
 Never:
 
@@ -100,6 +103,8 @@ Never:
   deletes the user's settings, history and helper. Only the release workflow
   runs it.
 - Write SMC keys or PowerUIAgent preferences outside the app.
+- Print or upload secrets, such as the release certificate's `.p12` or its
+  password.
 - Edit the files CONTRIBUTING lists under "Files only maintainers change",
   unless you work for a maintainer: the `protected-files` check fails them.
 
@@ -127,16 +132,16 @@ Never:
   decided.
 - Conventional commits: `type(scope?): description`. Pull requests are squash
   merged with the PR title as the commit subject.
-- A pull request names the issue it resolves with `Closes #<n>`; the
-  `linked-issue` rule and its exemptions are in CONTRIBUTING.md. Maintainers
-  open an issue only for work worth tracking on its own.
+- A pull request names the issue it resolves, if there is one, with
+  `Closes #<n>`. Outside pull requests need one (`linked-issue`; exemptions in
+  CONTRIBUTING.md); maintainers' do not, and open an issue only for work worth
+  tracking on its own.
 - Keep changes focused; do not reformat or refactor unrelated code.
 - Pin GitHub Actions to full commit SHAs with the tag in a trailing comment.
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes: what a
   user now sees, not how the code changed, ending with the pull request link.
   The section order is in the comment at the top of `CHANGELOG.md`; it becomes
-  the release notes. Every version has `### Action needed`, with "None. This
-  release needs no changes from you." when there is nothing to do.
+  the release notes.
 
 ## Proving a change
 
@@ -145,5 +150,6 @@ A change is done when:
 1. `./scripts/check.sh` passes locally.
 2. New behavior has a test that fails without the change, and every fix has a
    regression test, or the pull request says why it cannot.
-3. The PR description states what changed, why, and the exact commands used to
-   verify it, including the Mac it ran on for charging changes.
+3. The pull request says what changed, why, and what was tested and not tested
+   beyond CI, with the commands and, for charging changes, the Mac and macOS
+   version it ran on.

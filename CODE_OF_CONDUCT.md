@@ -15,5 +15,6 @@ maintainer who is party to a report does not handle it.
 
 ## Enforcement
 
-Maintainers follow the enforcement ladder in the Contributor Covenant 3.0,
-chosen by the impact of the behavior.
+Maintainers follow the Contributor Covenant's enforcement ladder: warning,
+temporarily limited activities, temporary suspension and permanent ban, chosen
+by the impact of the behavior.
