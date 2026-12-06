@@ -30,7 +30,7 @@ It also adds Skip This Version and a link to the release notes after each update
 
 ### Action needed
 
-- **Update by hand once if you have 0.3.12 or older.** Releases are now signed with a new certificate, so the app can't install this update by itself. Run `brew upgrade --cask chargectl`, or download [Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip) and replace the app, then approve the helper when Chargectl asks. Later updates install by themselves again.
+- **Update by hand once if you have 0.3.12 or older.** Releases are now signed with a new certificate, so the app can't install this update by itself. Run `brew upgrade --cask tyldra/tools/chargectl`, or download [Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip) and replace the app, then approve the helper when Chargectl asks. Later updates install by themselves again.
 
 ### Added
 
