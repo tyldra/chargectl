@@ -289,8 +289,9 @@ final class AppModel {
 
     func refresh() async {
         readBattery()
-        macOSLimit = NativeChargeLimit.current()
-        macOSDrains = macOSLimit != nil && NativeChargeLimit.currentDrains()
+        let macOSPolicy = NativeChargeLimit.current()
+        macOSLimit = macOSPolicy?.limit
+        macOSDrains = macOSPolicy?.drains ?? false
         conflictingApp =
             Self.conflictingApps.first { id, _ in
                 !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty
