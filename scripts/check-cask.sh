@@ -15,7 +15,19 @@ config=$(mktemp -d)
 cleanup() {
   rm -rf "$taps/chargectl-check" "$config"
 }
-trap cleanup EXIT
+# In bash 3.2, an unset variable under set -u runs the EXIT trap with status 0, so the
+# script would report success. It succeeds only once its last line has set passed=yes.
+passed=no
+finish() {
+  rc=$?
+  cleanup
+  [ "$passed" = yes ] || [ "$rc" -ne 0 ] || rc=1
+  exit "$rc"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # CI checks with the newest Homebrew, as the tap's CI does. Local runs use the
 # installed one.
@@ -33,3 +45,4 @@ mkdir -p "$taps/chargectl-check/homebrew-cask/Casks"
 brew trust --tap "$tap" >/dev/null
 brew style "$tap"
 brew audit --except=installed --tap="$tap"
+passed=yes

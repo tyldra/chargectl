@@ -27,7 +27,19 @@ if [[ "$state" != $'false\tfalse' ]]; then
   exit 1
 fi
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+# In bash 3.2, an unset variable under set -u runs the EXIT trap with status 0, so the
+# script would report success. It succeeds only once its last line has set passed=yes.
+passed=no
+finish() {
+  rc=$?
+  rm -rf "$work"
+  [ "$passed" = yes ] || [ "$rc" -ne 0 ] || rc=1
+  exit "$rc"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 archive="Chargectl-$version.zip"
 gh release download "v$version" --repo "$repository" --dir "$work" --pattern "$archive" --pattern "$archive.sha256"
 (cd "$work" && shasum -a 256 --check --quiet "$archive.sha256")
@@ -47,3 +59,4 @@ swift "$root/scripts/remote-config.swift" verify "$work/app.json" "$key"
 cp "$work/app.json" "$root/feed/app.json"
 cp "$work/app.json.sig" "$root/feed/app.json.sig"
 echo "sign-release: open a pull request with feed/app.json and feed/app.json.sig"
+passed=yes

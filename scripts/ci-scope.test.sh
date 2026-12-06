@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/ci-scope.sh: which CI jobs and test suites a change needs. Run by
-# the workflows stage of scripts/check.sh.
+# the shell stage of scripts/check.sh.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 failed=0

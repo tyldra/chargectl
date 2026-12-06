@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prints the GitHub release notes for a version from its CHANGELOG.md section: the summary,
 # Action needed, the changes under release headings, install steps, what the release
-# workflow tested and a link to the full diff. Fails when the section is missing, or when
-# a version after 0.3.12 does not start its changes with an Action needed heading.
+# workflow tested, how to verify the download and a link to the full diff. Fails when the
+# section is missing, or when a version after 0.3.12 does not start its changes with an
+# Action needed heading, or has more than one entry and no bold summary sentence first.
 #
 #   ./scripts/release-notes.sh <version>
 set -euo pipefail
@@ -49,12 +50,41 @@ if after_0_3_12 "$version" && [[ "$(grep -m1 '^##' <<<"$section")" != '## Action
   echo '("None. This release needs no changes from you." when there is nothing to do)' >&2
   exit 1
 fi
+# A release with more than one entry opens with one bold sentence that sums it up.
+if after_0_3_12 "$version"; then
+  # "None. This release needs no changes from you." under Action needed is not an entry.
+  entries=$(grep '^- ' <<<"$section" | grep -cv '^- None\. This release needs no changes' || true)
+  first=$(sed -n '/[^[:space:]]/{p;q;}' <<<"$section")
+  if [[ $entries -gt 1 && ! "$first" =~ ^\*\*.+\*\*$ ]]; then
+    echo "release-notes.sh: the $version section in CHANGELOG.md has $entries entries and must open with a one-sentence summary in bold" >&2
+    exit 1
+  fi
+fi
 # The compare link at the bottom of CHANGELOG.md; the first release has none.
 compare=$(sed -n "s/^\[$version\]: \(.*\/compare\/.*\)$/\1/p" "$changelog")
 if [[ -n "$compare" ]]; then
   footer="**Full changelog:** [${compare##*/}]($compare)"
 else
   footer="**Full history:** [commits up to v$version]($repo/commits/v$version)"
+fi
+# Releases after 0.3.12 list every file in SHA256SUMS; older ones have a checksum per zip.
+if after_0_3_12 "$version"; then
+  verify="Each release has SHA-256 checksums in \`SHA256SUMS\` and build provenance attestations
+signed by its release workflow. In the folder with the download:
+
+\`\`\`sh
+shasum -a 256 --check --ignore-missing SHA256SUMS
+gh attestation verify $zip --repo tyldra/chargectl \\
+  --signer-workflow tyldra/chargectl/.github/workflows/release.yml
+\`\`\`"
+else
+  verify="Each release has a SHA-256 checksum and a build provenance attestation from GitHub
+Actions:
+
+\`\`\`sh
+shasum -a 256 -c $zip.sha256
+gh attestation verify $zip --repo tyldra/chargectl
+\`\`\`"
 fi
 
 # GitHub shows every line break in release notes, so wrapped paragraphs and list items are
@@ -118,13 +148,7 @@ or limit charging: that needs an administrator's approval and a Mac with a batte
 
 <br>
 
-Each release has a SHA-256 checksum and a build provenance attestation from GitHub
-Actions:
-
-\`\`\`sh
-shasum -a 256 -c $zip.sha256
-gh attestation verify $zip --repo tyldra/chargectl
-\`\`\`
+$verify
 
 </details>
 

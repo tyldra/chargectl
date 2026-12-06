@@ -7,8 +7,8 @@
 # MARKETING_VERSION in project.yml, and CHANGELOG.md must have a section for that
 # version. Six jobs:
 #   verify    (Linux) checks the tag and its commit, the tag against project.yml,
-#             the release notes and the credits in CHANGELOG.md, and the shell
-#             scripts
+#             the release notes and the credits in CHANGELOG.md, the shell
+#             scripts and the workflows
 #   cask      (Linux) the Homebrew tap's own checks on the cask
 #   build     (macOS) runs the format check and the tests, then builds
 #             Chargectl-<version>.zip from scratch, signs it, tests it end to
@@ -48,9 +48,16 @@ on:
 # Each job asks for what it needs.
 permissions: {}
 
-# One release at a time; never cancel one halfway through publishing.
+# bash with pipefail, so a failing command in a pipe fails its step.
+defaults:
+  run:
+    shell: bash
+
+# One release at a time; never cancel one halfway through publishing. A newer run in the
+# group replaces a pending one, so each dry run gets a group of its own and can never
+# replace a pending tag release.
 concurrency:
-  group: release
+  group: ${{ github.event_name == 'push' && 'release' || format('release-dry-run-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -137,13 +144,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/credits.sh "$(./scripts/version.sh)"
 
-      - name: Check the shell scripts
-        run: ./scripts/check.sh --all shell
+      # The lint tools CI pins, installed fresh: a release restores no cache it lints with.
+      - uses: $/.github/actions/setup-lint-tools
+        with:
+          cache: "false"
+
+      - name: Check the shell scripts and workflows
+        run: ./scripts/check.sh --all shell workflows
 
   build:
     name: Build, sign and test
     runs-on: xcode-27
-    timeout-minutes: 45
+    # About four times the slowest run: 4.7 minutes.
+    timeout-minutes: 20
     # The release certificate's secrets live in this environment, which only main and v* tags
     # may use, so a workflow changed on another branch cannot read them.
     environment: release
@@ -166,7 +179,8 @@ jobs:
         run: echo "version=$(./scripts/version.sh)" >> "$GITHUB_OUTPUT"
 
       # The tests use the compilation cache CI's macOS job keeps on main; the key must match
-      # ci.yml's. The build that is published does not: it is compiled from scratch below.
+      # ci.yml's exactly (Xcode version and month). The build that is published does not: it is
+      # compiled from scratch below.
       - name: Choose the DerivedData folder and the cache key
         id: cache
         run: |
@@ -177,8 +191,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
-          key: ${{ steps.cache.outputs.key }}-${{ github.sha }}
-          restore-keys: ${{ steps.cache.outputs.key }}-
+          key: ${{ steps.cache.outputs.key }}
 
       - name: Format and test
         run: ./scripts/check.sh --all format test
@@ -313,6 +326,11 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/dist"
           sha256sum --check --strict SHA256SUMS
+          # A release that already exists is never changed or added to.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Release $TAG already exists; it is not overwritten."
+            exit 1
+          fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
             "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \

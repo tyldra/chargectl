@@ -36,7 +36,19 @@ cleanup() {
   rm -rf "$work"
   if [[ -n "$taps" ]]; then rm -rf "$taps/chargectl-e2e"; fi
 }
-trap cleanup EXIT
+# In bash 3.2, an unset variable under set -u runs the EXIT trap with status 0, so the
+# script would report success. It succeeds only once its last line has set finished=yes.
+finished=no
+finish() {
+  rc=$?
+  cleanup
+  [ "$finished" = yes ] || [ "$rc" -ne 0 ] || rc=1
+  exit "$rc"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 pass() {
   passed=$((passed + 1))
@@ -338,4 +350,5 @@ skip "the helper (installing it needs an administrator's approval, and a runner 
 
 printf '\n%d passed, %d failed, %d skipped\n' "$passed" "$failed" "${#skipped[@]}"
 for item in "${skipped[@]}"; do printf '  skipped: %s\n' "$item"; done
-[[ $failed -eq 0 ]]
+if [[ $failed -ne 0 ]]; then exit 1; fi
+finished=yes
