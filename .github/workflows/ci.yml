@@ -28,8 +28,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Cancel superseded pull request runs only; every default-branch run completes.
+  # A new push to a pull request cancels its older run. Every other run gets a group of its
+  # own: in a shared group a newer run replaces a pending one, so a commit to main could go
+  # unchecked.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -62,13 +64,14 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
+          FORCED: ${{ github.event.forced }}
         run: |
           base=""
           case "$EVENT" in
             pull_request) base=$(git rev-parse HEAD^1) ;;
             # A new branch or a force push has no usable "before": check everything.
             push)
-              if git fetch --no-tags --depth=1 origin "$BEFORE"; then base=$BEFORE; fi
+              if [ "$FORCED" != true ] && git fetch --no-tags --depth=1 origin "$BEFORE"; then base=$BEFORE; fi
               ;;
           esac
           # Only a full commit ID or nothing reaches the scope script.
@@ -94,9 +97,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      # Dependabot cannot bump these two; update them by hand.
+      # Dependabot cannot bump these; update them by hand. The checksum is the SHA-256 of
+      # the release's linux.x86_64.tar.xz.
       ACTIONLINT_VERSION: v1.7.12
       ZIZMOR_VERSION: "1.33.1"
+      SHELLCHECK_VERSION: v0.11.0
+      SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,8 +134,18 @@ jobs:
       # zizmor from PyPI through pipx, which GitHub's Linux images include.
       - name: Install zizmor
         run: pipx install "zizmor==$ZIZMOR_VERSION"
+      # The runner image's shellcheck changes with the image; this one changes only here.
+      - name: Install shellcheck
+        run: |
+          dir="$RUNNER_TEMP/shellcheck"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/shellcheck.tar.xz" \
+            "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          echo "$SHELLCHECK_SHA256  $dir/shellcheck.tar.xz" | sha256sum -c -
+          tar -xJf "$dir/shellcheck.tar.xz" -C "$dir" --strip-components=1
+          "$dir/shellcheck" --version
       - name: Check
-        run: PATH="$HOME/go/bin:$HOME/.local/bin:$PATH" ./scripts/check.sh --all shell workflows
+        run: PATH="$RUNNER_TEMP/shellcheck:$HOME/go/bin:$HOME/.local/bin:$PATH" ./scripts/check.sh --all shell workflows
 
   macos:
     # One job on purpose. With warm caches, the tests took 21 s after the Release
@@ -147,11 +163,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/select-xcode
-      - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: brew install xcodegen
+      - uses: $/.github/actions/setup-xcodegen
       # Xcode's compilation cache (COMPILATION_CACHE_ENABLE_CACHING in project.yml) is kept
       # between runs, so a build compiles only what changed: about 5 seconds instead of 40 for a
       # full Release build on a Mac. DerivedData sits at a fixed path so cache entries match; the
@@ -197,12 +209,11 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@61b401267256bb9c047d6d1481b176d5772a0ba7 # 2026.11.23.1
         with:
           token: ${{ github.token }}
-      # check-cask.sh checks with the newest Homebrew, as the tap's CI does.
-      # Updating first lets the gem cache key follow Homebrew's Gemfile.lock.
-      - name: Update Homebrew
+      # setup-homebrew checks out the newest Homebrew, so the gem cache key follows its
+      # Gemfile.lock. check-cask.sh updates Homebrew itself in CI.
+      - name: Find Homebrew's gems
         id: brew
         run: |
-          brew update --quiet
           repo=$(brew --repository)
           echo "gems-path=$repo/Library/Homebrew/vendor/bundle/ruby/" >> "$GITHUB_OUTPUT"
           echo "gems-hash=$(shasum -a 256 "$repo/Library/Homebrew/Gemfile.lock" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

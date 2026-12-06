@@ -1,15 +1,18 @@
-# The one place that names the Xcode CI and releases build with. Bump it here
-# when the runner image gets a new Xcode; ci.yml and release.yml both use it.
-# Keep it on the version contributors build with locally, so a build that
-# passes on a Mac passes in CI. The installed versions are listed in the
-# xcode-27 image's readme in actions/runner-images.
+# Switches to the Xcode CHARGECTL_XCODE_VERSION in scripts/env.sh names, the one place
+# that pins it, so CI, releases and local builds agree. ci.yml and release.yml both use
+# this action after checking out the repository.
 name: Select Xcode
 description: Switch the runner to the Xcode Chargectl builds with.
 runs:
   using: composite
   steps:
-    - name: Select Xcode 27.2
+    - name: Select the Xcode scripts/env.sh names
       shell: bash
       run: |
-        sudo xcode-select --switch /Applications/Xcode_27.2.app
+        version=$(sed -n -E 's/^CHARGECTL_XCODE_VERSION=([0-9]+(\.[0-9]+)*)$/\1/p' scripts/env.sh)
+        if [ -z "$version" ]; then
+          echo "::error::scripts/env.sh names no CHARGECTL_XCODE_VERSION"
+          exit 1
+        fi
+        sudo xcode-select --switch "/Applications/Xcode_$version.app"
         xcodebuild -version

@@ -6,9 +6,10 @@
 #   scripts/ci-scope.sh tests <base> [head]   the test suites it reaches, as one line:
 #                                             tests=all, tests=none or tests=<Suite> ...
 #
-# Without [head], the working tree is compared, new files included. An empty,
-# all-zero or unknown <base> means "check everything". So does a changed path
-# that no list below names: add it to the list for what reads it, with a case in
+# Changes are counted from where the branch left <base> (the merge base) when
+# history allows. Without [head], the working tree is compared, new files
+# included. An empty, all-zero or unknown <base> means "check everything". So
+# does a changed path that no list below names: add it to the list for what reads it, with a case in
 # scripts/ci-scope.test.sh. The classify and suites modes take paths instead of
 # commits; the tests use them.
 set -euo pipefail
@@ -18,15 +19,15 @@ usage() {
   sed -n '2,/^set -euo pipefail$/p' "${BASH_SOURCE[0]}" | sed -e '$d' -e 's/^# \{0,1\}//' >&2
 }
 
-# The CI wiring itself: every check runs.
+# The CI wiring itself: every check runs. The local actions read scripts/env.sh and set up
+# the toolchain every macOS job builds with.
 is_full() {
-  case $1 in .github/workflows/ci.yml | scripts/ci-scope.sh | scripts/check.sh) return 0 ;; esac
+  case $1 in .github/workflows/ci.yml | .github/actions/* | scripts/ci-scope.sh | scripts/check.sh) return 0 ;; esac
   return 1
 }
 # Swift sources, app resources and what builds them: format, build and test on macOS.
 is_swift() {
   case $1 in
-    .github/actions/select-xcode/*) return 0 ;;
     *.swift | project.yml | .swift-format | App/* | Daemon/* | Shared/* | Widgets/* | Tests/*) return 0 ;;
     scripts/build.sh | scripts/test.sh | scripts/generate.sh | scripts/env.sh) return 0 ;;
   esac
@@ -42,14 +43,14 @@ is_shell() {
   return 1
 }
 is_workflow() {
-  case $1 in .github/workflows/* | .github/actions/* | .github/actionlint.yaml) return 0 ;; esac
+  case $1 in .github/workflows/* | .github/actionlint.yaml | .github/dependabot.yml) return 0 ;; esac
   return 1
 }
 # Files no check reads. A Markdown file the app bundles goes in is_swift instead.
 is_docs() {
   case $1 in
     *.md | docs/* | LICENSE | .gitignore) return 0 ;;
-    .github/ISSUE_TEMPLATE/* | .github/CODEOWNERS | .github/dependabot.yml) return 0 ;;
+    .github/ISSUE_TEMPLATE/* | .github/CODEOWNERS) return 0 ;;
     .github/VOUCHED.td | .github/labeler.yml | .github/MAINTAINERS) return 0 ;;
   esac
   return 1
@@ -117,7 +118,7 @@ reached() {
     new=''
     # shellcheck disable=SC2086 # TESTED is a fixed list of directories.
     while IFS= read -r file; do
-      if [ -n "$file" ] && ! printf '%s\n' "$visited" | grep -Fxq "$file"; then
+      if [ -n "$file" ] && ! grep -Fxq -- "$file" <<<"$visited"; then
         visited=$(printf '%s\n%s' "$visited" "$file")
         new=$(printf '%s\n%s' "$new" "$(declared "$file" "$known")")
       fi
@@ -159,6 +160,11 @@ suites() {
         fi
         sources+=("$file")
         ;;
+      # Headers, resources and other files the test target builds: what they reach is unknown.
+      Shared/* | Daemon/* | Tests/*)
+        echo all
+        return
+        ;;
     esac
   done
   if [ ${#sources[@]} -gt 0 ]; then
@@ -184,10 +190,15 @@ suites() {
 
 # changed <base> [head]: the files that differ, or a failure when the diff is unknown.
 changed() {
+  local from
+  # Without the merge base, commits the base branch gained would count as ours. A
+  # shallow checkout may not have it; the trees are then compared directly.
+  from=$(git merge-base "$1" "${2:-HEAD}" 2>/dev/null) || from=$1
   if [ -n "$2" ]; then
-    git diff --name-only --no-renames "$1" "$2" 2>/dev/null
+    git -c core.quotePath=false diff --name-only --no-renames "$from" "$2"
   else
-    git diff --name-only --no-renames "$1" 2>/dev/null && git ls-files --others --exclude-standard
+    git -c core.quotePath=false diff --name-only --no-renames "$from" &&
+      git -c core.quotePath=false ls-files --others --exclude-standard
   fi
 }
 
@@ -198,7 +209,7 @@ case $mode in
     base=${1:-}
     head=${2:-}
     files=()
-    if [[ -n $base && ! $base =~ ^0+$ ]] && list=$(changed "$base" "$head"); then
+    if [[ -n $base && ! $base =~ ^0+$ ]] && list=$(changed "$base" "$head" 2>/dev/null); then
       while IFS= read -r file; do
         if [ -n "$file" ]; then files+=("$file"); fi
       done <<<"$list"
