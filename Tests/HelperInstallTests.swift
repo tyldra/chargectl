@@ -26,8 +26,9 @@ import Testing
 
     @Test func installingAndRemovingDeleteTheLabelNamedCopy() {
         let legacy = HelperInstall.quote(HelperInstall.legacyProgramPath)
-        #expect(HelperInstall.installCommand(app: "/Applications/Chargectl.app").contains("/bin/rm -f \(legacy) "))
-        for file in HelperInstall.programFiles {
+        #expect(Leftovers.rootPaths.contains(HelperInstall.legacyProgramPath))
+        #expect(HelperInstall.installCommand(app: "/Applications/Chargectl.app").contains("/bin/rm -rf \(legacy) "))
+        for file in HelperInstall.programFiles + Leftovers.rootPaths {
             #expect(HelperInstall.removeCommand.contains(HelperInstall.quote(file)))
         }
     }

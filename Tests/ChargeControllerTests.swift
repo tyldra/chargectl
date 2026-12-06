@@ -50,6 +50,20 @@ import Testing
         #expect(rig.controller.logEntries().contains { $0.message == "discharge to 80% started" })
     }
 
+    /// A file damaged on every start would add a copy each time; only the newest three stay.
+    @Test func startKeepsOnlyTheNewestUnreadableCopies() throws {
+        let rig = Rig()
+        defer { rig.remove() }
+        let files = FileManager.default
+        try files.createDirectory(at: rig.store.directory, withIntermediateDirectories: true)
+        for second in 1...5 {
+            try Data("{".utf8).write(to: rig.store.directory.appendingPathComponent("state.json.unreadable-\(second)"))
+        }
+        rig.start()
+        let kept = try files.contentsOfDirectory(atPath: rig.store.directory.path).filter { $0.contains("unreadable") }
+        #expect(kept.sorted() == ["state.json.unreadable-3", "state.json.unreadable-4", "state.json.unreadable-5"])
+    }
+
     @Test func firstRunWithTheMacOSLimitOffStartsAt100() {
         let rig = Rig(macOSLimit: .init(isEnabled: false, limit: 80))
         defer { rig.remove() }

@@ -26,6 +26,23 @@ import Testing
         }
     }
 
+    /// Uninstall removes what older versions left too, so a Mac updated from any version is left
+    /// with nothing.
+    @Test func uninstallRemovesEveryRetiredItem() throws {
+        let cask = try String(contentsOf: Self.root.appendingPathComponent("scripts/cask.sh"), encoding: .utf8)
+        let script = try String(
+            contentsOf: Self.root.appendingPathComponent("scripts/uninstall.sh"), encoding: .utf8)
+        for path in Leftovers.rootPaths {
+            #expect(HelperInstall.removeCommand.contains(HelperInstall.quote(path)), "\(path) is not in removeCommand")
+            #expect(cask.contains("\"\(path)\""), "\(path) is not in the cask's zap")
+            let scripted = path.replacingOccurrences(of: DaemonIdentity.machService, with: "$label")
+            #expect(script.contains("\"\(scripted)\""), "\(path) is not in scripts/uninstall.sh")
+        }
+        for item in Leftovers.libraryItems {
+            #expect(UninstallCleanup.libraryItems.contains(item), "\(item) is not in UninstallCleanup.libraryItems")
+        }
+    }
+
     @Test func widgetIdentifiersMatch() {
         #expect(UninstallCleanup.widgetsIdentifier == DaemonIdentity.widgetsIdentifier)
         #expect(UninstallCleanup.bundleIdentifier == DaemonIdentity.appIdentifier)

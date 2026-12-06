@@ -20,6 +20,8 @@ struct Store {
         case sessions
         /// When the charger was unplugged, while it is.
         case unplugged
+        /// The version whose cleanup of older versions' files last finished (Leftovers).
+        case dataVersion
     }
 
     static let system = Store(

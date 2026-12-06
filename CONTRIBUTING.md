@@ -68,6 +68,11 @@ the build is signed ad hoc. Releases are signed with the release certificate.
 3. Add or update tests that prove the change. Charging decisions live in
    `Shared/Control/ChargePolicy.swift` and are tested without hardware in
    `Tests/`.
+   If the change stops using a file, folder, preference key or launchd label that
+   a released version created, add it to `Leftovers.retired` in
+   `Shared/Leftovers.swift` with the version that dropped it. Updates then remove
+   it, and Uninstall and the cask's zap must cover it too (`UninstallCleanupTests`
+   checks).
 4. Update documentation, and add a line to `CHANGELOG.md` under `Unreleased`
    when behavior visible to users changes. Write what a user now sees, not how
    the code changed: "Widgets no longer go blank after an update", not "kill the

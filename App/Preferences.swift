@@ -27,6 +27,8 @@ enum PreferenceKey {
     static let skippedUpdate = "skippedUpdate"
     /// Remote prompts and banners put away with Done.
     static let remoteDone = "remoteDone"
+    /// The version whose cleanup of older versions' files and keys last finished (Leftovers).
+    static let dataVersion = "dataVersion"
 }
 
 enum AppearanceMode: String, CaseIterable, Identifiable {
