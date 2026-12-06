@@ -157,6 +157,121 @@ import Testing
         #expect(rig.wallPower.connected)
     }
 
+    /// The log names the read's error, not a placeholder.
+    @Test func aFailedBatteryReadLogsItsError() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.start()
+        rig.battery.isReadable = false
+        rig.controller.tick()
+        #expect(rig.controller.logEntries().last?.message == "battery read failed: \(BatteryReadError.unreadable)")
+    }
+
+    /// A switch that cannot be read may be cut: it is set anyway.
+    @Test func wallPowerComesBackWhenNeitherTheBatteryNorTheSwitchCanBeRead() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 70
+        rig.start()
+        #expect(rig.wallPower.connected == false)
+        rig.battery.isReadable = false
+        rig.wallPower.isReadable = false
+        for _ in 0..<3 { rig.controller.tick() }
+        #expect(rig.wallPower.connected)
+    }
+
+    @Test func stoppingReconnectsWallPowerWhoseStateCannotBeRead() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 70
+        rig.start()
+        #expect(rig.wallPower.connected == false)
+        rig.wallPower.isReadable = false
+        rig.controller.shutdown()
+        #expect(rig.wallPower.connected)
+    }
+
+    @Test func restoringForUninstallReconnectsWallPowerWhoseStateCannotBeRead() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 70
+        rig.start()
+        rig.wallPower.isReadable = false
+        rig.controller.restoreForUninstall()
+        #expect(rig.wallPower.connected)
+    }
+
+    @Test func sleepReconnectsWallPowerWhoseStateCannotBeRead() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 70
+        rig.start()
+        rig.wallPower.isReadable = false
+        rig.controller.prepareForSleep()
+        #expect(rig.wallPower.connected)
+    }
+
+    @Test func aFailedReconnectIsReported() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 70
+        rig.start()
+        rig.wallPower.isSwitchable = false
+        rig.controller.shutdown()
+        #expect(rig.wallPower.connected == false)
+        #expect(rig.controller.logEntries().contains { $0.message.hasPrefix("reconnecting wall power failed") })
+    }
+
+    /// An unanswered PowerUIAgent is logged; the tick goes on as if macOS had no limit.
+    @Test func aFailedMacOSLimitReadIsLogged() {
+        let rig = Rig(settings: .limit(80, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 60
+        rig.start()
+        rig.macOSLimit.isReadable = false
+        rig.controller.tick()
+        #expect(rig.controller.logEntries().contains { $0.message.hasPrefix("reading the macOS charge limit failed") })
+    }
+
+    /// Settings that cannot be read are not a first run: macOS's limit must not replace them, and
+    /// the file is kept aside instead of being overwritten.
+    @Test func unreadableSettingsAreKeptAsideAndNotReplaced() throws {
+        let rig = Rig(macOSLimit: .init(isEnabled: true, limit: 75))
+        defer { rig.remove() }
+        let files = FileManager.default
+        try files.createDirectory(at: rig.store.directory, withIntermediateDirectories: true)
+        let settingsFile = rig.store.directory.appendingPathComponent("settings.json")
+        try Data("{\"limit\":".utf8).write(to: settingsFile)
+        let controller = ChargeController(store: rig.store, smc: nil, battery: rig.battery, wallPower: rig.wallPower)
+        controller.finishStarting(macOSLimit: rig.macOSLimit)
+        #expect(controller.status().settings.limit != 75)
+        let kept = try files.contentsOfDirectory(atPath: rig.store.directory.path).filter {
+            $0.hasPrefix("settings.json.")
+        }
+        #expect(kept.count == 1)
+        #expect(controller.logEntries().contains { $0.message.hasPrefix("settings could not be read") })
+        let restarted = ChargeController(store: rig.store, smc: nil, battery: rig.battery, wallPower: rig.wallPower)
+        restarted.finishStarting(macOSLimit: rig.macOSLimit)
+        #expect(restarted.status().settings.limit != 75)
+    }
+
+    @Test func theStoreTellsAMissingFileFromAnUnreadableOne() throws {
+        let rig = Rig()
+        defer { rig.remove() }
+        guard case .missing = rig.store.read(ChargeSettings.self, from: .settings) else {
+            Issue.record("a missing file was not reported as missing")
+            return
+        }
+        rig.store.save(ChargeSettings.limit(70, sailing: 5), to: .settings)
+        #expect(rig.store.read(ChargeSettings.self, from: .settings).value?.limit == 70)
+        try Data("[".utf8).write(to: rig.store.directory.appendingPathComponent("settings.json"))
+        guard case .unreadable(_, let movedAside) = rig.store.read(ChargeSettings.self, from: .settings) else {
+            Issue.record("a damaged file was not reported as unreadable")
+            return
+        }
+        #expect(movedAside)
+    }
+
     /// PowerUIAgent can be slow; each tick asks it for the limit once.
     @Test func macOSLimitIsReadOncePerTick() {
         let rig = Rig(settings: .limit(80, sailing: 5))
@@ -401,10 +516,16 @@ private final class FakeBattery: BatterySource {
 private final class FakeWallPower: WallPowerSwitch {
     let key = "CHIE"
     var connected = true
+    var isReadable = true
+    var isSwitchable = true
 
-    func isConnected() throws -> Bool { connected }
+    func isConnected() throws -> Bool {
+        guard isReadable else { throw SMCError.keyUnavailable(key) }
+        return connected
+    }
 
     func set(connected: Bool) throws {
+        guard isSwitchable else { throw SMCError.keyUnavailable(key) }
         self.connected = connected
     }
 }
@@ -416,9 +537,11 @@ private nonisolated final class FakeMacOSLimit: MacOSLimitControl, @unchecked Se
     var lowest = ChargeSettings.limitRange.lowerBound
     /// Calls to current().
     var reads = 0
+    var isReadable = true
 
     func current() throws -> MacOSChargeLimit.Setting {
         reads += 1
+        guard isReadable else { throw MacOSChargeLimit.LimitError.rejected("getMCLLimit", nil) }
         return setting
     }
 

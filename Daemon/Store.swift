@@ -28,18 +28,58 @@ struct Store {
     let directory: URL
     private let logger = Logger(subsystem: "com.tyldra.chargectl", category: "store")
 
+    /// What reading a file found. A file that is there but cannot be read is not the same as no
+    /// file: only a missing one means nothing was saved yet.
+    enum Loaded<Value> {
+        case missing
+        case value(Value)
+        /// The reason, for the log. A file that could not be decoded is moved aside, and the
+        /// next save starts a new one.
+        case unreadable(String, movedAside: Bool)
+
+        var value: Value? {
+            if case .value(let value) = self { return value }
+            return nil
+        }
+    }
+
     init(directory: URL) {
         self.directory = directory
     }
 
+    /// The saved value, or nil when there is none or it cannot be read. Use read(_:from:) where
+    /// the two must be told apart.
     func load<Value: Decodable>(_ type: Value.Type, from file: File) -> Value? {
+        read(type, from: file).value
+    }
+
+    /// Reads a saved value. A file that cannot be decoded is renamed with an `unreadable` suffix,
+    /// so the next save does not overwrite what it held.
+    func read<Value: Decodable>(_ type: Value.Type, from file: File) -> Loaded<Value> {
         let url = url(for: file)
-        guard let data = try? Data(contentsOf: url) else { return nil }
+        let data: Data
         do {
-            return try Coding.decode(type, from: data)
+            data = try Data(contentsOf: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return .missing
         } catch {
-            logger.error("ignoring unreadable \(url.path, privacy: .public): \(error, privacy: .public)")
-            return nil
+            logger.error("could not read \(url.path, privacy: .public): \(error, privacy: .public)")
+            return .unreadable(
+                "\(file.rawValue).json could not be read: \(error.localizedDescription)", movedAside: false)
+        }
+        do {
+            return .value(try Coding.decode(type, from: data))
+        } catch {
+            let aside = url.appendingPathExtension("unreadable-\(Int(Date.now.timeIntervalSince1970))")
+            do {
+                try FileManager.default.moveItem(at: url, to: aside)
+            } catch let moveError {
+                logger.error(
+                    "could not move \(url.path, privacy: .public) aside: \(moveError, privacy: .public)")
+                return .unreadable("\(file.rawValue).json is damaged and could not be moved aside", movedAside: false)
+            }
+            logger.error("moved unreadable \(url.path, privacy: .public) aside: \(error, privacy: .public)")
+            return .unreadable("\(file.rawValue).json is damaged; kept as \(aside.lastPathComponent)", movedAside: true)
         }
     }
 

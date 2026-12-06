@@ -97,6 +97,17 @@ struct ServiceInstaller {
         }
     }
 
+    /// The calls below block on launchctl and sudo, and wait between tries.
+    nonisolated private static let blockingQueue = DispatchQueue(
+        label: "com.tyldra.chargectl.service-installer", qos: .userInitiated)
+
+    /// Runs a blocking call on its own queue, so it never holds a thread of Swift's cooperative pool.
+    nonisolated static func runBlocking<Value: Sendable>(_ work: @escaping @Sendable () -> Value) async -> Value {
+        await withCheckedContinuation { continuation in
+            blockingQueue.async { continuation.resume(returning: work()) }
+        }
+    }
+
     /// Starts an installed helper whose launchd job is not loaded, through HelperStartRule. Blocks,
     /// for up to five seconds; call off the main actor. Returns false when the job stays loaded,
     /// there is no rule, or the user is not an administrator.

@@ -154,6 +154,9 @@ nonisolated enum ChargePolicy {
             // charge, so the level must not follow a rising charge: that would raise the limit
             // ahead of the battery all the way to the limit. It follows the charge down, and up
             // only when nothing is charging, as when the reading creeps up after a restart.
+            // Following a slip down instead of topping up to the old level is intended: the total
+            // charge put through the battery is the same as topping up 1% each time, and the
+            // battery sits lower.
             if let level = state.sailingLevel {
                 let follows = input.canSetMacOSLimit && settled
                 state.sailingLevel = follows ? input.percent : min(level, input.percent)

@@ -9,7 +9,7 @@ enum DaemonClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unavailable(let reason): "The helper is not reachable: \(reason)"
-        case .timedOut: "The helper did not answer."
+        case .timedOut: "The helper did not answer in time."
         case .rejected(let message): message
         }
     }
@@ -57,18 +57,25 @@ final class DaemonClient {
         let connection = currentConnection()
         return try await withCheckedThrowingContinuation { continuation in
             let once = ResumeOnce(continuation)
+            // Cancelled by whichever answer comes first, so it does not outlive the call. A timeout
+            // does not mean the helper did nothing: a command may still have run.
+            let timeout = Task {
+                try await Task.sleep(for: Self.timeout)
+                once.resume(throwing: DaemonClientError.timedOut)
+            }
             let proxy = connection.remoteObjectProxyWithErrorHandler { error in
+                timeout.cancel()
                 once.resume(throwing: DaemonClientError.unavailable(error.localizedDescription))
             }
             guard let daemon = proxy as? any ChargeDaemonProtocol else {
+                timeout.cancel()
                 once.resume(throwing: DaemonClientError.unavailable("unexpected proxy"))
                 return
             }
-            Task {
-                try? await Task.sleep(for: Self.timeout)
-                once.resume(throwing: DaemonClientError.timedOut)
+            send(daemon) {
+                timeout.cancel()
+                once.resume(returning: $0)
             }
-            send(daemon) { once.resume(returning: $0) }
         }
     }
 

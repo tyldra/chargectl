@@ -89,8 +89,11 @@ final class ChargeController {
     /// code; a later one is the new version, perhaps started by the app's own updater.
     private var lastSeenUnchanged = Date.now
     private static let reopenWindow: TimeInterval = 120
-    /// No settings were saved yet; the first limit is taken from macOS's own setting.
+    /// No settings were saved yet; the first limit is taken from macOS's own setting. Settings
+    /// that are there but unreadable do not count.
     private var isFirstRun: Bool
+    /// Why the saved settings could not be read, logged once the helper starts.
+    private var unreadableSettings: String?
     /// Set once the app uninstalls Chargectl: nothing is written to disk after that.
     private var isRemoved = false
     /// Chargectl was quit: macOS manages charging, and the helper does nothing until the app opens
@@ -108,9 +111,20 @@ final class ChargeController {
         self.smc = smc
         reader = battery
         adapter = wallPower
-        let stored = store.load(ChargeSettings.self, from: .settings)
-        settings = stored ?? ChargeSettings()
-        isFirstRun = stored == nil
+        switch store.read(ChargeSettings.self, from: .settings) {
+        case .value(let stored):
+            settings = stored
+            isFirstRun = false
+        case .missing:
+            settings = ChargeSettings()
+            isFirstRun = true
+        case .unreadable(let reason, let movedAside):
+            settings = ChargeSettings()
+            isFirstRun = false
+            unreadableSettings = reason
+            // Saved, so a restart does not take the missing file for a first run.
+            if movedAside { store.save(settings, to: .settings) }
+        }
         state = store.load(ControlState.self, from: .state) ?? ControlState()
         // A starting helper cannot know whether the charger was connected meanwhile; above the
         // limit with automatic discharge off, it holds the charge as if just plugged in.
@@ -174,6 +188,10 @@ final class ChargeController {
         removeLegacyProgram()
         followUpdateMadeWhileStopped()
         macOSLimit = limit
+        if let reason = unreadableSettings {
+            log("settings could not be read (\(reason)); starting from the defaults", level: .warning)
+            unreadableSettings = nil
+        }
         if limit == nil {
             log("macOS charge limit is not available; holding the limit by switching wall power", level: .warning)
         } else {
@@ -196,12 +214,11 @@ final class ChargeController {
             battery = try reader.read(now: now)
             failedReads = 0
         } catch {
-            report("battery read failed: (error)")
+            report("battery read failed: \(error)")
             failedReads += 1
             // Nothing can be decided without a reading; never leave the Mac running down its
             // battery because of it.
-            if failedReads >= Self.failedReadsBeforeReconnect, let adapter, (try? adapter.isConnected()) == false {
-                connectWallPower(true)
+            if failedReads >= Self.failedReadsBeforeReconnect, reconnectWallPower(), !state.adapterEnabled {
                 state.adapterEnabled = true
                 save(state, to: .state)
                 log("wall power reconnected: the battery cannot be read", level: .warning)
@@ -212,8 +229,16 @@ final class ChargeController {
         trackUnplugged(battery, now: now)
         smartLimit = SmartLimit.status(
             sessions: sessions, now: now, maximum: settings.limit, tripUntil: settings.tripUntil)
-        // One read of macOS's limit per tick: each is a call to PowerUIAgent.
-        let macOSSetting = macOSLimit.flatMap { try? $0.current() }
+        // One read of macOS's limit per tick: each is a call to PowerUIAgent. A failed read counts
+        // as no limit for this tick.
+        var macOSSetting: MacOSChargeLimit.Setting?
+        if let macOSLimit {
+            do {
+                macOSSetting = try macOSLimit.current()
+            } catch {
+                report("reading the macOS charge limit failed: \(error)")
+            }
+        }
         optimizedCharging = macOSLimit?.isOptimizedChargingEnabled()
         observe(battery, macOSLimit: macOSSetting)
         adoptMacOSLimitChangedInSettings(current: macOSSetting)
@@ -641,9 +666,9 @@ final class ChargeController {
     /// removing the helper and uninstalling restore the user's own macOS limit.
     func shutdown() {
         timer?.invalidate()
-        if let adapter, (try? adapter.isConnected()) == false { try? adapter.set(connected: true) }
+        let reconnected = reconnectWallPower()
         if appliedLED == .off { try? smc?.write(SMCKey.magSafeLED, bytes: [0]) }
-        if !isRemoved, !isHandedBack { log("stopped; wall power reconnected", source: .chargectl) }
+        if !isRemoved, !isHandedBack, reconnected { log("stopped; wall power reconnected", source: .chargectl) }
     }
 
     /// Chargectl was quit: reconnects wall power, restores the user's macOS charge limit and the
@@ -699,8 +724,7 @@ final class ChargeController {
 
     /// Stops enforcing and removes the service but keeps settings, history and logs.
     private func removeService() -> String? {
-        restoreSystemDefaults()
-        log("control service removed; wall power restored", source: .chargectl)
+        if restoreSystemDefaults() { log("control service removed; wall power restored", source: .chargectl) }
         unloadIfInstalledByScript()
         return nil
     }
@@ -737,19 +761,24 @@ final class ChargeController {
         }
     }
 
-    private func restoreSystemDefaults() {
+    /// Returns false when wall power may still be cut; the failure is reported.
+    @discardableResult
+    private func restoreSystemDefaults() -> Bool {
         timer?.invalidate()
         restoreMacOSLimit()
-        if let adapter, (try? adapter.isConnected()) == false { try? adapter.set(connected: true) }
+        let reconnected = reconnectWallPower()
         if appliedLED == .off { try? smc?.write(SMCKey.magSafeLED, bytes: [0]) }
+        return reconnected
     }
 
     /// `Chargectl Service --restore`, run as root by Uninstall when the helper is not running:
     /// reconnects wall power, gives the MagSafe LED back to macOS and restores the user's macOS
-    /// charge limit, without starting the control loop.
-    func restoreForUninstall() {
+    /// charge limit, without starting the control loop. Returns false when wall power may still
+    /// be cut.
+    @discardableResult
+    func restoreForUninstall() -> Bool {
         appliedLED = .off
-        restoreSystemDefaults()
+        return restoreSystemDefaults()
     }
 
     // MARK: Applying decisions
@@ -798,8 +827,8 @@ final class ChargeController {
 
     /// Returns false when macOS refused a limit below 80% for the first time: from then on such
     /// limits are held by switching wall power, so the decision has to be made again.
-    @discardableResult
     /// - Parameter cached: macOS's limit as read earlier in this tick; nil reads it again.
+    @discardableResult
     private func applyMacOSLimit(_ limit: Int, current cached: MacOSChargeLimit.Setting? = nil) -> Bool {
         guard let macOSLimit else { return true }
         do {
@@ -854,16 +883,33 @@ final class ChargeController {
         }
     }
 
+    /// Reconnects wall power, failing closed: a switch whose state cannot be read may be cut, so it
+    /// is set anyway. Returns false when wall power may still be cut; the failure is reported.
+    @discardableResult
+    private func reconnectWallPower() -> Bool {
+        guard let adapter else { return true }
+        // nil, an unreadable switch, counts as cut.
+        if (try? adapter.isConnected()) == true { return true }
+        do {
+            try adapter.set(connected: true)
+            return true
+        } catch {
+            report("reconnecting wall power failed: \(error)")
+            return false
+        }
+    }
+
     func prepareForSleep() {
         guard let adapter, !isHandedBack else { return }
-        let connected = (try? adapter.isConnected()) ?? true
+        // nil when the switch cannot be read.
+        let connected = try? adapter.isConnected()
         if holdsLimitWithWallPower, let battery = lastBattery, battery.isPluggedIn,
             battery.percent >= max(effectiveSettings.lowerBound, Self.sleepReserve)
         {
             // macOS's own limit cannot hold this one while the Mac sleeps, so with the charger's
             // power on it would charge to macOS's limit or full. Cut, the battery only drifts down
             // a little; charging resumes on wake if it fell below the lower bound.
-            if connected {
+            if connected != false {
                 connectWallPower(false)
                 state.adapterEnabled = false
                 save(state, to: .state)
@@ -871,12 +917,12 @@ final class ChargeController {
             log("sleeping with wall power cut to keep the \(effectiveSettings.limit)% limit", source: .chargectl)
             return
         }
-        guard !connected else { return }
-        if settings.holdAsleep {
+        guard connected != true else { return }
+        if settings.holdAsleep, connected == false {
             log("sleeping with wall power cut to keep discharging", source: .chargectl)
             return
         }
-        connectWallPower(true)
+        guard reconnectWallPower() else { return }
         state.adapterEnabled = true
         save(state, to: .state)
     }

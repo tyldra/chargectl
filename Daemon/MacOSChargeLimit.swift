@@ -31,10 +31,11 @@ nonisolated final class MacOSChargeLimit: @unchecked Sendable {
 
     /// PowerUIAgent's preferences (root's domain). Apple's API refuses limits below 80%, but
     /// PowerUIAgent applies whatever this key holds when it reloads them.
-    nonisolated(unsafe) private static let preferencesDomain = "com.apple.smartcharging.topoffprotection" as CFString
-    nonisolated(unsafe) private static let limitKey = "mclLimitValue" as CFString
+    /// Computed, so no CFString, which is not Sendable, is stored and shared between threads.
+    private static var preferencesDomain: CFString { "com.apple.smartcharging.topoffprotection" as CFString }
+    private static var limitKey: CFString { "mclLimitValue" as CFString }
     /// Present while a temporary override is in force (PowerUIAgent's spelling).
-    nonisolated(unsafe) private static let overrideKey = "MCLOverridenUntilDate" as CFString
+    private static var overrideKey: CFString { "MCLOverridenUntilDate" as CFString }
     private static let reloadNotification = "com.apple.smartcharging.defaultschanged"
 
     private typealias InitFunction = @convention(c) (AnyObject, Selector, NSString) -> AnyObject?
