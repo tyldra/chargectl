@@ -75,7 +75,7 @@ import Testing
         rig.macOSLimit.lowest = 80
         rig.battery.percent = 60
         rig.start()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
         #expect(rig.controller.logEntries().contains { $0.message.contains("held by switching wall power") })
     }
 
@@ -84,7 +84,7 @@ import Testing
         defer { rig.remove() }
         rig.battery.percent = 70
         rig.start()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
         rig.controller.prepareForSleep()
         #expect(rig.wallPower.connected)
     }
@@ -97,7 +97,7 @@ import Testing
         rig.battery.percent = 70
         rig.start()
         rig.controller.prepareForSleep()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
     }
 
     @Test func stoppingTheHelperReconnectsWallPower() {
@@ -116,7 +116,7 @@ import Testing
         defer { rig.remove() }
         rig.battery.percent = 70
         rig.start()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
         #expect(rig.controller.perform(.handBack) == nil)
         #expect(rig.wallPower.connected)
         #expect(rig.macOSLimit.setting == .default)
@@ -127,7 +127,7 @@ import Testing
         restarted.finishStarting(macOSLimit: rig.macOSLimit)
         #expect(rig.wallPower.connected)
         #expect(restarted.perform(.resume) == nil)
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
         #expect(rig.store.load(Bool.self, from: .handedBack) == nil)
     }
 
@@ -139,7 +139,7 @@ import Testing
         let logged = rig.controller.logEntries().count
         #expect(rig.controller.perform(.resume) == nil)
         #expect(rig.controller.logEntries().count == logged)
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
     }
 
     /// Without a reading nothing can be decided; the Mac must not keep running on its battery.
@@ -148,11 +148,11 @@ import Testing
         defer { rig.remove() }
         rig.battery.percent = 70
         rig.start()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
         rig.battery.isReadable = false
         rig.controller.tick()
         rig.controller.tick()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
         rig.controller.tick()
         #expect(rig.wallPower.connected)
     }
@@ -297,6 +297,38 @@ import Testing
         #expect(rig.controller.board.logs.last?.message == rig.controller.logEntries().last?.message)
     }
 
+    /// Two clients change different settings from the same starting point: the second is told the
+    /// settings changed instead of undoing the first.
+    @Test func refusesAChangeMadeFromOlderSettings() {
+        let rig = Rig(settings: .limit(80, sailing: 5))
+        defer { rig.remove() }
+        rig.start()
+        let before = rig.controller.status().settings
+        var lower = before
+        lower.limit = 70
+        #expect(rig.controller.update(lower, ifUnchangedFrom: before) == .applied(lower))
+        var off = before
+        off.isEnabled = false
+        #expect(rig.controller.update(off, ifUnchangedFrom: before) == .conflict(lower))
+        #expect(rig.controller.status().settings == lower)
+        #expect(rig.store.load(ChargeSettings.self, from: .settings) == lower)
+    }
+
+    /// Settings read over XPC have lost the fractions of a second in their dates; they still match.
+    @Test func matchesSettingsAsTheyTravel() throws {
+        let rig = Rig(settings: .limit(80, sailing: 5))
+        defer { rig.remove() }
+        rig.start()
+        var trip = rig.controller.status().settings
+        trip.tripUntil = Date(timeIntervalSince1970: 1_800_000_000.25)
+        rig.controller.update(trip)
+        let seen = try Coding.decode(ChargeSettings.self, from: Coding.encode(rig.controller.status().settings))
+        #expect(seen != trip)
+        var lower = seen
+        lower.limit = 70
+        #expect(rig.controller.update(lower, ifUnchangedFrom: seen) == .applied(lower))
+    }
+
     /// Without macOS's limit, charging during sleep would run past the limit.
     @Test func sleepKeepsALimitMacOSCannotHold() {
         let rig = Rig(settings: .limit(60, sailing: 5))
@@ -305,7 +337,7 @@ import Testing
         rig.controller.finishStarting(macOSLimit: nil)
         rig.wallPower.connected = true
         rig.controller.prepareForSleep()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
     }
 
     @Test func sleepChargesALowBatteryAnyway() {
@@ -324,7 +356,7 @@ import Testing
         rig.battery.percent = 70
         rig.battery.current = 2
         rig.start()
-        #expect(!rig.wallPower.connected)
+        #expect(rig.wallPower.connected == false)
         for _ in 0..<ControlCheck.readings { rig.controller.tick() }
         #expect(rig.controller.status().controlProblem != nil)
     }
@@ -459,7 +491,7 @@ import Testing
         let controller = ChargeController(store: rig.store, smc: nil, battery: rig.battery, wallPower: rig.wallPower)
         controller.finishStarting(macOSLimit: rig.macOSLimit)
         let files = FileManager.default
-        #expect(!files.fileExists(atPath: rig.store.directory.appendingPathComponent("history.json").path))
+        #expect(files.fileExists(atPath: rig.store.directory.appendingPathComponent("history.json").path) == false)
         #expect(rig.store.loadLines(HistorySample.self, from: .history).prefix(3).map(\.percent) == [53, 52, 51])
         #expect(controller.historySamples().count == 4)
     }

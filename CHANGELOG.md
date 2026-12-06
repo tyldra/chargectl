@@ -41,6 +41,9 @@ It also adds Skip This Version and a link to the release notes after each update
 
 - **The charger always comes back when Chargectl stops.** If the helper can't read whether wall power is cut, it now reconnects it anyway when it stops, sleeps, uninstalls or can't read the battery, and logs it if that fails. ([#159](https://github.com/tyldra/chargectl/pull/159))
 - **Damaged settings no longer reset your limit.** If the settings file can't be read, Chargectl keeps it aside, starts from the defaults and says so in the log, instead of taking macOS's limit as your new one. ([#159](https://github.com/tyldra/chargectl/pull/159))
+- **Shortcuts and the dashboard no longer undo each other's changes.** A setting changed from Shortcuts, Control Center or the dashboard while another one was being changed now keeps both changes, with a helper from this release. ([#167](https://github.com/tyldra/chargectl/pull/167))
+- **Shortcuts say what went wrong.** When the helper doesn't answer in time or refuses a change, Shortcuts now says so, instead of always saying the helper isn't running. ([#167](https://github.com/tyldra/chargectl/pull/167))
+- **Widgets keep their charts when the helper misses an answer.** The last day's chart and recent events stay as they were and refresh a minute later, instead of going empty. ([#167](https://github.com/tyldra/chargectl/pull/167))
 - **A slow helper no longer looks like a failure.** When the helper answers late, Chargectl says the command may still have run and checks again, instead of reporting an error. ([#159](https://github.com/tyldra/chargectl/pull/159))
 - **Update checks no longer run into GitHub's limit.** Chargectl finds the newest release without GitHub's API, which allows 60 requests an hour for everyone on the same network, so Macs in an office or school keep getting updates. ([#163](https://github.com/tyldra/chargectl/pull/163))
 

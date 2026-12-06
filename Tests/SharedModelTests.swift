@@ -69,7 +69,7 @@ import Testing
         let fallback = try #require(
             BatterySnapshot.parse(
                 registry: registry, temperature: nil, wallPower: nil, systemPower: nil, date: .now))
-        #expect(!fallback.isPluggedIn)
+        #expect(fallback.isPluggedIn == false)
     }
 
     /// Captured from /Library/Preferences/com.apple.powerd.charging.plist on macOS 27 with an 80% limit.
@@ -79,13 +79,16 @@ import Testing
     )!
 
     @Test func readsMacOSChargeLimit() throws {
-        #expect(NativeChargeLimit.activeLimit(inArchive: Self.powerdPolicies) == 80)
-        #expect(NativeChargeLimit.drainsAboveLimit(inArchive: Self.powerdPolicies))
+        let policy = NativeChargeLimit.Policy(limit: 80, drains: true)
+        #expect(NativeChargeLimit.activePolicy(inArchive: Self.powerdPolicies) == policy)
+        #expect(NativeChargeLimit.activePolicy(inArchive: Data("not an archive".utf8)) == nil)
         let preferences = try PropertyListSerialization.data(
             fromPropertyList: ["bootSessionUUID": "A", "policies": Self.powerdPolicies], format: .binary,
             options: 0)
-        #expect(NativeChargeLimit.limit(inPreferences: preferences, bootSession: "A") == 80)
-        #expect(NativeChargeLimit.limit(inPreferences: preferences, bootSession: "B") == nil)
+        #expect(NativeChargeLimit.policy(inPreferences: preferences, bootSession: "A") == policy)
+        #expect(NativeChargeLimit.policy(inPreferences: preferences, bootSession: nil) == policy)
+        #expect(NativeChargeLimit.policy(inPreferences: preferences, bootSession: "B") == nil)
+        #expect(NativeChargeLimit.policy(inPreferences: Data("not a plist".utf8), bootSession: "A") == nil)
     }
 
     @Test func observerLogsRealChangesAndIgnoresBlips() {

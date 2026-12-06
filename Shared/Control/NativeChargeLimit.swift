@@ -5,13 +5,23 @@ import Foundation
 nonisolated enum NativeChargeLimit {
     static let preferencesURL = URL(fileURLWithPath: "/Library/Preferences/com.apple.powerd.charging.plist")
 
-    /// The lowest active macOS limit this boot, or nil when macOS is not limiting.
-    static func current() -> Int? {
-        guard let data = try? Data(contentsOf: preferencesURL) else { return nil }
-        return limit(inPreferences: data, bootSession: bootSessionUUID())
+    /// The limit macOS enforces and how.
+    struct Policy: Equatable, Sendable {
+        var limit: Int
+        /// Above the limit, macOS runs the Mac on battery down to it instead of only not charging.
+        var drains: Bool
     }
 
-    static func limit(inPreferences data: Data, bootSession: String?) -> Int? {
+    /// The lowest active macOS limit this boot, or nil when macOS is not limiting. powerd writes
+    /// the file once a limit is set, so a missing one means no limit.
+    static func current() -> Policy? {
+        guard let data = try? Data(contentsOf: preferencesURL) else { return nil }
+        return policy(inPreferences: data, bootSession: bootSessionUUID())
+    }
+
+    /// The active policy in powerd's preferences, or nil when there is none or it is from an
+    /// earlier boot, when it is no longer in force.
+    static func policy(inPreferences data: Data, bootSession: String?) -> Policy? {
         guard
             let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
             let policies = plist["policies"] as? Data
@@ -19,39 +29,17 @@ nonisolated enum NativeChargeLimit {
         if let stored = plist["bootSessionUUID"] as? String, let bootSession, stored != bootSession {
             return nil
         }
-        return activeLimit(inArchive: policies)
+        return activePolicy(inArchive: policies)
     }
 
-    static func activeLimit(inArchive data: Data) -> Int? {
+    static func activePolicy(inArchive data: Data) -> Policy? {
         guard let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) else { return nil }
         unarchiver.setClass(PowerdChargePolicy.self, forClassName: "ChargeCtrlPolicy")
         let root = unarchiver.decodeObject(
             of: [NSArray.self, PowerdChargePolicy.self], forKey: NSKeyedArchiveRootObjectKey)
         unarchiver.finishDecoding()
         let policies = (root as? [Any] ?? []).compactMap { $0 as? PowerdChargePolicy }
-        return activePolicy(policies)?.socLimit
-    }
-
-    /// Whether macOS discharges the battery when it is above the active limit.
-    static func drainsAboveLimit(inArchive data: Data) -> Bool {
-        guard let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) else { return false }
-        unarchiver.setClass(PowerdChargePolicy.self, forClassName: "ChargeCtrlPolicy")
-        let root = unarchiver.decodeObject(
-            of: [NSArray.self, PowerdChargePolicy.self], forKey: NSKeyedArchiveRootObjectKey)
-        unarchiver.finishDecoding()
-        return activePolicy((root as? [Any] ?? []).compactMap { $0 as? PowerdChargePolicy })?.drain ?? false
-    }
-
-    static func currentDrains() -> Bool {
-        guard let data = try? Data(contentsOf: preferencesURL),
-            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-            let policies = plist["policies"] as? Data
-        else { return false }
-        // Policies from an earlier boot are not in force, as in limit(inPreferences:bootSession:).
-        if let stored = plist["bootSessionUUID"] as? String, let boot = bootSessionUUID(), stored != boot {
-            return false
-        }
-        return drainsAboveLimit(inArchive: policies)
+        return activePolicy(policies).map { Policy(limit: $0.socLimit, drains: $0.drain) }
     }
 
     private static func activePolicy(_ policies: [PowerdChargePolicy]) -> PowerdChargePolicy? {
@@ -67,7 +55,7 @@ nonisolated enum NativeChargeLimit {
     }
 }
 
-/// The two fields this app reads from powerd's private ChargeCtrlPolicy archive.
+/// The fields this app reads from powerd's private ChargeCtrlPolicy archive.
 @objc(ChargectlPowerdChargePolicy)
 nonisolated final class PowerdChargePolicy: NSObject, NSSecureCoding {
     static var supportsSecureCoding: Bool { true }

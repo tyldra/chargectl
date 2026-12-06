@@ -64,9 +64,9 @@ import Testing
             items: [],
             flags: ["smartLimit": .init(on: true, when: .init(atLeast: "0.4.0")), "off": .init(on: false)],
             values: ["refreshSeconds": .init(number: 30)])
-        #expect(!config.flag("smartLimit", default: false, context: context()))
+        #expect(config.flag("smartLimit", default: false, context: context()) == false)
         #expect(config.flag("smartLimit", default: false, context: context(version: "0.4.1")))
-        #expect(!config.flag("off", default: true, context: context()))
+        #expect(config.flag("off", default: true, context: context()) == false)
         #expect(config.flag("missing", default: true, context: context()))
         #expect(config.value("refreshSeconds", default: 5, context: context()) == 30)
         #expect(config.value("missing", default: 5, context: context()) == 5)
@@ -100,7 +100,8 @@ import Testing
         let fourth = try #require(try verified(#"{"serial": 4, "app": "chargectl", "items": []}"#))
         let fifth = try #require(try verified(#"{"serial": 5, "app": "chargectl", "items": []}"#))
         #expect(fourth.mayReplace(unnumbered) && fifth.mayReplace(fourth) && fifth.mayReplace(fifth))
-        #expect(!fourth.mayReplace(fifth) && !unnumbered.mayReplace(fourth))
+        #expect(fourth.mayReplace(fifth) == false)
+        #expect(unnumbered.mayReplace(fourth) == false)
     }
 
     /// The file the apps download is signed with the key they carry, so a change to it can't

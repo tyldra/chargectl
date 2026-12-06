@@ -18,30 +18,47 @@ enum IntentHelper {
         do {
             return try await client.status()
         } catch {
-            throw ChargectlIntentError(message: "Chargectl’s helper isn’t running. Open Chargectl to install it.")
+            throw failure(error, changing: false)
         }
     }
 
-    /// Changes the helper's settings from what it has now.
+    /// Makes `change` on the helper's settings, keeping any change the dashboard or another
+    /// action made at the same time.
     static func update(_ change: (inout ChargeSettings) -> Void) async throws -> ChargeSettings {
-        var settings = try await status().settings
-        change(&settings)
-        settings = settings.normalized()
+        let status = try await status()
         do {
-            try await client.update(settings)
+            return try await client.change(change, from: status)
         } catch {
-            throw ChargectlIntentError(message: error.localizedDescription)
+            throw failure(error, changing: true)
         }
-        return settings
     }
 
     static func perform(_ command: DaemonCommand) async throws {
-        _ = try await status()
         do {
             try await client.perform(command)
         } catch {
-            throw ChargectlIntentError(message: error.localizedDescription)
+            throw failure(error, changing: true)
         }
+    }
+
+    /// What Shortcuts says went wrong. A helper that is not there, one that did not answer and one
+    /// that refused need different things from the user.
+    static func failure(_ error: any Error, changing: Bool) -> ChargectlIntentError {
+        let message: String
+        switch error {
+        case DaemonClientError.unavailable:
+            message = "Chargectl’s helper isn’t running. Open Chargectl to install it."
+        case DaemonClientError.timedOut:
+            message =
+                changing
+                ? "Chargectl’s helper didn’t answer in time. The change may still apply; open Chargectl to check."
+                : "Chargectl’s helper didn’t answer in time. Try again in a moment."
+        case is DecodingError:
+            message = "Chargectl’s helper sent an answer this version can’t read. Open Chargectl to update it."
+        default:
+            message = error.localizedDescription
+        }
+        return ChargectlIntentError(message: message)
     }
 }
 
@@ -208,9 +225,14 @@ struct GetBatteryStatusIntent: AppIntent {
     static let description = IntentDescription("The battery’s charge in percent, and what Chargectl is doing.")
 
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
-        guard let battery = await MainActor.run(body: { try? BatteryReader(smc: try? SMC()).read() }) else {
-            throw ChargectlIntentError(message: "The battery could not be read.")
+        let battery: BatterySnapshot
+        do {
+            // The charge comes from IOKit; without the SMC only some other readings are missing.
+            battery = try await MainActor.run { try BatteryReader(smc: try? SMC()).read() }
+        } catch {
+            throw ChargectlIntentError(message: "The battery could not be read: \(error.localizedDescription)")
         }
+        // The charge is the answer; what Chargectl is doing is added only when the helper answers.
         let activity = (try? await IntentHelper.client.status())?.activity.summary
         return .result(
             value: battery.percent,

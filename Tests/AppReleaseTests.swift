@@ -69,9 +69,9 @@ import Testing
     @Test func comparesVersionsNumerically() {
         #expect(AppRelease.isNewer("0.1.10", than: "0.1.9"))
         #expect(AppRelease.isNewer("1.0.0", than: "0.9.9"))
-        #expect(!AppRelease.isNewer("0.1.7", than: "0.1.7"))
-        #expect(!AppRelease.isNewer("0.1.6", than: "0.1.7"))
-        #expect(!AppRelease.isNewer("0.2", than: "0.1.7"))
-        #expect(!AppRelease.isNewer("0.2.0", than: "unknown"))
+        #expect(AppRelease.isNewer("0.1.7", than: "0.1.7") == false)
+        #expect(AppRelease.isNewer("0.1.6", than: "0.1.7") == false)
+        #expect(AppRelease.isNewer("0.2", than: "0.1.7") == false)
+        #expect(AppRelease.isNewer("0.2.0", than: "unknown") == false)
     }
 }

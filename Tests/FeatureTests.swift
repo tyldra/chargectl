@@ -55,8 +55,8 @@ import Testing
         #expect(DaemonIdentity.hasDailyHistory("0.2.0"))
         #expect(DaemonIdentity.hasDailyHistory("0.2.3"))
         #expect(DaemonIdentity.hasDailyHistory("1.0.0"))
-        #expect(!DaemonIdentity.hasDailyHistory("0.1.11"))
-        #expect(!DaemonIdentity.hasDailyHistory("unknown"))
+        #expect(DaemonIdentity.hasDailyHistory("0.1.11") == false)
+        #expect(DaemonIdentity.hasDailyHistory("unknown") == false)
     }
 
     @Test func leadTimeGrowsAsTheChargeFalls() {
@@ -164,20 +164,20 @@ import Testing
         var check = ChargerCheck()
         let start = sunday6am
         check.observe(battery(current: -0.8), wallPowerCut: false, drainsOnPurpose: false, now: start)
-        #expect(!check.isWeak)
+        #expect(check.isWeak == false)
         check.observe(battery(current: -0.8), wallPowerCut: false, drainsOnPurpose: false, now: start + 61)
         #expect(check.isWeak)
         check.observe(battery(current: 0.5), wallPowerCut: false, drainsOnPurpose: false, now: start + 62)
-        #expect(!check.isWeak)
+        #expect(check.isWeak == false)
     }
 
     @Test func drainingOnPurposeIsNotAWeakCharger() {
         var check = ChargerCheck()
         check.observe(battery(current: -0.8), wallPowerCut: false, drainsOnPurpose: true, now: sunday6am)
         check.observe(battery(current: -0.8), wallPowerCut: false, drainsOnPurpose: true, now: sunday6am + 120)
-        #expect(!check.isWeak)
+        #expect(check.isWeak == false)
         check.observe(battery(current: -0.8), wallPowerCut: true, drainsOnPurpose: false, now: sunday6am + 240)
-        #expect(!check.isWeak)
+        #expect(check.isWeak == false)
     }
 
     // MARK: Events
