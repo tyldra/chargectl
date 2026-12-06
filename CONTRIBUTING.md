@@ -1,14 +1,12 @@
 # Contributing to Chargectl
 
-This guide explains how to propose a change and what makes it easy to accept.
-
 ## Before you start
 
 - Read the [Code of Conduct](CODE_OF_CONDUCT.md). It applies everywhere the
   project operates.
 - Search [existing issues](https://github.com/tyldra/chargectl/issues) first.
-- Every pull request starts from an issue. Find one or open one; for anything
-  larger than a small fix, agree on the approach there before writing code.
+- For anything larger than a small fix, find or open an issue and agree on the
+  approach there before writing code.
 - Report security problems privately through [SECURITY.md](SECURITY.md), never
   in a public issue.
 - Issues labelled `good first issue` and `help wanted` are ready for outside
@@ -173,8 +171,9 @@ review says. Open an issue describing the change instead.
 - `.github/`: workflows, issue forms, the pull request template and Dependabot.
 - `LICENSE`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` and other
   policy files.
-- `AGENTS.md`.
-- `scripts/check.sh` and `scripts/ci-scope.sh`, which decide what CI checks.
+- `AGENTS.md`, `*/AGENTS.md`, `CLAUDE.md`, `*/CLAUDE.md`, `.claude/` and `.agents/`:
+  agent instructions and settings.
+- `scripts/check.sh` and `scripts/ci-scope.*`, which decide what CI checks.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `import-release-certificate.sh`, `make-release-certificate.sh`, `cask.sh`,
   `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh`,
@@ -184,20 +183,19 @@ review says. Open an issue describing the change instead.
 
 ## Pull requests
 
-- Open an issue first, so the change is agreed before you write it, and name
-  it in the description: `Closes #<number>`. The `linked-issue` check fails
-  without one, unless the pull request changes Markdown files only, such as a
-  typo fix. Pull requests from the maintainers in
-  [`.github/MAINTAINERS`](.github/MAINTAINERS) and from Dependabot need none.
+- Name the issue your change resolves in the description: `Closes #<number>`.
+  The `linked-issue` check fails without one, except for Markdown-only changes
+  and pull requests from the maintainers in
+  [`.github/MAINTAINERS`](.github/MAINTAINERS) or Dependabot.
 - Dependabot's pull requests merge by themselves once the checks pass, except a
-  major update: for one of those, `dependabot-auto-merge` opens a draft pull
-  request on `deps/major/…` from the same commit, where the changes the update
-  needs are made. Dependabot's own pull request closes when that one merges.
-- Link the issue your change fixes, maintainers included: `Fixes #<number>`,
-  or `Refs #<number>` when it fixes part of it. If it continues someone
-  else's pull request, say `Based on #<number>` (or `Supersedes` or
-  `Replaces`). The release uses these links to credit whoever reported the
-  problem or started the work.
+  major update, which a maintainer takes over: `dependabot-auto-merge` opens a
+  draft pull request on `deps/major/…` from the same commit, where the changes
+  the update needs are made. Dependabot's own pull request closes when that one
+  merges.
+- Maintainers link issues too, and use `Refs #<number>` for an issue a change
+  fixes only in part. If a change continues someone else's pull request, say
+  `Based on #<number>` (or `Supersedes` or `Replaces`). The release uses
+  these links to credit whoever reported the problem or started the work.
 - Fill in the pull request template, including how you verified the change.
 - Keep pull requests small; they are reviewed faster and more thoroughly.
 - All required checks must pass before merge.
@@ -248,9 +246,10 @@ Contributions are licensed under the project license, Apache-2.0 (see
 [LICENSE](LICENSE)), without additional terms. Submit only work you have the
 right to license that way.
 
-## AI-assisted contributions
+## Your responsibility
 
-AI tools are welcome. You remain responsible for every line you submit: read
-it, test it, and be able to explain it. Commits and pull requests carry no AI
-credit: remove the `Co-authored-by` lines, "Generated with" notes and similar
-that tools add by default. Agents should follow [AGENTS.md](AGENTS.md).
+Whatever tools you use, you are responsible for every line you submit: read it,
+test it, and be able to explain it. Unreviewed generated output is closed.
+Commits and pull requests carry no tool credit: remove the `Co-authored-by`
+lines, "Generated with" notes and similar that tools add by default. Coding
+agents follow [AGENTS.md](AGENTS.md).
