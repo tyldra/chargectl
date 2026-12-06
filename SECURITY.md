@@ -37,6 +37,19 @@ The project follows coordinated disclosure. Please give maintainers a
 reasonable time to release a fix, normally up to 90 days, before public
 disclosure. Maintainers will agree a disclosure date with you.
 
+## Verifying releases
+
+Each release has build provenance attestations, signed by its release
+workflow, and SHA-256 checksums: `Chargectl-<version>.zip.sha256` and
+`Chargectl.zip.sha256` today, and one `SHA256SUMS` file from the next release
+on. In the folder with the download:
+
+```sh
+shasum -a 256 --check --ignore-missing SHA256SUMS   # or: shasum -a 256 --check Chargectl.zip.sha256
+gh attestation verify Chargectl.zip --repo tyldra/chargectl \
+  --signer-workflow tyldra/chargectl/.github/workflows/release.yml
+```
+
 ## What the helper can do
 
 The helper, `Chargectl Service` (built from the `chargectld` target), ships inside
