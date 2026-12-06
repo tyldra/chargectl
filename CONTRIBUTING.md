@@ -147,6 +147,10 @@ subject, so the title should follow the format:
 type(optional-scope): short imperative description
 ```
 
+The `pr-messages` check fails a pull request whose title is not
+`type(scope?): summary` within 72 characters, or whose title, description or
+commits credit an AI tool.
+
 Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
 `build`, `ci`, `chore`, `revert`. Mark breaking changes with `!` after the type
 or scope and explain the migration in the body.
@@ -188,10 +192,12 @@ review says. Open an issue describing the change instead.
   and pull requests from the maintainers in
   [`.github/MAINTAINERS`](.github/MAINTAINERS) or Dependabot.
 - Dependabot's pull requests merge by themselves once the checks pass, except a
-  major update, which a maintainer takes over: `dependabot-auto-merge` opens a
-  draft pull request on `deps/major/…` from the same commit, where the changes
-  the update needs are made. Dependabot's own pull request closes when that one
-  merges.
+  major update, which a maintainer takes over: the auto-merge workflow comments
+  once on Dependabot's pull request, and the maintainer merges it or opens their
+  own pull request from that commit when the update needs more changes.
+  Dependabot is exempt from `protected-files` and `linked-issue` only while
+  every commit is its own signed one; once anyone else pushes to its pull
+  request, the exemption ends.
 - Maintainers link issues too, and use `Refs #<number>` for an issue a change
   fixes only in part. If a change continues someone else's pull request, say
   `Based on #<number>` (or `Supersedes` or `Replaces`). The release uses
