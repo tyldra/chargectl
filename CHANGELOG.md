@@ -21,8 +21,6 @@ supersedes or replaces. Maintainers, bots and AI tools' accounts get none.
 scripts/credits.sh checks all four before a release; where it misjudges, add
 <!-- credits: skip @handle --> to the entry. scripts/release-notes.sh refuses
 a section after 0.3.12 without Action needed.
---> to
-the entry.
 -->
 
 ## [Unreleased]
