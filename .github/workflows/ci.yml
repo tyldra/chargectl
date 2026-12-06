@@ -22,8 +22,8 @@ on:
     - cron: "23 5 * * 1"
   workflow_dispatch:
 
-# Read-only by default; no job needs more. No secrets are used, so fork pull
-# requests run with the same workflow safely.
+# Read-only by default; only the weekly report may write issues. No secrets are
+# used, so fork pull requests run with the same workflow safely.
 permissions:
   contents: read
 
@@ -257,3 +257,39 @@ jobs:
             esac
           done
           echo "All required jobs passed: $RESULTS"
+
+  weekly-report:
+    # Keeps one open "Weekly CI failed" issue while the weekly run on main fails,
+    # including when a job is never picked up: GitHub cancels a job that waits
+    # 24 hours for a runner, and "ci" then fails. A later passing weekly run
+    # closes the issue. Not required, and it checks out nothing.
+    name: Report the weekly run
+    if: github.event_name == 'schedule' && always()
+    needs: required
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ needs.required.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Weekly CI failed
+        run: |
+          number=$(gh issue list --repo "$REPO" --state open --search "\"$TITLE\" in:title" \
+            --json number,title --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ "$RESULT" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --repo "$REPO" --comment "The weekly run passed again: $RUN_URL"
+            fi
+            exit 0
+          fi
+          body="The weekly run on main finished with: $RESULT. $RUN_URL"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --body "$body"
+          fi
