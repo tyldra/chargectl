@@ -241,7 +241,10 @@ macOS it runs the tests and builds `Chargectl-<version>.zip`.
 Before the zip leaves that job, `scripts/e2e-test.sh` tests it as users get it:
 it checks the signatures, versions and certificate of the app, its helper and
 its widgets, then installs the zip through the cask, opens the app, and
-uninstalls it with `--zap`, checking nothing is left. A separate Linux job,
+uninstalls it with `--zap`, checking nothing is left. Then it installs it again
+and runs the cleanup Settings › Uninstall Chargectl starts after the app quits,
+detached as the app starts it, checking that it outlives the app and leaves
+nothing behind. A separate Linux job,
 which runs no project code, checks `SHA256SUMS` and attests every file. Then
 the workflow publishes the release with notes from the changelog, downloads it
 again to check the checksums and that each attestation comes from this
