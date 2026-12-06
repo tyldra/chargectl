@@ -246,8 +246,8 @@ jobs:
 
       - name: Sign the app, its helper and its widgets
         env:
-          CERTIFICATE: ${{ secrets.CHARGECTL_RELEASE_CERTIFICATE }}
-          PASSWORD: ${{ secrets.CHARGECTL_RELEASE_CERTIFICATE_PASSWORD }}
+          CERTIFICATE: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.MAC_SIGNING_PASSWORD }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
