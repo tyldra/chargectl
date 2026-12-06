@@ -36,7 +36,7 @@ import Testing
         #expect(UninstallCleanup.script.contains(UninstallCleanup.trash))
         #expect(UninstallCleanup.afterAppDeleted.contains(UninstallCleanup.files))
         // A copy in the Trash after a drag to the Trash is the user's to put back.
-        #expect(!UninstallCleanup.afterAppDeleted.contains(UninstallCleanup.trash))
+        #expect(UninstallCleanup.afterAppDeleted.contains(UninstallCleanup.trash) == false)
     }
 
     @Test(arguments: ["script", "afterAppDeleted"])

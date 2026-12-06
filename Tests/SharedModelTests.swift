@@ -69,7 +69,7 @@ import Testing
         let fallback = try #require(
             BatterySnapshot.parse(
                 registry: registry, temperature: nil, wallPower: nil, systemPower: nil, date: .now))
-        #expect(!fallback.isPluggedIn)
+        #expect(fallback.isPluggedIn == false)
     }
 
     /// Captured from /Library/Preferences/com.apple.powerd.charging.plist on macOS 27 with an 80% limit.

@@ -87,7 +87,7 @@ import Testing
         #expect(
             try Data(contentsOf: URL(fileURLWithPath: destination))
                 == Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true")))
-        #expect(!FileManager.default.fileExists(atPath: destination + ".new"))
+        #expect(FileManager.default.fileExists(atPath: destination + ".new") == false)
     }
 
     @Test func aProgramSignedByAnyoneElseIsRefused() throws {
@@ -101,7 +101,7 @@ import Testing
             try ProgramUpdate.install(from: "/usr/bin/true", to: destination, requirement: requirement)
         }
         #expect(try Data(contentsOf: URL(fileURLWithPath: destination)) == Data("old".utf8))
-        #expect(!FileManager.default.fileExists(atPath: destination + ".new"))
+        #expect(FileManager.default.fileExists(atPath: destination + ".new") == false)
     }
 
     @Test func anUnsignedFileIsRefused() throws {

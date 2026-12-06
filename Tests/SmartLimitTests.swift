@@ -54,7 +54,7 @@ import Testing
         #expect(trip.target == 80)
         #expect(trip.boosted)
         let past = status(sessions, trip: now.addingTimeInterval(-3600))
-        #expect(!past.boosted)
+        #expect(past.boosted == false)
         #expect(past.target == 50)
     }
 
@@ -84,7 +84,7 @@ import Testing
         #expect(TripWords.matches(title: "Flight to SFO", location: nil))
         #expect(TripWords.matches(title: "Dinner", location: "San Francisco International Airport"))
         #expect(TripWords.matches(title: "✈ LHR", location: nil))
-        #expect(!TripWords.matches(title: "Team sync", location: "Room 4"))
-        #expect(!TripWords.matches(title: "Trippy design review", location: nil))
+        #expect(TripWords.matches(title: "Team sync", location: "Room 4") == false)
+        #expect(TripWords.matches(title: "Trippy design review", location: nil) == false)
     }
 }

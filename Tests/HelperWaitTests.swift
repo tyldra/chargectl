@@ -30,12 +30,12 @@ import Testing
     /// called it stopped after 20 seconds and offered to install it again.
     @Test func waitsLongerForAHelperLaunchdHasNotStarted() {
         let waiting = LaunchdJob(runs: 0, isRunning: false)
-        #expect(!HelperWait.hasStopped(unreachableFor: 60, job: waiting))
+        #expect(HelperWait.hasStopped(unreachableFor: 60, job: waiting) == false)
         #expect(HelperWait.hasStopped(unreachableFor: 200, job: waiting))
     }
 
     @Test func aHelperThatRanAndStoppedAnsweringIsStoppedAfterTheShortGrace() {
-        #expect(!HelperWait.hasStopped(unreachableFor: 10, job: LaunchdJob(runs: 2, isRunning: false)))
+        #expect(HelperWait.hasStopped(unreachableFor: 10, job: LaunchdJob(runs: 2, isRunning: false)) == false)
         #expect(HelperWait.hasStopped(unreachableFor: 30, job: LaunchdJob(runs: 2, isRunning: false)))
         #expect(HelperWait.hasStopped(unreachableFor: 30, job: LaunchdJob(runs: 1, isRunning: true)))
         #expect(HelperWait.hasStopped(unreachableFor: 30, job: nil))

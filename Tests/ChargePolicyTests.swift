@@ -30,7 +30,7 @@ import Testing
 
     @Test func aboveLimitCutsWallPower() {
         let decision = decide(80)
-        #expect(!decision.state.adapterEnabled)
+        #expect(decision.state.adapterEnabled == false)
         #expect(decision.activity == .aboveLimit(55))
         #expect(decision.activity.summary == "above the limit, discharging")
     }
@@ -43,7 +43,7 @@ import Testing
         #expect(plugged.state.adapterEnabled)
         #expect(plugged.activity == .holdingAbove(80))
         #expect(plugged.activity.summary == "above the limit, running on the charger")
-        #expect(!plugged.activity.isDraining)
+        #expect(plugged.activity.isDraining == false)
         let unplugged = decide(78, pluggedIn: false, settings: settings, state: plugged.state)
         #expect(unplugged.state.holdLevel == nil)
     }
@@ -54,7 +54,7 @@ import Testing
         settings.autoDischarge = false
         let plugged = decide(70, settings: settings)
         let charged = decide(71, settings: settings, state: plugged.state)
-        #expect(!charged.state.adapterEnabled)
+        #expect(charged.state.adapterEnabled == false)
         #expect(charged.state.holdLevel == 70)
         let back = decide(70, settings: settings, state: charged.state)
         #expect(back.state.adapterEnabled)
@@ -86,7 +86,7 @@ import Testing
     @Test func turningAutoDischargeOffWhileDrainingHolds() {
         var settings = ChargeSettings.limit(55, sailing: 5)
         let draining = decide(80, settings: settings)
-        #expect(!draining.state.adapterEnabled)
+        #expect(draining.state.adapterEnabled == false)
         settings.autoDischarge = false
         let held = decide(79, settings: settings, state: draining.state)
         #expect(held.state.holdLevel == 79)
@@ -130,7 +130,7 @@ import Testing
 
     @Test func reachingLimitStartsSailing() {
         let decision = decide(55)
-        #expect(!decision.state.adapterEnabled)
+        #expect(decision.state.adapterEnabled == false)
         #expect(decision.activity == .sailing(limit: 55, lowerBound: 50))
     }
 
@@ -140,14 +140,14 @@ import Testing
         var sailing = ControlState(adapterEnabled: false)
         sailing.wasPluggedIn = true
         #expect(decide(52, state: charging).state.adapterEnabled)
-        #expect(!decide(52, state: sailing).state.adapterEnabled)
+        #expect(decide(52, state: sailing).state.adapterEnabled == false)
     }
 
     /// Plugging in inside the sailing range starts sailing instead of a short top-up to the limit.
     @Test func plugInInsideTheBandSails() {
         let unplugged = decide(52, pluggedIn: false, settings: .limit(55, sailing: 5))
         let pluggedIn = decide(52, settings: .limit(55, sailing: 5), state: unplugged.state)
-        #expect(!pluggedIn.state.adapterEnabled)
+        #expect(pluggedIn.state.adapterEnabled == false)
         #expect(pluggedIn.activity == .sailing(limit: 55, lowerBound: 50))
     }
 
@@ -182,7 +182,7 @@ import Testing
         settings.heatThreshold = 35
         let hot = decide(60, temperature: 35, settings: settings)
         #expect(hot.activity == .heatPaused)
-        #expect(!hot.state.adapterEnabled)
+        #expect(hot.state.adapterEnabled == false)
         let cooling = decide(60, temperature: 33.5, settings: settings, state: hot.state)
         #expect(cooling.activity == .heatPaused)
         let cool = decide(60, temperature: 32.9, settings: settings, state: cooling.state)
@@ -197,12 +197,12 @@ import Testing
         let done = decide(100, state: topping.state)
         #expect(done.state.mode == .automatic)
         #expect(done.event == "top up finished at 100%")
-        #expect(!done.state.adapterEnabled)
+        #expect(done.state.adapterEnabled == false)
     }
 
     @Test func dischargeRunsOnBatteryToTarget() {
         let draining = decide(70, state: ControlState(mode: .discharge(to: 55)))
-        #expect(!draining.state.adapterEnabled)
+        #expect(draining.state.adapterEnabled == false)
         #expect(draining.activity == .discharging(to: 55))
         let done = decide(55, state: draining.state)
         #expect(done.state.mode == .automatic)
@@ -211,7 +211,7 @@ import Testing
     @Test func calibrationWalksThroughPhases() {
         let start = ControlState(mode: .calibrate(.draining, since: now))
         let draining = decide(40, state: start)
-        #expect(!draining.state.adapterEnabled)
+        #expect(draining.state.adapterEnabled == false)
         let charging = decide(15, state: draining.state)
         #expect(charging.state.mode == .calibrate(.charging, since: now))
         #expect(charging.state.adapterEnabled)
@@ -259,7 +259,7 @@ import Testing
         let at = native(85, settings: settings)
         #expect(at.state.adapterEnabled)
         #expect(at.activity == .holding(85))
-        #expect(!at.activity.isDraining)
+        #expect(at.activity.isDraining == false)
         let above = native(90, settings: settings)
         #expect(above.state.adapterEnabled)
         #expect(above.activity == .aboveLimit(85))
@@ -268,7 +268,7 @@ import Testing
     @Test func limitBelow80CutsWallPowerWithMacOSAsBackstop() {
         let settings = ChargeSettings.limit(60, sailing: 5)
         let above = native(70, settings: settings)
-        #expect(!above.state.adapterEnabled)
+        #expect(above.state.adapterEnabled == false)
         #expect(above.macOSLimit == 80)
     }
 
@@ -290,14 +290,14 @@ import Testing
     @Test func limitBelow80IsHeldByMacOSOnTheCharger() {
         let settings = ChargeSettings.limit(75, sailing: 5)
         let draining = below80(90, settings: settings)
-        #expect(!draining.state.adapterEnabled)
+        #expect(draining.state.adapterEnabled == false)
         #expect(draining.macOSLimit == nil)
         #expect(draining.activity == .aboveLimit(75))
         let arrived = below80(75, settings: settings, state: draining.state)
         #expect(arrived.state.adapterEnabled)
         #expect(arrived.macOSLimit == 75)
         #expect(arrived.activity == .holding(75))
-        #expect(!arrived.activity.isDraining)
+        #expect(arrived.activity.isDraining == false)
     }
 
     @Test func sailingHoldsTheDriftedChargeUntilTheLowerBound() {
@@ -309,7 +309,7 @@ import Testing
         #expect(drifted.macOSLimit == 73)
         #expect(drifted.activity == .sailingHold(73, resumeAt: 70))
         let resume = below80(70, settings: settings, state: drifted.state)
-        #expect(!resume.state.isSailing)
+        #expect(resume.state.isSailing == false)
         #expect(resume.macOSLimit == 75)
         #expect(resume.activity == .charging(to: 75))
     }
@@ -344,10 +344,10 @@ import Testing
         #expect(finishing.state.adapterEnabled)
         let overshoot = plugged(66, charging: true, settings: settings, state: finishing.state)
         #expect(overshoot.macOSLimit == 63)
-        #expect(!overshoot.state.adapterEnabled)
+        #expect(overshoot.state.adapterEnabled == false)
         #expect(overshoot.activity == .stoppedOvercharge(63))
         let cut = plugged(66, charging: false, settings: settings, state: overshoot.state)
-        #expect(!cut.state.adapterEnabled)
+        #expect(cut.state.adapterEnabled == false)
         let back = plugged(63, charging: false, settings: settings, state: cut.state)
         #expect(back.state.adapterEnabled)
         #expect(back.macOSLimit == 63)
@@ -405,7 +405,7 @@ import Testing
         #expect(settled.macOSLimit == 70)
         #expect(settled.activity == .holdingAbove(72))
         let runaway = at(403, 73, charging: true, settled.state)
-        #expect(!runaway.state.adapterEnabled)
+        #expect(runaway.state.adapterEnabled == false)
         #expect(runaway.activity == .stoppedOvercharge(70))
         let back = at(900, 70, charging: false, runaway.state)
         #expect(back.state.adapterEnabled)
@@ -428,9 +428,9 @@ import Testing
         #expect(reconnected.state.adapterEnabled)
         let past = plugged(71, charging: true, settings: settings, state: reconnected.state)
         #expect(past.state.adapterEnabled)
-        #expect(!past.state.overchargeCut)
+        #expect(past.state.overchargeCut == false)
         #expect(past.macOSLimit == 70)
-        #expect(!past.activity.isDraining)
+        #expect(past.activity.isDraining == false)
     }
 
     /// With automatic discharge on, running on battery to take back a point macOS charged past the
@@ -444,7 +444,7 @@ import Testing
         #expect(past.state.adapterEnabled)
         #expect(past.macOSLimit == 70)
         let lowered = plugged(72, charging: false, settings: .limit(65, sailing: 10), state: past.state)
-        #expect(!lowered.state.adapterEnabled)
+        #expect(lowered.state.adapterEnabled == false)
         #expect(lowered.activity == .aboveLimit(65))
     }
 
@@ -479,7 +479,7 @@ import Testing
     @Test func refusedBelow80FallsBackToWallPower() {
         let settings = ChargeSettings.limit(60, sailing: 5)
         let decision = native(60, settings: settings)
-        #expect(!decision.state.adapterEnabled)
+        #expect(decision.state.adapterEnabled == false)
         #expect(decision.macOSLimit == 80)
     }
 
@@ -518,7 +518,7 @@ import Testing
         let due = at(61, 70, unplugged.state)
         #expect(due.state.mode == .calibrate(.draining, since: now.addingTimeInterval(61 * 24 * 60 * 60)))
         #expect(due.event?.hasPrefix("automatic calibration started") == true)
-        #expect(!due.state.adapterEnabled)
+        #expect(due.state.adapterEnabled == false)
     }
 
     /// The next one counts from when the last one ends, also when it was started by hand or stopped.
@@ -565,13 +565,13 @@ import Testing
         let overshoot = plugged(83, charging: true, settings: settings, state: finishing.state)
         #expect(overshoot.state.holdLevel == nil)
         #expect(overshoot.state.lastLimit == 80)
-        #expect(!overshoot.state.adapterEnabled)
+        #expect(overshoot.state.adapterEnabled == false)
         #expect(overshoot.activity == .stoppedOvercharge(80))
         let draining = plugged(82, charging: false, settings: settings, state: overshoot.state)
-        #expect(!draining.state.adapterEnabled)
+        #expect(draining.state.adapterEnabled == false)
         let back = plugged(80, charging: false, settings: settings, state: draining.state)
         #expect(back.state.adapterEnabled)
-        #expect(!back.state.overchargeCut)
+        #expect(back.state.overchargeCut == false)
     }
 
     /// After a restart the saved state says plugged in, and the charge is 61% with a 60% limit:
@@ -624,7 +624,7 @@ import Testing
         #expect(drifted.state.adapterEnabled)
         let charging = plugged(63, charging: true, settings: settings, state: drifted.state)
         #expect(charging.state.holdLevel == 62)
-        #expect(!charging.state.adapterEnabled)
+        #expect(charging.state.adapterEnabled == false)
     }
 
     @Test func plugInAboveTheLimitStillHolds() {
@@ -643,11 +643,11 @@ import Testing
     /// Calibrate and a 100% limit need.
     @Test func macOSLimitAtFullMeansOff() {
         #expect(MacOSLimitTarget.isMet(by: false, at: 80, for: 100))
-        #expect(!MacOSLimitTarget.isMet(by: true, at: 80, for: 100))
-        #expect(!MacOSLimitTarget.isMet(by: true, at: 100, for: 100))
+        #expect(MacOSLimitTarget.isMet(by: true, at: 80, for: 100) == false)
+        #expect(MacOSLimitTarget.isMet(by: true, at: 100, for: 100) == false)
         #expect(MacOSLimitTarget.isMet(by: true, at: 50, for: 50))
-        #expect(!MacOSLimitTarget.isMet(by: false, at: 50, for: 50))
-        #expect(!MacOSLimitTarget.isMet(by: true, at: 80, for: 50))
+        #expect(MacOSLimitTarget.isMet(by: false, at: 50, for: 50) == false)
+        #expect(MacOSLimitTarget.isMet(by: true, at: 80, for: 50) == false)
     }
 
     @Test func topUpAsksMacOSForFull() {
@@ -659,7 +659,7 @@ import Testing
     }
 
     @Test func autoDischargeIsOffByDefault() {
-        #expect(!ChargeSettings().autoDischarge)
+        #expect(ChargeSettings().autoDischarge == false)
     }
 }
 
