@@ -2,20 +2,27 @@
 #
 #   git tag -s v0.1.0 -m "Chargectl 0.1.0" && git push origin v0.1.0
 #
-# The tag must be signed and match MARKETING_VERSION in project.yml, and CHANGELOG.md must
-# have a section for that version. Five jobs:
-#   verify    (Linux) checks the tag against project.yml, the release notes and
-#             the credits in CHANGELOG.md, and the shell scripts
+# The tag must be signed and point at the release commit on main, "chore: release
+# <version> (#N)", after the required ci check passed on it. It must match
+# MARKETING_VERSION in project.yml, and CHANGELOG.md must have a section for that
+# version. Six jobs:
+#   verify    (Linux) checks the tag and its commit, the tag against project.yml,
+#             the release notes and the credits in CHANGELOG.md, and the shell
+#             scripts
 #   cask      (Linux) the Homebrew tap's own checks on the cask
 #   build     (macOS) runs the format check and the tests, then builds
 #             Chargectl-<version>.zip from scratch, signs it, tests it end to
 #             end (scripts/e2e-test.sh: installs it through the cask, opens it,
-#             uninstalls it) and attests it
-#   publish   (Linux) once verify, cask and build passed: the GitHub release
-#             with the zip, its checksum and the Homebrew cask, then downloads
-#             them again and checks the checksum and the attestation. The zip
-#             and checksum are also attached as Chargectl.zip and
-#             Chargectl.zip.sha256, so one link always gets the newest release
+#             uninstalls it) and writes SHA256SUMS. The zip and its checksum
+#             are also copied to Chargectl.zip and Chargectl.zip.sha256, so one
+#             link always gets the newest release. It runs project code, so it
+#             gets no identity token and signs nothing
+#   attest    (Linux) once verify, cask and build passed: checks SHA256SUMS and
+#             attests every file in it. It runs no project code
+#   publish   (Linux) after attest: the GitHub release with the zips, their
+#             checksums, SHA256SUMS and the Homebrew cask, then downloads them
+#             again and checks the checksums and that each attestation comes
+#             from this workflow on this tag
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
@@ -36,8 +43,8 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
-permissions:
-  contents: read
+# Each job asks for what it needs.
+permissions: {}
 
 # One release at a time; never cancel one halfway through publishing.
 concurrency:
@@ -53,6 +60,7 @@ jobs:
       contents: read
       pull-requests: read # credits.sh reads who wrote each pull request
       issues: read # and who reported the issues they fix
+      checks: read # the required ci check on the tagged commit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,12 +75,17 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '"\(.object.type) \(.object.sha)"')
-          verified=false
+          verified=false name='' commit=''
           if [[ "$type" == tag ]]; then
-            verified=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .verification.verified)
+            read -r verified name commit < <(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '"\(.verification.verified) \(.tag) \(.object.sha)"')
           fi
           if [[ "$verified" != true ]]; then
             echo "::error::Tag $TAG is not signed. Sign release tags with git tag -s and check them with git tag -v before pushing."
+            exit 1
+          fi
+          # A tag moved after this run started must not release another commit.
+          if [[ "$name" != "$TAG" || "$commit" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $TAG no longer points at $GITHUB_SHA, the commit this run builds. Start a new run from the tag."
             exit 1
           fi
 
@@ -87,6 +100,33 @@ jobs:
             exit 1
           fi
           ./scripts/release-notes.sh "$version" > /dev/null
+
+      # Only the merged release pull request is released, after CI passed on it.
+      - name: Check that the tag is a release commit on main that passed ci
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(./scripts/version.sh)
+          # main is the tagged commit or comes after it.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status)
+          if [[ "$status" != identical && "$status" != ahead ]]; then
+            echo "::error::$GITHUB_SHA is not on main. Tag the merged release commit."
+            exit 1
+          fi
+          subject=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message | split("\n")[0]')
+          pattern='^chore: release ([0-9]+\.[0-9]+\.[0-9]+) \(#[0-9]+\)$'
+          if [[ ! "$subject" =~ $pattern || "${BASH_REMATCH[1]}" != "$version" ]]; then
+            echo "::error::The tagged commit is \"$subject\", not \"chore: release $version (#N)\". Tag the merged release pull request."
+            exit 1
+          fi
+          # The required check, as GitHub Actions reported it on this commit's push to main.
+          ci=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci&filter=latest" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")][0] | if . == null then "missing" else (.conclusion // .status) end')
+          if [[ "$ci" != success ]]; then
+            echo "::error::The required ci check on $GITHUB_SHA is $ci, not success. Tag it once CI on main passes."
+            exit 1
+          fi
 
       # Every author, reporter and co-author of the version's changes is
       # credited, so they are listed under Contributors on the release.
@@ -104,8 +144,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write # sign the build provenance attestation
-      attestations: write
     outputs:
       version: ${{ steps.version.outputs.version }}
       sha256: ${{ steps.package.outputs.sha256 }}
@@ -174,13 +212,20 @@ jobs:
           CHARGECTL_E2E_INSTALL: "1"
         run: ./scripts/e2e-test.sh "$ZIP"
 
-      - name: Attest build provenance
-        if: github.event_name == 'push'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: ${{ steps.package.outputs.zip }}
+      # Chargectl.zip and its checksum are what the latest-download link gets.
+      # SHA256SUMS lists every file the release publishes; attest signs each one.
+      - name: Write the checksums
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cd "$RUNNER_TEMP/dist"
+          cp "Chargectl-$VERSION.zip" Chargectl.zip
+          shasum -a 256 Chargectl.zip > Chargectl.zip.sha256
+          shasum -a 256 "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb > SHA256SUMS
+          cat SHA256SUMS
 
-      - name: Keep the zip, its checksum and the cask for publishing
+      - name: Keep the release files for attesting and publishing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -195,6 +240,8 @@ jobs:
     name: Check the cask
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -208,9 +255,34 @@ jobs:
       - name: Check the cask
         run: ./scripts/check.sh --all cask
 
+  attest:
+    # The only job that can mint an identity token, so it runs no project code:
+    # it checks the files against SHA256SUMS and attests them.
+    name: Attest build provenance
+    needs: [verify, build, cask]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write # sign the build provenance attestation
+      attestations: write # store it as a GitHub attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist
+
+      - name: Check the checksums
+        run: cd "$RUNNER_TEMP/dist" && sha256sum --check --strict SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/dist/SHA256SUMS
+
   publish:
     name: Publish the release
-    needs: [verify, build, cask]
+    needs: [verify, build, cask, attest]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -239,16 +311,14 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           cd "$RUNNER_TEMP/dist"
-          sha256sum --check "Chargectl-$VERSION.zip.sha256"
-          cp "Chargectl-$VERSION.zip" Chargectl.zip
-          sha256sum Chargectl.zip > Chargectl.zip.sha256
+          sha256sum --check --strict SHA256SUMS
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
             "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb SHA256SUMS
 
-      # What users download: every file arrived whole, and the zip is the one this
-      # workflow built.
+      # What users download: every file arrived whole, and each one is attested
+      # by this workflow on this tag.
       - name: Check the published release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -258,18 +328,26 @@ jobs:
           mkdir "$RUNNER_TEMP/published"
           cd "$RUNNER_TEMP/published"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
+          sha256sum --check --strict SHA256SUMS
           sha256sum --check "Chargectl-$VERSION.zip.sha256" Chargectl.zip.sha256
-          for file in "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb; do
+          files=("Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb)
+          for file in "${files[@]}" SHA256SUMS; do
             cmp "$file" "$RUNNER_TEMP/dist/$file"
           done
-          gh attestation verify "Chargectl-$VERSION.zip" --repo "$GITHUB_REPOSITORY"
+          for file in "${files[@]}"; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref "refs/tags/$TAG"
+          done
 
   homebrew:
     name: Update the Homebrew tap
     needs: [build, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -320,7 +398,10 @@ jobs:
           git config user.name "$BOT"
           git config user.email "$user_id+$BOT@users.noreply.github.com"
           git commit -q -m "$title"
-          git push --force origin "$branch"
+          # Replace the branch only as it is now: a rerun updates its own branch, and
+          # an empty lease means the branch must not exist yet.
+          lease=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+          git push --force-with-lease="$branch:$lease" origin "$branch"
           cat > "$RUNNER_TEMP/body.md" <<BODY
           ## What changed
 
@@ -344,5 +425,5 @@ jobs:
           if [[ -z "$url" ]]; then
             url=$(gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md")
           fi
-          gh pr merge "$url" --auto --squash
+          gh pr merge "$url" --auto --squash --subject "$title (#${url##*/})" --body ""
           echo "Pull request: $url"
