@@ -67,14 +67,19 @@ jobs:
               .github/*) return 0 ;;
               LICENSE | LICENSE.* | LICENSE-* | COPYING | COPYING.* | NOTICE | NOTICE.*) return 0 ;;
               SECURITY.md | CODE_OF_CONDUCT.md | CONTRIBUTING.md | GOVERNANCE.md | SUPPORT.md) return 0 ;;
+              docs/SECURITY.md | docs/CODE_OF_CONDUCT.md | docs/CONTRIBUTING.md) return 0 ;;
+              docs/GOVERNANCE.md | docs/SUPPORT.md) return 0 ;;
               MAINTAINERS | MAINTAINERS.md | CODEOWNERS | docs/CODEOWNERS) return 0 ;;
               # Agent instructions and settings steer maintainers' tools.
-              AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md) return 0 ;;
-              .claude/* | .agents/* | */.claude/* | */.agents/*) return 0 ;;
+              AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md | GEMINI.md | */GEMINI.md) return 0 ;;
+              .claude/* | .agents/* | .cursor/* | .mcp.json) return 0 ;;
+              */.claude/* | */.agents/* | */.cursor/* | */.mcp.json) return 0 ;;
+              # What CI runs and checks, and how the app is built and signed.
               scripts/check.sh | scripts/ci-scope.*) return 0 ;;
+              scripts/build.sh | scripts/test.sh | scripts/env.sh | scripts/generate.sh | project.yml) return 0 ;;
               # Release and signing scripts, and what the app may do.
               scripts/package.sh | scripts/signing.sh | scripts/version.sh) return 0 ;;
-              scripts/import-release-certificate.sh | scripts/make-release-certificate.sh) return 0 ;;
+              scripts/make-release-certificate.sh) return 0 ;;
               scripts/cask.sh | scripts/check-cask.sh | scripts/release-notes.sh) return 0 ;;
               scripts/credits.sh | scripts/e2e-test.sh) return 0 ;;
               scripts/sign-release.sh | scripts/remote-config.swift | feed/*) return 0 ;;
