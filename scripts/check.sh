@@ -68,8 +68,8 @@ stage_command() {
     lint) printf '%s' "$LINT_CMD" ;;
     build) printf '%s' "$BUILD_CMD" ;;
     test) printf '%s' "$TEST_CMD" ;;
-    shell) printf '%s' 'shellcheck <tracked *.sh files>' ;;
-    workflows) printf '%s' 'actionlint, zizmor --offline, scripts/ci-scope.test.sh' ;;
+    shell) printf '%s' 'scripts/ci-scope.test.sh, shellcheck <tracked *.sh files>' ;;
+    workflows) printf '%s' 'actionlint, zizmor --offline' ;;
     cask) printf '%s' 'scripts/check-cask.sh (brew style and audit, as the tap CI runs)' ;;
   esac
 }
@@ -150,20 +150,26 @@ shell_files() {
   fi
 }
 
+# The CI scope tests, then shellcheck, which still runs when the tests fail.
+shell_checks() {
+  local rc=0
+  scripts/ci-scope.test.sh || rc=$?
+  shellcheck --severity=warning "$@" || rc=$?
+  return "$rc"
+}
+
 run_shell_stage() {
   local files=()
   while IFS= read -r f; do
     [ -n "$f" ] && files+=("$f")
   done < <(shell_files)
-  if [ ${#files[@]} -eq 0 ]; then
-    record shell ok "no shell scripts"
-    return
-  fi
+  # The CI scope tests need only bash and git, so they run even without shellcheck.
   if ! command -v shellcheck >/dev/null 2>&1; then
+    run_timed shell "CI scope tests" scripts/ci-scope.test.sh
     skip_or_fail shell "missing tool: shellcheck"
     return
   fi
-  run_timed shell "shellcheck (${#files[@]} files)" shellcheck --severity=warning "${files[@]}"
+  run_timed shell "CI scope tests, shellcheck (${#files[@]} files)" shell_checks "${files[@]}"
 }
 
 run_workflows_stage() {
@@ -178,10 +184,9 @@ run_workflows_stage() {
       return
     fi
   done
-  # actionlint for syntax and expressions, zizmor for injection, permissions and pins. The CI
-  # scope script decides which jobs run, so its tests run with the workflows.
-  run_timed workflows "actionlint, zizmor, CI scope tests" \
-    bash -c 'actionlint && zizmor --offline --min-severity low .github && scripts/ci-scope.test.sh'
+  # actionlint for syntax and expressions, zizmor for injection, permissions and pins.
+  run_timed workflows "actionlint, zizmor" \
+    bash -c 'actionlint && zizmor --offline --min-severity low .github'
 }
 
 run_cask_stage() {
