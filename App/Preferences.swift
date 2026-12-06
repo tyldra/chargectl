@@ -23,6 +23,8 @@ enum PreferenceKey {
     static let lastDashboardVersion = "lastDashboardVersion"
     /// When the updater last heard from GitHub.
     static let lastUpdateCheck = "lastUpdateCheck"
+    /// The version put away with Skip This Version in the update prompt.
+    static let skippedUpdate = "skippedUpdate"
     /// Remote prompts and banners put away with Done.
     static let remoteDone = "remoteDone"
 }

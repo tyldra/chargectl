@@ -66,7 +66,8 @@ launchd runs it as root. It can:
 - keep the Mac awake with a power assertion;
 - read and write its own files in `/Library/Application Support/Chargectl`.
 
-The app checks `api.github.com` for new releases every hour. It offers or
+The app checks where `github.com/tyldra/chargectl/releases/latest` points for new
+releases every hour. It offers or
 installs only the release listed in `feed/app.json`, a file a maintainer signs on
 their own computer after checking the release's build provenance attestation
 (`scripts/sign-release.sh`); the private key isn't on GitHub, so a release page

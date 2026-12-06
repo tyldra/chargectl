@@ -328,11 +328,6 @@ final class Updater {
     }
 #endif
 
-extension PreferenceKey {
-    /// The version put away with Skip This Version in the update prompt.
-    static let skippedUpdate = "skippedUpdate"
-}
-
 enum UpdateError: LocalizedError {
     case noRelease
     case download
