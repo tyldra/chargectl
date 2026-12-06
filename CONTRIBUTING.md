@@ -14,7 +14,9 @@
 
 ## Set up
 
-You need an Apple silicon Mac on macOS 27, Xcode 27 and XcodeGen.
+You need an Apple silicon Mac on macOS 27, Xcode 27 and XcodeGen. CI builds with
+the Xcode and XcodeGen versions [`scripts/env.sh`](scripts/env.sh) names, and the
+build scripts say when yours differ.
 
 ```sh
 brew install xcodegen
@@ -81,8 +83,8 @@ the build is signed ad hoc. Releases are signed with the release certificate.
    | Format | `xcrun swift-format lint --strict --recursive App Daemon Shared Tests Widgets` |
    | Build | `./scripts/build.sh Release` |
    | Test | `./scripts/test.sh` |
-   | Shell | `shellcheck` on every tracked `*.sh` file |
-   | Workflows | `actionlint`, `zizmor`, then `scripts/ci-scope.test.sh` |
+   | Shell | `scripts/ci-scope.test.sh`, then `shellcheck` on every tracked `*.sh` file |
+   | Workflows | `actionlint` and `zizmor` |
    | Cask | `./scripts/check-cask.sh`: the Homebrew tap's `brew style` and `brew audit` on the cask |
 
    Fix formatting with `xcrun swift-format format --in-place --recursive App Daemon Shared Tests Widgets`.
@@ -212,10 +214,15 @@ review says. Open an issue describing the change instead.
 
 1. Set `MARKETING_VERSION` in [`project.yml`](project.yml) and move the
    `Unreleased` entries in [`CHANGELOG.md`](CHANGELOG.md) under the new version.
-   Add a one-sentence summary in bold, unless the release has one entry.
-2. Merge that to `main` and run the release workflow by hand on it (a dry
-   run).
-3. Tag it, signed. The release stops on a tag GitHub doesn't show as Verified:
+   Add a one-sentence summary in bold, unless the release has one entry, and
+   keep `### Action needed` ("None. This release needs no changes from you."
+   when there is nothing to do).
+2. Open that as a pull request titled `chore: release <version>`, merge it, and
+   once `ci` passes on `main`, run the release workflow by hand on `main` (a
+   dry run).
+3. Tag the merged `chore: release <version> (#N)` commit, signed. The release
+   stops on a tag GitHub doesn't show as Verified, on any other commit, or on a
+   commit whose `ci` check has not passed:
 
    ```sh
    git tag -s v0.2.0 -m "Chargectl 0.2.0" && git tag -v v0.2.0 && git push origin v0.2.0
@@ -231,13 +238,14 @@ The [release workflow](.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
 the tag matches `project.yml`, the release notes and credits, and the cask; on
 macOS it runs the tests and builds `Chargectl-<version>.zip`.
-Before attesting it, `scripts/e2e-test.sh` tests the zip as users get it:
+Before the zip leaves that job, `scripts/e2e-test.sh` tests it as users get it:
 it checks the signatures, versions and certificate of the app, its helper and
 its widgets, then installs the zip through the cask, opens the app, and
-uninstalls it with `--zap`, checking nothing is left. Once every job is done,
-it publishes the release with
-notes from the changelog, downloads it again to check the checksum and the
-attestation, and opens a pull request that updates the cask in
+uninstalls it with `--zap`, checking nothing is left. A separate Linux job,
+which runs no project code, checks `SHA256SUMS` and attests every file. Then
+the workflow publishes the release with notes from the changelog, downloads it
+again to check the checksums and that each attestation comes from this
+workflow on this tag, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
 Running the workflow by hand from the Actions tab is a dry run: the same checks
 and signed build, with nothing published. `./scripts/package.sh` builds the same

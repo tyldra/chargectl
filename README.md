@@ -343,7 +343,8 @@ cd chargectl
 
 `install.sh` replaces the installed app and helper with your build, which then
 controls how this Mac charges. Run it again after pulling changes. The helper
-notices the new app and restarts into it. If `Chargectl.app` is deleted, the helper removes itself.
+notices the new app and restarts into it. If `Chargectl.app` is deleted, the
+helper removes itself.
 How local builds are signed, and what that changes for the helper, is in
 [CONTRIBUTING.md](CONTRIBUTING.md#signing).
 

@@ -135,7 +135,8 @@ Never:
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes: what a
   user now sees, not how the code changed, ending with the pull request link.
   The section order is in the comment at the top of `CHANGELOG.md`; it becomes
-  the release notes.
+  the release notes. Every version has `### Action needed`, with "None. This
+  release needs no changes from you." when there is nothing to do.
 
 ## Proving a change
 
