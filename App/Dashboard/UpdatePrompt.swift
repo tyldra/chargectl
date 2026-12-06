@@ -1,8 +1,10 @@
+import AppKit
 import SwiftUI
 
-/// A new version, in the middle of the dashboard on every page, with Restart to Update and Later.
-/// Later puts it away for this version, which then installs once the window is closed; the prompt
-/// also says when an install from it failed.
+/// A new version, in the middle of the dashboard on every page, with Restart to Update, Later and
+/// Skip This Version. Later puts it away for this version, which then installs once the window is
+/// closed; Skip This Version stops offering it until a newer one comes or you check for updates in
+/// Settings. The prompt also says when an install from it failed.
 struct UpdatePrompt: View {
     private let updater = Updater.shared
     @Environment(\.colorScheme) private var scheme
@@ -39,12 +41,16 @@ struct UpdatePrompt: View {
                     Text(failed == nil ? "Chargectl \(version) is available" : "The update to \(version) failed")
                         .font(.system(size: 15, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
-                    Text(failed == nil ? "You have \(DaemonIdentity.version)." : "Nothing was changed.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
+                    Text(
+                        failed == nil
+                            ? "You have \(DaemonIdentity.version)."
+                            : "Nothing was changed. You are still on \(DaemonIdentity.version)."
+                    )
+                    .font(.system(size: 12))
+                    .foregroundStyle(.tertiary)
                     Text(
                         failed
-                            ?? "Chargectl restarts into the new version. It’s downloaded from GitHub and checked against its signed checksum and code signature first."
+                            ?? "Chargectl restarts into the new version. It’s downloaded from GitHub and checked against its signed checksum and code signature first. Later installs it when you close this window."
                     )
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
@@ -60,14 +66,8 @@ struct UpdatePrompt: View {
                 .padding(.top, 18)
             } else {
                 HStack(spacing: 8) {
-                    Text(
-                        failed == nil
-                            ? "Later installs it when you close this window."
-                            : "You are still on \(DaemonIdentity.version)."
-                    )
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Button("Skip This Version") { updater.skip() }
+                        .buttonStyle(SoftButtonStyle())
                     Spacer(minLength: 12)
                     Button("Later") { updater.postpone() }
                         .buttonStyle(SoftButtonStyle())
@@ -96,5 +96,44 @@ struct UpdatePrompt: View {
         .shadow(color: .black.opacity(scheme == .dark ? 0.45 : 0.18), radius: 32, y: 14)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+    }
+}
+
+/// "Updated from A to B" at the top of every dashboard page, the first time the dashboard opens on
+/// a newer version, with that version's release notes a click away. Made like the remote banners.
+struct UpdatedBanner: View {
+    private let updater = Updater.shared
+
+    var body: some View {
+        if let update = updater.updated {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "checkmark.circle")
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+                Text("Updated from \(update.from) to \(update.to)")
+                    .font(.system(size: 12.5, weight: .semibold))
+                Spacer(minLength: 8)
+                if let notes = AppRelease.notes(update.to) {
+                    Button("Release Notes") { NSWorkspace.shared.open(notes) }
+                        .buttonStyle(SoftButtonStyle(small: true))
+                }
+                Button {
+                    updater.dismissUpdated()
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tertiary)
+                .accessibilityLabel("Done")
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.accent.opacity(0.25))
+            )
+            .padding(.horizontal, 24)
+            .padding(.bottom, 10)
+        }
     }
 }

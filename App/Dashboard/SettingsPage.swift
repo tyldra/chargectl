@@ -347,7 +347,7 @@ struct SettingsPage: View {
                     }
                     Spacer()
                     Button(updater.phase == .checking ? "Checking…" : "Check for Updates") {
-                        Task { await updater.check() }
+                        Task { await updater.check(manual: true) }
                     }
                     .buttonStyle(SoftButtonStyle(small: true))
                     .disabled(updater.isBusy)
@@ -399,6 +399,8 @@ struct SettingsPage: View {
             case .available:
                 Label("New version found", systemImage: "arrow.triangle.2.circlepath")
                     .labelStyle(TintedIconLabelStyle(tint: Theme.accent))
+            case .skipped(let version):
+                Label("You skipped \(version). Check for Updates to see it again.", systemImage: "forward")
             case .installing(let version):
                 Label {
                     Text("Installing \(version)…")
