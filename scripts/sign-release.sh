@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Signs a published Chargectl release for updates: writes its version and its
-# zip's SHA-256 to feed/app.json and signs that file with the key in
-# the maintainer's login Keychain (scripts/remote-config.swift).
+# zip's SHA-256 to app.json and signs that file.
 #
-#   ./scripts/sign-release.sh <version>
+#   ./scripts/sign-release.sh <version> [app.json]
 #
-# Run it on the maintainer's Mac once the release is out, read the diff, and
-# land feed/app.json and feed/app.json.sig by pull request. Until then no app
-# offers or installs the release. To take a bad release back, put the previous
-# version's entry back and sign again: a revert has an older "serial", which the
-# app ignores.
+# The release workflow's feed job runs it once the maintainer approves the run,
+# with the key from the release environment (FEED_SIGNING_KEY), and pushes the
+# result to the feed branch, where apps read it. Until then no app offers or
+# installs the release. On the maintainer's Mac it signs with the key in the
+# login Keychain (scripts/remote-config.swift): to take a bad release back, run
+# it with the previous version on a checkout of the feed branch and push; a
+# revert has an older "serial", which the app ignores. The file defaults to
+# feed/app.json, the copy versions up to 0.4.0 read.
 #
 # The release counts only when it is published, not a draft or a prerelease. The zip counts
 # only when it matches its published checksum and GitHub's attestation that this
@@ -18,8 +20,10 @@
 # and its signature as they were.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-[[ $# -eq 1 && $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Usage: sign-release.sh <version>' >&2; exit 2; }
+[[ ($# -eq 1 || $# -eq 2) && $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Usage: sign-release.sh <version> [app.json]' >&2; exit 2; }
 version=$1
+feed=${2:-$root/feed/app.json}
+[[ -f $feed ]] || { echo "sign-release: no file at $feed" >&2; exit 1; }
 repository=tyldra/chargectl
 state=$(gh release view "v$version" --repo "$repository" --json isDraft,isPrerelease --jq '[.isDraft, .isPrerelease] | @tsv')
 if [[ "$state" != $'false\tfalse' ]]; then
@@ -40,6 +44,33 @@ trap finish EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+key=$(sed -n 's/.*static let publicKey = "\(.*\)"$/\1/p' "$root/Shared/Remote/RemoteConfig.swift")
+if [[ -z "$key" ]]; then
+  echo 'sign-release: no publicKey in Shared/Remote/RemoteConfig.swift' >&2
+  exit 1
+fi
+# On the release workflow's Linux runner FEED_SIGNING_KEY comes from the release
+# environment, and OpenSSL signs exactly as remote-config.swift does: "serial"
+# one higher, then an Ed25519 signature over the exact bytes, base64 in .sig.
+sign_with_openssl() {
+  jq '.serial += 1' "$work/app.json" >"$work/raised.json"
+  mv "$work/raised.json" "$work/app.json"
+  (
+    umask 077
+    # PKCS#8 header for a raw Ed25519 private key, then the 32 key bytes.
+    perl -MMIME::Base64 -e '$k = decode_base64($ENV{FEED_SIGNING_KEY}); length($k) == 32 or exit 1;
+      print pack("H*", "302e020100300506032b657004220420"), $k' >"$work/key.der"
+  ) || { echo 'sign-release: FEED_SIGNING_KEY is not a base64 Ed25519 key' >&2; exit 1; }
+  public=$(openssl pkey -inform DER -in "$work/key.der" -pubout -outform DER | tail -c 32 | base64)
+  if [[ $public != "$key" ]]; then
+    echo 'sign-release: FEED_SIGNING_KEY is not the key the app carries' >&2
+    exit 1
+  fi
+  openssl pkeyutl -sign -keyform DER -inkey "$work/key.der" -rawin -in "$work/app.json" |
+    base64 | tr -d '\n' >"$work/app.json.sig"
+  echo >>"$work/app.json.sig"
+  rm -f "$work/key.der"
+}
 archive="Chargectl-$version.zip"
 gh release download "v$version" --repo "$repository" --dir "$work" --pattern "$archive" --pattern "$archive.sha256"
 (cd "$work" && shasum -a 256 --check --quiet "$archive.sha256")
@@ -48,15 +79,14 @@ gh attestation verify "$work/$archive" --repo "$repository" --source-ref "refs/t
 echo "sign-release: $archive was built by the release workflow from v$version"
 sha256=$(cut -d' ' -f1 "$work/$archive.sha256")
 jq --arg version "$version" --arg archive "$archive" --arg sha256 "$sha256" \
-  '{serial: 0, app: "chargectl"} + . | .release = {version: $version, sha256: {($archive): $sha256}}' "$root/feed/app.json" >"$work/app.json"
-swift "$root/scripts/remote-config.swift" sign "$work/app.json"
-key=$(sed -n 's/.*static let publicKey = "\(.*\)"$/\1/p' "$root/Shared/Remote/RemoteConfig.swift")
-if [[ -z "$key" ]]; then
-  echo 'sign-release: no publicKey in Shared/Remote/RemoteConfig.swift' >&2
-  exit 1
+  '{serial: 0, app: "chargectl"} + . | .release = {version: $version, sha256: {($archive): $sha256}}' "$feed" >"$work/app.json"
+if [[ -n ${FEED_SIGNING_KEY:-} ]]; then
+  sign_with_openssl
+else
+  swift "$root/scripts/remote-config.swift" sign "$work/app.json"
+  swift "$root/scripts/remote-config.swift" verify "$work/app.json" "$key"
 fi
-swift "$root/scripts/remote-config.swift" verify "$work/app.json" "$key"
-cp "$work/app.json" "$root/feed/app.json"
-cp "$work/app.json.sig" "$root/feed/app.json.sig"
-echo "sign-release: open a pull request with feed/app.json and feed/app.json.sig"
+cp "$work/app.json" "$feed"
+cp "$work/app.json.sig" "$feed.sig"
+echo "sign-release: signed v$version into $feed"
 passed=yes

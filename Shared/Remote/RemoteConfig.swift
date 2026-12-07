@@ -3,7 +3,7 @@ import Foundation
 
 /// What the maintainers can change in Chargectl without a release: prompts and banners built from
 /// blocks the app already has, feature flags and tunable values. It is read from a signed file in
-/// the repository (`feed/app.json`), and only text, links and fixed actions travel in it; nothing in
+/// the repository's `feed` branch (`app.json`), and only text, links and fixed actions travel in it; nothing in
 /// it runs. A file whose signature doesn't check out is ignored.
 nonisolated struct RemoteConfig: Codable, Equatable, Sendable {
     /// Goes up with every signature, so an older file served again can't replace a newer one.
@@ -147,10 +147,10 @@ extension RemoteConfig.Conditions {
 
 /// Where the file lives and how its signature is checked.
 nonisolated enum RemoteConfigFeed {
-    static let url = URL(string: "https://raw.githubusercontent.com/tyldra/chargectl/main/feed/app.json")!
-    static let signatureURL = URL(string: "https://raw.githubusercontent.com/tyldra/chargectl/main/feed/app.json.sig")!
+    static let url = URL(string: "https://raw.githubusercontent.com/tyldra/chargectl/feed/app.json")!
+    static let signatureURL = URL(string: "https://raw.githubusercontent.com/tyldra/chargectl/feed/app.json.sig")!
     /// The Ed25519 key the file is signed with, raw and base64. Its private half stays in the
-    /// maintainer's login Keychain (scripts/remote-config.swift).
+    /// maintainer's login Keychain (scripts/remote-config.swift) and the release environment.
     static let publicKey = "jusA1wLM8uN1Z3bAOo5xEKMrNEuS3vtEXqr9LCXBih0="
 
     /// The file's contents when `signature` (base64 text) is `key`'s signature of exactly these

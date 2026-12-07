@@ -25,6 +25,10 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+### Security
+
+- Updates are now signed by the release workflow, only after a maintainer approves each release, and Chargectl reads them from the repository's `feed` branch. ([#176](https://github.com/tyldra/chargectl/pull/176))
+
 ## [0.4.0] - 2026-12-06
 
 **Releases have a new signing certificate, so this one update needs installing by hand.**

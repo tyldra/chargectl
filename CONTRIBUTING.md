@@ -188,7 +188,8 @@ review says. Open an issue describing the change instead.
   `make-release-certificate.sh`, `cask.sh`,
   `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh`,
   `sign-release.sh` and `remote-config.swift` in `scripts/`.
-- `feed/`, which says what the app shows and which release it installs.
+- `feed/`, which says what versions up to 0.4.0 show and install. Newer
+  versions read the `feed` branch, which only maintainers can push to.
 - The `.entitlements` files, which set what the app and widgets may do.
 
 ## Pull requests
@@ -230,12 +231,9 @@ review says. Open an issue describing the change instead.
    ```sh
    git tag -s v0.2.0 -m "Chargectl 0.2.0" && git tag -v v0.2.0 && git push origin v0.2.0
    ```
-4. Once the release is out, sign it and land `feed/app.json` and its signature
-   by pull request. Until then apps don't offer it:
-
-   ```sh
-   ./scripts/sign-release.sh 0.2.0
-   ```
+4. Approve the release run's `feed` job (Review deployments on the run's page
+   or in GitHub Mobile). It signs the release into `app.json` on the `feed`
+   branch; until then apps don't offer it.
 
 The [release workflow](.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
