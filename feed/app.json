@@ -1,4 +1,6 @@
 {
+  "serial": 1,
+  "app": "chargectl",
   "items": [
     {
       "id": "tap-moved-2026-11",
@@ -38,5 +40,11 @@
     }
   ],
   "flags": {},
-  "values": {}
+  "values": {},
+  "release": {
+    "version": "0.4.0",
+    "sha256": {
+      "Chargectl-0.4.0.zip": "760e618c016670a6ff2e4432bedca79d0d7169b9640c7f5edff6a3f2cb04c853"
+    }
+  }
 }
