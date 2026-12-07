@@ -14,8 +14,8 @@
 #             Chargectl-<version>.zip from scratch, signed ad hoc and naming the
 #             release certificate. It runs project code, so it reads no secret,
 #             gets no identity token and signs nothing
-#   sign      (macOS) the only job in the release environment, which only v*
-#             tags may use: signs build's app with the release certificate. It
+#   sign      (macOS) in the release environment, which only v* tags
+#             may use: signs build's app with the release certificate. It
 #             checks out nothing and runs no project code
 #   e2e       (macOS) tests the signed zip end to end (scripts/e2e-test.sh:
 #             installs it through the cask, opens it, uninstalls it with --zap
@@ -32,8 +32,8 @@
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
-#   feed      (Linux) in the release environment, after the maintainer approves
-#             the run: signs the release into app.json on the feed branch
+#   feed      (Linux) in the feed environment, after the maintainer approves
+#             it: signs the release into app.json on the feed branch
 #             (scripts/sign-release.sh), the moment apps start offering it
 # Only build, sign and e2e need macOS; the checking jobs run beside them on Linux.
 # A failed homebrew or feed job can be rerun on its own; the release stays published.
@@ -45,7 +45,7 @@
 # Run it by hand on any branch (Actions > Release > Run workflow) for a dry run:
 # the same checks and the unsigned build for the version in project.yml, without
 # signing, the end-to-end test, attesting, publishing or touching the tap. A dry
-# run never uses the release environment.
+# run never uses the release or feed environment.
 name: Release
 
 on:
@@ -576,11 +576,13 @@ jobs:
   feed:
     name: Sign the update feed
     needs: publish
+    # Prereleases never install unasked, and sign-release.sh refuses them.
+    if: github.event_name == 'push' && !contains(github.ref_name, '-')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # The feed's signing key lives only in this environment, which only v* tags
-    # may use, and the maintainer approves each run of this job before it starts.
-    environment: release
+    # The feed's signing key lives only in the feed environment, which only v*
+    # tags may use and which waits for the maintainer to approve each run.
+    environment: feed
     permissions:
       contents: write # push the signed feed to the feed branch
       attestations: read # sign-release.sh checks each file's provenance

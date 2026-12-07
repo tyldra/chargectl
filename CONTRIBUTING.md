@@ -232,14 +232,17 @@ review says. Open an issue describing the change instead.
    git tag -s v0.2.0 -m "Chargectl 0.2.0" && git tag -v v0.2.0 && git push origin v0.2.0
    ```
 4. Approve the release run's `feed` job (Review deployments on the run's page
-   or in GitHub Mobile). It signs the release into `app.json` on the `feed`
-   branch; until then apps don't offer it.
+   or in GitHub Mobile), the only step that waits. It signs the release into
+   `app.json` on the `feed` branch; until then apps don't offer it.
+5. Once, for the first release after 0.4.0: 0.4.0 and older read
+   `feed/app.json` on `main`, so sign the published release into it too with
+   `./scripts/sign-release.sh <version>` and land the two files by pull request.
 
 The [release workflow](.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
 the tag matches `project.yml`, the release notes and credits, and the cask; on
 macOS it runs the tests and builds `Chargectl-<version>.zip` without any secret.
-A separate macOS job, the only one in the `release` environment, checks out
+A separate macOS job in the `release` environment checks out
 nothing and signs that zip with the release certificate. Then, in a job with no
 secrets, `scripts/e2e-test.sh` tests the signed zip as users get it:
 it checks the signatures, versions and certificate of the app, its helper and
@@ -255,7 +258,7 @@ workflow on this tag, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
 Running the workflow by hand from the Actions tab is a dry run: the same checks
 and the unsigned build, without signing, the end-to-end test or publishing. It
-never uses the `release` environment, so it runs on any branch, and the sign
+never uses the `release` or `feed` environment, so it runs on any branch, and the sign
 and end-to-end jobs run only for a tag. `./scripts/package.sh` builds the same
 zip locally, and `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` runs the
 unpacked checks on it. The install, open and uninstall part runs only on a
