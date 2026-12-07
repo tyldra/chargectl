@@ -25,6 +25,14 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
+**Updates are now signed by the release itself, and only after a maintainer approves it.**
+
+### Action needed
+
+None. This release needs no changes from you.
+
 ### Security
 
 - Updates are now signed by the release workflow, only after a maintainer approves each release, and Chargectl reads them from the repository's `feed` branch. ([#176](https://github.com/tyldra/chargectl/pull/176))
@@ -726,7 +734,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/tyldra/chargectl/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/tyldra/chargectl/compare/v0.3.12...v0.4.0
 [0.3.12]: https://github.com/tyldra/chargectl/compare/v0.3.11...v0.3.12
 [0.3.11]: https://github.com/tyldra/chargectl/compare/v0.3.10...v0.3.11
