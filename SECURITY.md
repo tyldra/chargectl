@@ -72,8 +72,8 @@ releases every hour. It offers or
 installs only the release listed in `app.json` on the `feed` branch. The release
 workflow signs that file only after a maintainer approves the run and after
 checking the release's build provenance attestation (`scripts/sign-release.sh`).
-The private key is stored only in the `release` environment, which only `v*`
-tags reach and whose jobs wait for that approval, and in the maintainer's
+The private key is stored only in the `feed` environment, which only `v*`
+tags reach and which waits for that approval, and in the maintainer's
 Keychain, so a pull request, a release page or another workflow can't give the
 app a new version. Each signed file has a higher
 number than the last and the app keeps the highest it has seen, so an older file

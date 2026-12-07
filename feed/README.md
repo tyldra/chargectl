@@ -48,5 +48,5 @@ moves them to the `feed` branch is signed into it once by hand
 
 The test `theRepositorysFileIsSigned` fails when this folder's two files don't match. The
 private key lives in the maintainer's login Keychain (service
-`tyldra.remote-config`) and in the `release` environment as `FEED_SIGNING_KEY`; the app carries the public key in
+`tyldra.remote-config`) and in the `feed` environment as `FEED_SIGNING_KEY`; the app carries the public key in
 `Shared/Remote/RemoteConfig.swift`.
