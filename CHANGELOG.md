@@ -25,6 +25,8 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
 **Releases have a new signing certificate, so this one update needs installing by hand.**
 It also adds Skip This Version and a link to the release notes after each update, and Chargectl now reconnects the charger and keeps your limit when it can't read the hardware or its settings.
 
@@ -720,7 +722,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.3.12...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tyldra/chargectl/compare/v0.3.12...v0.4.0
 [0.3.12]: https://github.com/tyldra/chargectl/compare/v0.3.11...v0.3.12
 [0.3.11]: https://github.com/tyldra/chargectl/compare/v0.3.10...v0.3.11
 [0.3.10]: https://github.com/tyldra/chargectl/compare/v0.3.9...v0.3.10
