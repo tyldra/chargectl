@@ -43,8 +43,9 @@ your own setup, not this table. Human contributors do not need them.
 | Package a release zip | `./scripts/package.sh` |
 | Check a release zip: signatures, versions, certificate | `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` |
 | Check that a version's changelog entries credit everyone who did real work: authors, reporters, co-authors, earlier pull requests | `./scripts/credits.sh <version>` |
-| Sign `feed/app.json` after editing it (key in the maintainer's login Keychain) | `swift scripts/remote-config.swift sign feed/app.json` |
-| Sign a published release so apps update to it (only when the user asks) | `./scripts/sign-release.sh <version>` |
+| Sign `app.json` on the `feed` branch after editing it, then push it there (key in the maintainer's login Keychain; pushing publishes, so only when the user asks) | `swift scripts/remote-config.swift sign <feed checkout>/app.json` (`feed/README.md`) |
+| Let apps update to a release: approve the release run's `feed` job, which signs it into the `feed` branch (a request to release that version covers it) | Review deployments on the run, or `gh api -X POST repos/tyldra/chargectl/actions/runs/<run>/pending_deployments` with the `release` environment's id and `state=approved` |
+| Take a release back (only when the user asks) | `./scripts/sign-release.sh <previous version> <feed checkout>/app.json`, then push the `feed` branch |
 | Retake the README screenshots | `./scripts/screenshots.sh` (after `./scripts/build.sh Debug`; see CONTRIBUTING.md) |
 | Render the dashboard pages, menu bar panel and widgets to PNG files, light and dark, with sample data | `"${TMPDIR:-/tmp}/Chargectl-DerivedData/Build/Products/Debug/Chargectl.app/Contents/MacOS/Chargectl" --render-design <folder> --only <name prefix>` after `./scripts/build.sh Debug`. It never talks to the helper; shot names are in `App/Debug/DesignRender.swift` |
 | Measure the app's CPU with sample data, page by page, without taking the keyboard or mouse | `./scripts/measure-cpu.sh` (or `./scripts/measure-cpu.sh <Chargectl.app>` for another Debug build). Run it after dashboard or menu bar changes |

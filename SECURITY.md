@@ -69,10 +69,13 @@ launchd runs it as root. It can:
 
 The app checks where `github.com/tyldra/chargectl/releases/latest` points for new
 releases every hour. It offers or
-installs only the release listed in `feed/app.json`, a file a maintainer signs on
-their own computer after checking the release's build provenance attestation
-(`scripts/sign-release.sh`); the private key isn't on GitHub, so a release page
-or workflow alone can't give the app a new version. Each signed file has a higher
+installs only the release listed in `app.json` on the `feed` branch. The release
+workflow signs that file only after a maintainer approves the run and after
+checking the release's build provenance attestation (`scripts/sign-release.sh`).
+The private key is stored only in the `release` environment, which only `v*`
+tags reach and whose jobs wait for that approval, and in the maintainer's
+Keychain, so a pull request, a release page or another workflow can't give the
+app a new version. Each signed file has a higher
 number than the last and the app keeps the highest it has seen, so an older file
 served again can't bring back a release that was withdrawn. Before installing, it
 checks the zip against the SHA-256 in that file, verifies its code signature,
