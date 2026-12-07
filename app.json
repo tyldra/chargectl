@@ -1,0 +1,50 @@
+{
+  "serial": 1,
+  "app": "chargectl",
+  "items": [
+    {
+      "id": "tap-moved-2026-11",
+      "placement": "prompt",
+      "tone": "info",
+      "symbol": "shippingbox",
+      "title": "Chargectl's Homebrew tap moved",
+      "body": "Chargectl now comes from tyldra/tools. Run these in Terminal to keep getting it through Homebrew and remove the old tyldra-org/tools. Chargectl quits during the uninstall; open it again afterwards. Your settings stay.",
+      "commands": [
+        "brew tap tyldra/tools",
+        "brew uninstall --cask chargectl",
+        "brew install --cask tyldra/tools/chargectl",
+        "brew untap tyldra-org/tools"
+      ],
+      "dismissal": "later",
+      "when": {
+        "installedFrom": "tyldra-org/tools"
+      },
+      "until": "2027-06-01T00:00:00Z"
+    },
+    {
+      "id": "old-tap-left-2026-11",
+      "placement": "prompt",
+      "tone": "info",
+      "symbol": "shippingbox",
+      "title": "Remove the old Homebrew tap",
+      "body": "Chargectl already comes from tyldra/tools, but the old tyldra-org/tools tap is still on this Mac. Run this in Terminal to remove it.",
+      "commands": [
+        "brew untap tyldra-org/tools"
+      ],
+      "dismissal": "later",
+      "when": {
+        "installedFrom": "tyldra/tools",
+        "tapped": "tyldra-org/tools"
+      },
+      "until": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "flags": {},
+  "values": {},
+  "release": {
+    "version": "0.4.0",
+    "sha256": {
+      "Chargectl-0.4.0.zip": "760e618c016670a6ff2e4432bedca79d0d7169b9640c7f5edff6a3f2cb04c853"
+    }
+  }
+}
