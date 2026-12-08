@@ -27,7 +27,7 @@ section after 0.3.12 without Action needed.
 
 ### Added
 
-- **Install with one command.** `curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.sh | sh` checks the download against the release's checksum and code signature, puts Chargectl in Applications and opens it, without the **Open Anyway** step a downloaded zip needs. Run it again to install the newest version over your copy; it leaves a copy Homebrew installed to Homebrew. ([#181](https://github.com/tyldra/chargectl/pull/181))
+- **Install with one command.** `curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.sh | sh` checks the download against the release's checksum and Chargectl's signing certificate, puts Chargectl in Applications and opens it, without the **Open Anyway** step a downloaded zip needs. Run it again to install the newest version over your copy; it never replaces a newer copy, and leaves a copy Homebrew installed to Homebrew. ([#181](https://github.com/tyldra/chargectl/pull/181))
 
 ## [0.4.1] - 2026-12-07
 

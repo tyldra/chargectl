@@ -12,8 +12,9 @@
 # Installed part, only on a GitHub Actions runner with CHARGECTL_E2E_INSTALL=1:
 # installs the zip through the cask scripts/cask.sh prints, opens the app,
 # then uninstalls it with --zap and checks nothing is left. Then install.sh
-# (scripts/install-script.sh) installs it, refusing a bad checksum, a running
-# app and a copy Homebrew installed, and installs over itself. Then it installs and
+# (scripts/install-script.sh) installs it, refusing a bad checksum, another
+# certificate, a running app, a newer copy and a copy Homebrew installed, and
+# installs over itself. Then it installs and
 # opens it again, runs the cleanup Settings › Uninstall Chargectl starts after the
 # app quits, built from Shared and detached as the app starts it, and checks that
 # everything the cleanup promises is gone. Never run it on your Mac: it replaces
@@ -253,6 +254,15 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   "$root/scripts/install-script.sh" "$version" "$(printf '0%.0s' $(seq 64))" "file://$work/serve" >"$work/install-bad.sh"
   check 'install.sh refuses a zip that does not match its checksum' not sh "$work/install-bad.sh"
   check 'the refusal installed nothing' test ! -e "$installed"
+  # The same app signed by someone else, in a zip whose checksum matches: refused too.
+  mkdir "$work/other" "$work/serve-other"
+  ditto -x -k "$zip" "$work/other"
+  codesign --force --deep --sign - "$work/other/Chargectl.app"
+  ditto -c -k --keepParent "$work/other/Chargectl.app" "$work/serve-other/Chargectl-$version.zip"
+  other_sha256=$(shasum -a 256 "$work/serve-other/Chargectl-$version.zip" | awk '{ print $1 }')
+  "$root/scripts/install-script.sh" "$version" "$other_sha256" "file://$work/serve-other" >"$work/install-other.sh"
+  check 'install.sh refuses an app signed with another certificate' not sh "$work/install-other.sh"
+  check 'that refusal installed nothing' test ! -e "$installed"
   check 'install.sh installs the app' sh "$work/install.sh"
   check 'install.sh put the app in /Applications' test -d "$installed"
   check 'install.sh left no quarantine' no_quarantine "$installed"
@@ -263,6 +273,9 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   if wait_until 10 not pgrep -xq Chargectl; then pass 'the app quits'; else fail 'the app quits'; fi
   check 'install.sh installs again over its own copy' env CHARGECTL_NO_OPEN=1 sh "$work/install.sh"
   check 'install.sh left the app closed with CHARGECTL_NO_OPEN=1' not pgrep -xq Chargectl
+  /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 999.0.0' "$installed/Contents/Info.plist"
+  check 'install.sh refuses to replace a newer copy' not env CHARGECTL_NO_OPEN=1 sh "$work/install.sh"
+  equal 'the newer copy stays' 999.0.0 "$(plist_value "$installed/Contents/Info.plist" CFBundleShortVersionString)"
   check 'the app is still in /Applications' test -d "$installed"
   rm -rf "$installed"
 
