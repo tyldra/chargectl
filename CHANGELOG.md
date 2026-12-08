@@ -25,6 +25,12 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-08
+
+### Action needed
+
+None. This release needs no changes from you.
+
 ### Added
 
 - **Install with one command.** `curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.sh | sh` checks the download against the release's checksum and Chargectl's signing certificate, puts Chargectl in Applications and opens it, without the **Open Anyway** step a downloaded zip needs. Run it again to install the newest version over your copy; it never replaces a newer copy, and leaves a copy Homebrew installed to Homebrew. ([#181](https://github.com/tyldra/chargectl/pull/181))
@@ -738,7 +744,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/tyldra/chargectl/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/tyldra/chargectl/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/tyldra/chargectl/compare/v0.3.12...v0.4.0
 [0.3.12]: https://github.com/tyldra/chargectl/compare/v0.3.11...v0.3.12
