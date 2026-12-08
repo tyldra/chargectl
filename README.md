@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="#install-and-uninstall">Install</a> ·
+  <a href="#install">Install</a> ·
   <a href="#how-it-works">Docs</a> ·
   <a href="https://github.com/tyldra/chargectl/releases">Releases</a> ·
   <a href="CONTRIBUTING.md">Community</a>
@@ -47,21 +47,44 @@ working while the app is closed.
 > ([Limitations](#limitations)). New versions appear under
 > [Releases](https://github.com/tyldra/chargectl/releases).
 
-## Quickstart
+## Install
 
-| Requirement | Version |
-| --- | --- |
-| Mac | Apple silicon MacBook |
-| macOS | 27 or later |
+Chargectl needs an Apple silicon MacBook with macOS 27 or later.
 
 ```sh
 brew install --cask tyldra/tools/chargectl
 ```
 
-You can also [download the newest version](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip)
-([how to open it](#download)), or [build it from source](#build-from-source).
+Or download [Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip),
+always the newest version, unzip it and move Chargectl to Applications. Releases
+are not notarized, so macOS blocks the first launch of a downloaded copy: open it
+once, then choose **Open Anyway** in System Settings › Privacy & Security.
 
-Then open **Chargectl** from Applications. A short welcome walks you through:
+> [!IMPORTANT]
+> Quit any other charge limiter, such as AlDente, before you install. Two of
+> them fight over the same settings.
+
+<details>
+<summary>Check a download</summary>
+
+Each [release](https://github.com/tyldra/chargectl/releases) has the zip as
+`Chargectl-<version>.zip` too, each with its SHA-256 checksum and a build
+provenance attestation, and lists every file in `SHA256SUMS`. In the folder
+with the download:
+
+```sh
+shasum -a 256 -c Chargectl.zip.sha256
+gh attestation verify Chargectl.zip --repo tyldra/chargectl \
+  --signer-workflow tyldra/chargectl/.github/workflows/release.yml
+```
+
+[Verifying releases](SECURITY.md#verifying-releases) checks every file at once.
+
+</details>
+
+## Quick start
+
+Open **Chargectl** from Applications. A short welcome walks you through:
 
 1. **Installing the helper**, the small root service that controls charging.
    macOS asks for your password once. Updates restart the helper and reopen
@@ -72,11 +95,23 @@ Then open **Chargectl** from Applications. A short welcome walks you through:
 After that Chargectl lives in the menu bar. Click <img src="docs/assets/screenshots/menu-bar-icon.png" alt="the Chargectl ring" height="20" align="top"> to see your battery,
 switch options and drag the white marker to change the limit.
 
-> [!IMPORTANT]
-> Quit any other charge limiter, such as AlDente, before you install. Two of
-> them fight over the same settings.
-
 ## Features
+
+- **Any limit from 20% to 100%.** Charging stops at the limit and the Mac runs on
+  the charger; sailing lets the charge drift down a little before it resumes.
+- **It stays at your limit.** When macOS charges past it anyway, Chargectl brings
+  the battery back, and the limit syncs both ways with System Settings › Battery.
+- **Full when you need it.** Full by charges to 100% in time for a time you set,
+  and Top Up does it once.
+- **Care for the battery.** Heat protection, automatic calibration and a smart
+  limit (beta) that learns how much charge you use.
+- **See what's happening.** Live power for the charger, the Mac and the battery,
+  24 hours of history, health over years, widgets and Control Center controls.
+- **Updates and removal that leave nothing behind.** Signed automatic updates,
+  and Uninstall restores normal charging and removes every file Chargectl added.
+
+<details>
+<summary>Every feature</summary>
 
 | Feature | What it does |
 | --- | --- |
@@ -103,6 +138,8 @@ switch options and drag the white marker to change the limit.
 | **Checks** | Warns when the charger is too weak to run the Mac, when cutting wall power stops working after an update, or when the battery's cells stay far apart at rest. |
 | **Automatic updates** | New releases install themselves while Chargectl's windows are closed, checked against a checksum the maintainers signed and the app's code signature. On by default; Settings › Updates. |
 | **Clean removal** | Uninstall restores normal charging and your macOS limit, and removes every file Chargectl added, including its caches, widget data and Dock tile. Dragging the app to the Trash does the same within a few minutes, through the helper. |
+
+</details>
 
 ## Screenshots
 
@@ -215,6 +252,9 @@ that remain:
   below 80%, for heat protection, calibration, the overcharge guard and the
   fallback.
 
+<details>
+<summary>What Chargectl does in each situation</summary>
+
 | Situation | What Chargectl does |
 | --- | --- |
 | Charging to the limit, or at it | Sets macOS's limit to the limit. The Mac holds on the charger. |
@@ -226,6 +266,8 @@ that remain:
 | Calibrating | Cuts wall power down to 15%, then reconnects it and sets macOS's limit to 100% until the battery has been full for an hour, then goes back to the limit. |
 | Full by | Sets macOS's limit to 100% in time for the deadline, then goes back to the limit. |
 | Sleep | macOS holds the limit while asleep. A discharge in progress reconnects wall power before sleep unless "Sleep discharge" is on. |
+
+</details>
 
 Chargectl saves your own macOS charge limit before its first change and restores
 it when it stops, when you turn charge control off and when you uninstall.
@@ -300,47 +342,47 @@ to GitHub: about once an hour, when it opens and after the Mac wakes, it asks
 for the latest release and reads a signed file with the maintainers' messages.
 With automatic updates on, it downloads that release from GitHub.
 
-### How do I uninstall it?
+## Limitations
 
-Choose **Settings › Uninstall Chargectl**. It restores normal charging and your
-macOS charge limit, then removes everything Chargectl added. Details are under
-[Uninstall](#uninstall).
+- Chargectl relies on private macOS interfaces: PowerUI, PowerUIAgent's
+  preferences and SMC keys. A macOS or firmware update can change them.
+- The helper runs as root. [SECURITY.md](SECURITY.md) describes what it can do and
+  who can talk to it.
+- Releases are signed with Chargectl's own certificate, not an Apple developer
+  one, and are not notarized. The Homebrew cask removes the quarantine flag
+  after install so the app opens; a downloaded zip needs **Open Anyway** once.
+- Only Apple silicon MacBooks on macOS 27 are supported and tested.
 
-## Install and uninstall
+## Update and uninstall
 
-### Homebrew
-
-```sh
-brew install --cask tyldra/tools/chargectl                  # install
-brew update && brew upgrade --cask tyldra/tools/chargectl   # update
-brew uninstall --zap --cask tyldra/tools/chargectl          # remove everything
-```
-
-Chargectl updates itself, so `brew upgrade` without a name skips it. Use the
-full name `tyldra/tools/chargectl`: Homebrew only loads casks from
-other taps when you name them, or after `brew trust tyldra/tools`.
-
-### Download
-
-[Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip)
-is always the newest version. Each [release](https://github.com/tyldra/chargectl/releases)
-has the same file as `Chargectl-<version>.zip`, each with its SHA-256 checksum,
-and a build provenance attestation; releases after 0.3.12 also list every file
-in `SHA256SUMS`. Unzip it and move Chargectl to Applications. Releases are not
-notarized, so macOS blocks the first launch of a downloaded copy: open it once,
-then choose **Open Anyway** in System Settings › Privacy & Security. To check a
-download:
+Chargectl updates itself while its windows are closed (Settings › Updates). A
+copy from Homebrew updates there too:
 
 ```sh
-shasum -a 256 -c Chargectl.zip.sha256
-gh attestation verify Chargectl.zip --repo tyldra/chargectl \
-  --signer-workflow tyldra/chargectl/.github/workflows/release.yml
+brew update && brew upgrade --cask tyldra/tools/chargectl
 ```
 
-To check every file of a release at once, see
-[Verifying releases](SECURITY.md#verifying-releases).
+`brew upgrade` without a name skips Chargectl, because it updates itself. Use the
+full name `tyldra/tools/chargectl`: Homebrew only loads casks from other taps
+when you name them, or after `brew trust tyldra/tools`.
 
-### Build from source
+**Settings › Uninstall Chargectl** works for every install method and does the
+same as `uninstall.sh`. It reconnects wall power, restores your macOS charge
+limit, and removes:
+
+- the helper, its launchd job, its sudoers rule, data, caches and crash reports;
+- the Login Items entries, preferences, caches and saved state;
+- Chargectl's tile in the Dock, pinned or under recent apps;
+- Homebrew's record of the cask, its cached download, and the
+  `tyldra/tools` tap when nothing else from it is installed.
+
+If the helper is not running, it asks for your password and does the same as an
+administrator.
+
+With Homebrew, `brew uninstall --zap --cask tyldra/tools/chargectl` does the
+same.
+
+## Development
 
 Needs Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 (`brew install xcodegen`).
@@ -361,34 +403,6 @@ helper removes itself.
 How local builds are signed, and what that changes for the helper, is in
 [CONTRIBUTING.md](CONTRIBUTING.md#signing).
 
-### Uninstall
-
-**Settings › Uninstall Chargectl** works for every install method and does the
-same as `uninstall.sh`. It reconnects wall power, restores your macOS charge
-limit, and removes:
-
-- the helper, its launchd job, its sudoers rule, data, caches and crash reports;
-- the Login Items entries, preferences, caches and saved state;
-- Chargectl's tile in the Dock, pinned or under recent apps;
-- Homebrew's record of the cask, its cached download, and the
-  `tyldra/tools` tap when nothing else from it is installed.
-
-If the helper is not running, it asks for your password and does the same as an
-administrator.
-
-## Limitations
-
-- Chargectl relies on private macOS interfaces: PowerUI, PowerUIAgent's
-  preferences and SMC keys. A macOS or firmware update can change them.
-- The helper runs as root. [SECURITY.md](SECURITY.md) describes what it can do and
-  who can talk to it.
-- Releases are signed with Chargectl's own certificate, not an Apple developer
-  one, and are not notarized. The Homebrew cask removes the quarantine flag
-  after install so the app opens; a downloaded zip needs **Open Anyway** once.
-- Only Apple silicon MacBooks on macOS 27 are supported and tested.
-
-## Development
-
 | Path | Contents |
 | --- | --- |
 | [`App/`](App) | Menu bar app: welcome, dashboard, menu bar panel, XPC client |
@@ -399,13 +413,9 @@ administrator.
 | [`scripts/`](scripts) | Build, test, install, uninstall and the CI entry point |
 
 ```sh
-./scripts/check.sh   # format, build, test, shell and workflow checks (what CI runs)
 ./scripts/test.sh    # unit tests only
 ./scripts/run.sh     # install a Debug build
 ```
-
-The maintainer publishes releases; the steps are in
-[CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 Charging decisions live in [`ChargePolicy`](Shared/Control/ChargePolicy.swift),
 a pure function tested without hardware. Read [CONTRIBUTING.md](CONTRIBUTING.md)
