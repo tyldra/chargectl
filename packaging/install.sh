@@ -5,9 +5,10 @@
 #   curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.sh | sh
 #
 # The release workflow fills in this release's version and the SHA-256 of its
-# zip (scripts/install-script.sh). The script downloads the zip, checks it
-# against that SHA-256, its code signature, bundle identifier and version, then
-# replaces an older copy no package manager owns and opens the app. Chargectl
+# zip and the release certificate's SHA-1 (scripts/install-script.sh). The
+# script downloads the zip, checks it against that SHA-256, the certificate it
+# is signed with, its bundle identifier and version, then replaces the same or
+# an older copy no package manager owns, never a newer one, and opens the app. Chargectl
 # updates itself after that, and Settings › Uninstall Chargectl removes it.
 # CHARGECTL_NO_OPEN=1 leaves the app closed.
 set -eu
@@ -21,6 +22,7 @@ die() {
 main() {
   version='@VERSION@'
   sha256='@SHA256@'
+  cert='@CERT@'
   base='@BASE@'
   id=com.tyldra.chargectl
   app=/Applications/Chargectl.app
@@ -37,6 +39,8 @@ main() {
   done
   if [ -e "$app" ]; then
     [ "$(plist "$app" CFBundleIdentifier)" = "$id" ] || die "$app is another app; nothing was changed."
+    installed=$(plist "$app" CFBundleShortVersionString)
+    ! newer "$installed" "$version" || die "Chargectl $installed is installed, newer than $version; nothing was changed."
   fi
   ! pgrep -xq Chargectl || die 'Chargectl is running. Quit it first, or update it from its Settings.'
   [ -w /Applications ] || die "This account can't add apps to /Applications. Sign in as an administrator, or use Homebrew."
@@ -49,7 +53,8 @@ main() {
   [ "$actual" = "$sha256" ] || die "The download doesn't match this release's checksum; nothing was changed."
   ditto -x -k "$work/Chargectl.zip" "$work/unpacked" || die "The zip doesn't unpack; nothing was changed."
   new="$work/unpacked/Chargectl.app"
-  codesign --verify --deep --strict "$new" 2>/dev/null || die "The app's code signature doesn't check out; nothing was changed."
+  codesign --verify --deep --strict -R="identifier \"$id\" and certificate leaf = H\"$cert\"" "$new" 2>/dev/null ||
+    die "The app isn't signed with Chargectl's release certificate; nothing was changed."
   [ "$(plist "$new" CFBundleIdentifier)" = "$id" ] && [ "$(plist "$new" CFBundleShortVersionString)" = "$version" ] ||
     die "The zip doesn't hold Chargectl $version; nothing was changed."
 
@@ -66,6 +71,16 @@ main() {
     open "$app"
     say 'Chargectl is open in the menu bar; it asks once to install its helper.'
   fi
+}
+
+# newer <a> <b>: whether version a is newer than version b, comparing each
+# dot-separated number.
+newer() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    n = split(a, x, "."); m = split(b, y, "."); if (m > n) n = m
+    for (i = 1; i <= n; i++) { if (x[i] + 0 > y[i] + 0) exit 0; if (x[i] + 0 < y[i] + 0) exit 1 }
+    exit 1
+  }'
 }
 
 # plist <app> <key>: a value from the app's Info.plist, or nothing.
