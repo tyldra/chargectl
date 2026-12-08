@@ -52,6 +52,13 @@ working while the app is closed.
 Chargectl needs an Apple silicon MacBook with macOS 27 or later.
 
 ```sh
+curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.sh | sh
+```
+
+It checks the download, puts Chargectl in Applications and opens it, with no
+**Open Anyway** step. Run it as yourself, without `sudo`. Or with Homebrew:
+
+```sh
 brew install --cask tyldra/tools/chargectl
 ```
 
