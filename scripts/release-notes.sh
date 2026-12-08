@@ -109,10 +109,16 @@ cat <<NOTES
 ## Install or update
 
 \`\`\`sh
+curl -fsSL $repo/releases/latest/download/install.sh | sh
+\`\`\`
+
+Or with Homebrew:
+
+\`\`\`sh
 brew install --cask tyldra/tools/chargectl
 \`\`\`
 
-Already installed with Homebrew? Run \`brew update && brew upgrade --cask tyldra/tools/chargectl\`. To install by hand,
+Run the curl command again to update a copy it installed. Already installed with Homebrew? Run \`brew update && brew upgrade --cask tyldra/tools/chargectl\`. To install by hand,
 download [\`$zip\`]($repo/releases/download/v$version/$zip), unzip it and move Chargectl to
 Applications.
 
@@ -125,7 +131,7 @@ Requires an Apple silicon MacBook on macOS 27 or later.
 
 Chargectl is signed with its own certificate, not an Apple developer one, and is not
 notarized, so macOS blocks the first launch of a downloaded copy. Open it once, then choose **Open Anyway** in System Settings › Privacy &
-Security. Copies installed with Homebrew open normally.
+Security. Copies installed with the curl command or Homebrew open normally.
 
 </details>
 
