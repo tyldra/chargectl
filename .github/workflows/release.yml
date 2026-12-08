@@ -19,16 +19,17 @@
 #             checks out nothing and runs no project code
 #   e2e       (macOS) tests the signed zip end to end (scripts/e2e-test.sh:
 #             installs it through the cask, opens it, uninstalls it with --zap
-#             and again as Settings › Uninstall does), then writes the cask and
-#             SHA256SUMS. The zip and its checksum are also copied to
-#             Chargectl.zip and Chargectl.zip.sha256, so one link always gets the
-#             newest release. It reads no secret
+#             and again as Settings › Uninstall does, and installs it with
+#             install.sh), then writes the cask, install.sh and SHA256SUMS.
+#             The zip and its checksum are also copied to Chargectl.zip and
+#             Chargectl.zip.sha256, so one link always gets the newest release.
+#             It reads no secret
 #   attest    (Linux) once the checks and the end-to-end test passed: checks
 #             SHA256SUMS and attests every file in it. It runs no project code
 #   publish   (Linux) after attest: the GitHub release with the zips, their
-#             checksums, SHA256SUMS and the Homebrew cask, then downloads them
-#             again and checks the checksums and that each attestation comes
-#             from this workflow on this tag
+#             checksums, SHA256SUMS, the Homebrew cask and install.sh, then
+#             downloads them again and checks the checksums and that each
+#             attestation comes from this workflow on this tag
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
@@ -337,7 +338,7 @@ jobs:
           path: ${{ runner.temp }}/dist
 
       # The zip as users get it: unpacked and checked, then installed through the
-      # cask, opened, and uninstalled with --zap. The runner is thrown away after.
+      # cask and install.sh, opened, and uninstalled. The runner is thrown away after.
       - name: Test the zip end to end
         env:
           VERSION: ${{ needs.build.outputs.version }}
@@ -355,10 +356,11 @@ jobs:
           shasum -a 256 "Chargectl-$VERSION.zip" > "Chargectl-$VERSION.zip.sha256"
           sha256=$(awk '{ print $1 }' "Chargectl-$VERSION.zip.sha256")
           "$GITHUB_WORKSPACE/scripts/cask.sh" "$VERSION" "$sha256" > chargectl.rb
+          "$GITHUB_WORKSPACE/scripts/install-script.sh" "$VERSION" "$sha256" > install.sh
           cp "Chargectl-$VERSION.zip" Chargectl.zip
           shasum -a 256 Chargectl.zip > Chargectl.zip.sha256
           shasum -a 256 "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb > SHA256SUMS
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh > SHA256SUMS
           cat SHA256SUMS
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
@@ -457,7 +459,7 @@ jobs:
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
             "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb SHA256SUMS
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh SHA256SUMS
 
       # What users download: every file arrived whole, and each one is attested
       # by this workflow on this tag.
@@ -473,7 +475,7 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           sha256sum --check "Chargectl-$VERSION.zip.sha256" Chargectl.zip.sha256
           files=("Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb)
+            Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh)
           for file in "${files[@]}" SHA256SUMS; do
             cmp "$file" "$RUNNER_TEMP/dist/$file"
           done
