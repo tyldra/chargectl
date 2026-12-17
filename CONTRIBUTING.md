@@ -187,7 +187,8 @@ review says. Open an issue describing the change instead.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `make-release-certificate.sh`, `cask.sh`,
   `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh`,
-  `sign-release.sh` and `remote-config.swift` in `scripts/`.
+  `sign-release.sh`, `install-script.sh` and `remote-config.swift` in `scripts/`.
+- `packaging/`, the installer that `curl | sh` installs run.
 - `feed/`, which says what versions up to 0.4.0 show and install. Newer
   versions read the `feed` branch, which only maintainers can push to.
 - The `.entitlements` files, which set what the app and widgets may do.
