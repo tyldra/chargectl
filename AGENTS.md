@@ -112,7 +112,16 @@ for charging changes, the Mac and macOS version.
 
 | Work | Skills |
 | --- | --- |
-| Swift, SwiftUI, AppKit, XPC, concurrency, Xcode and XcodeGen | `swift` |
+| Swift, SwiftUI, AppKit, XPC, concurrency, Xcode and XcodeGen | `swift`, `engineering` |
 | Dashboard, menu bar panel and widgets: look, layout, color, wording | `design`, `swift` |
+| App icon (`App/Resources/AppIcon.icon`), README screenshots (`docs/assets/`) | `brand`, `design` |
+| The helper's XPC interface, SMC access, signing keys and release secrets | `security`, `swift` |
+| Reviewing a change | `code-review` |
+| Commits and branches | `git` |
+| Pull requests, issues, Actions runs | `github` |
+| Repository settings, README, community files | `github-repo` |
+| `scripts/check.sh`, `ci.yml` | `ci` |
+| Versions, tags, `release.yml`, the cask, `install.sh`, the `feed` branch | `release` |
+| `CHANGELOG.md`, CONTRIBUTING, README, this file | `writing`, `agent-instructions` |
 
 Git, GitHub, releases and attribution: the user's global policy.
