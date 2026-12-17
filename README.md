@@ -5,7 +5,7 @@
 <h1 align="center">Chargectl</h1>
 
 <p align="center">
-  <strong>MacBook battery charge limiter with limits below 80%, an AlDente alternative</strong>
+  <strong>Battery charge limiter for MacBooks with limits below 80%</strong>
 </p>
 
 <p align="center">
@@ -17,9 +17,10 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="#how-it-works">Docs</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/tyldra/chargectl/releases">Releases</a> ·
-  <a href="CONTRIBUTING.md">Community</a>
+  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 <p align="center">
