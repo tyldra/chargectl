@@ -5,7 +5,7 @@
 <h1 align="center">Chargectl</h1>
 
 <p align="center">
-  <strong>Battery charge limiter for MacBooks with limits below 80%</strong>
+  <strong>Battery charge limiter for MacBooks with limits below 80%, an AlDente alternative</strong>
 </p>
 
 <p align="center">
