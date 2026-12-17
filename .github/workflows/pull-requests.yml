@@ -83,6 +83,8 @@ jobs:
               scripts/cask.sh | scripts/check-cask.sh | scripts/release-notes.sh) return 0 ;;
               scripts/credits.sh | scripts/e2e-test.sh) return 0 ;;
               scripts/sign-release.sh | scripts/remote-config.swift | feed/*) return 0 ;;
+              # The installer every curl install runs, and the script that fills it in.
+              packaging/* | scripts/install-script.sh) return 0 ;;
               *.entitlements) return 0 ;;
             esac
             return 1
