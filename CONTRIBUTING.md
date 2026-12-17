@@ -265,6 +265,31 @@ unpacked checks on it. The install, open and uninstall part runs only on a
 GitHub Actions runner: on your Mac it would replace your copy of Chargectl and
 delete its settings and history.
 
+### Maintainer commands
+
+Run these only for a release, and only when asked.
+
+- `./scripts/package.sh` builds the release zip;
+  `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` checks its signatures,
+  versions and certificate.
+- `./scripts/credits.sh <version>` checks that the version's changelog entries
+  credit everyone who did real work: authors, reporters, co-authors, earlier
+  pull requests.
+- `swift scripts/remote-config.swift sign <feed checkout>/app.json` signs
+  `app.json` on the `feed` branch after an edit, with the key in the
+  maintainer's login Keychain; pushing that branch publishes
+  ([`feed/README.md`](feed/README.md)).
+- To approve the release run's `feed` job from the command line, call
+  `gh api -X POST repos/tyldra/chargectl/actions/runs/<run>/pending_deployments`
+  with the `feed` environment's id and `state=approved`.
+- To take a release back, run
+  `./scripts/sign-release.sh <previous version> <feed checkout>/app.json`, then
+  push the `feed` branch.
+- `./scripts/screenshots.sh` retakes the README screenshots after
+  `./scripts/build.sh Debug` (see Screenshots above).
+- `gh workflow run release.yml --ref <branch>` dry-runs the release workflow:
+  the checks and the unsigned build, nothing signed or published.
+
 ## Licensing
 
 Contributions are licensed under the project license, Apache-2.0 (see
