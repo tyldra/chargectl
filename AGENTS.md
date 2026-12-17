@@ -112,7 +112,7 @@ for charging changes, the Mac and macOS version.
 
 | Work | Skills |
 | --- | --- |
-| Swift, SwiftUI, AppKit, XPC, concurrency, Xcode and XcodeGen | `swift-development` |
-| Dashboard, menu bar panel and widgets: look, layout, color, wording | `design`, `swift-development` |
+| Swift, SwiftUI, AppKit, XPC, concurrency, Xcode and XcodeGen | `swift` |
+| Dashboard, menu bar panel and widgets: look, layout, color, wording | `design`, `swift` |
 
 Git, GitHub, releases and attribution: the user's global policy.
