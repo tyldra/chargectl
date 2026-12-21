@@ -27,7 +27,7 @@ section after 0.3.12 without Action needed.
 
 ### Added
 
-- **Choose what the menu bar item shows.** In Settings › Menu bar, turn the charge ring, percentage, power in watts, time left and battery temperature on and off, drag them into any order, and make the item compact. The preview above shows the result as you go. Your current choice of ring and percentage carries over.
+- **Choose what the menu bar item shows.** In Settings › Menu bar, turn the charge ring, percentage, power in watts, time left and battery temperature on and off, drag them into any order, and make the item compact. The preview above shows the result as you go. Time left reads `28m` or `1h 20m`. Your current choice of ring and percentage carries over. ([#199](https://github.com/tyldra/chargectl/pull/199), reported by @jkowall in #196)
 
 ## [0.4.3] - 2026-12-20
 
