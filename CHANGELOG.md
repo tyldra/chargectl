@@ -25,6 +25,14 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
+**Choose what Chargectl shows in the menu bar: the ring, percentage, watts, time left or temperature, in any order.**
+
+### Action needed
+
+None. This release needs no changes from you.
+
 ### Added
 
 - **Choose what the menu bar item shows.** In Settings › Menu bar, turn the charge ring, percentage, power in watts, time left and battery temperature on and off, drag them into any order, and make the item compact. The preview above shows the result as you go. Time left reads `28m` or `1h 20m`. Your current choice of ring and percentage carries over. ([#199](https://github.com/tyldra/chargectl/pull/199), reported by @jkowall in #196)
@@ -760,7 +768,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/tyldra/chargectl/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/tyldra/chargectl/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/tyldra/chargectl/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/tyldra/chargectl/compare/v0.4.0...v0.4.1
