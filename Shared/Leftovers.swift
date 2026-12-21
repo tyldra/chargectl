@@ -39,6 +39,9 @@ nonisolated enum Leftovers {
         // "com.tyldra.chargectl.daemon". 0.2.5 moved it to HelperInstall.programPath.
         Retired(item: .file(HelperInstall.legacyProgramPath), owner: .root, droppedIn: "0.2.5"),
         Retired(item: .file("\(HelperInstall.legacyProgramPath).new"), owner: .root, droppedIn: "0.2.5"),
+        // Turned the percentage beside the ring on and off. AppModel reads it into the menu bar
+        // layout (MenuBarLayout) before this cleanup runs.
+        Retired(item: .preference("showPercentage"), owner: .user, droppedIn: "0.5.0"),
     ]
 
     /// The root items, for uninstall.

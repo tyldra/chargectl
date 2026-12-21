@@ -170,6 +170,14 @@
                 })
             shots.append(Shot(name: "menu-bar-icons", size: CGSize(width: 520, height: 300)) { AnyView(IconSheet()) })
             shots.append(
+                Shot(name: "menu-bar-layouts", size: CGSize(width: 720, height: 420)) { AnyView(LayoutSheet()) })
+            shots.append(
+                Shot(name: "settings-menu-bar-custom", size: dashboard) {
+                    let model = Sample.model()
+                    model.menuBarLayout = LayoutSheet.layout([.percent, .power, .time, .ring], compact: true)
+                    return AnyView(DashboardView(model: model, initialPage: .settings))
+                })
+            shots.append(
                 Shot(name: "readme-widgets", size: WidgetSheet.collageSize) {
                     AnyView(WidgetSheet(entry: .sample(.charging), kinds: true, collage: true))
                 })
@@ -395,6 +403,57 @@
                 .background(WidgetPalette(scheme: scheme).background, in: shape)
                 .overlay(shape.strokeBorder(Color.primary.opacity(scheme == .dark ? 0.09 : 0.05)))
                 .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.12), radius: 14, y: 8)
+        }
+    }
+
+    /// Menu bar items laid out in several ways, on a dark and a light strip.
+    private struct LayoutSheet: View {
+        static func layout(_ parts: [MenuBarPart], compact: Bool = false) -> MenuBarLayout {
+            MenuBarLayout(
+                entries: parts.map { .init(part: $0, isOn: true) }
+                    + MenuBarPart.allCases.filter { !parts.contains($0) }.map { .init(part: $0, isOn: false) },
+                isCompact: compact)
+        }
+
+        var body: some View {
+            let readings = MenuBarReadings(watts: 35, minutes: 42, degrees: 29)
+            let rows: [(String, MenuBarLayout, RingIcon.Glyph, Bool)] = [
+                ("Ring and percentage", .standard, .charging, false),
+                ("Percentage only", Self.layout([.percent]), .charging, false),
+                ("Percentage and watts", Self.layout([.percent, .power]), .charging, false),
+                (
+                    "Everything, compact", Self.layout([.ring, .percent, .power, .time, .temperature], compact: true),
+                    .charging, false
+                ),
+                ("Time first", Self.layout([.time, .ring]), .charging, false),
+                ("Helper off, ring hidden", Self.layout([.percent, .power]), .attention, true),
+            ]
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(rows, id: \.0) { title, layout, glyph, dashed in
+                    HStack(spacing: 16) {
+                        Text(title).font(.system(size: 13)).frame(width: 170, alignment: .leading)
+                        ForEach([true, false], id: \.self) { dark in
+                            MenuBarItemView(
+                                item: MenuBarItem(
+                                    percent: 61, limit: 0.8, glyph: glyph, layout: layout, readings: readings,
+                                    isDashed: dashed)
+                            )
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(dark ? .white : Color(white: 0.11))
+                            .fixedSize()
+                            .padding(.horizontal, 8)
+                            .frame(width: 230, height: 24, alignment: .trailing)
+                            .background(
+                                dark
+                                    ? Color(red: 0.2, green: 0.15, blue: 0.27)
+                                    : Color(red: 0.9, green: 0.92, blue: 0.97), in: RoundedRectangle(cornerRadius: 6))
+                        }
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(white: 0.97))
         }
     }
 

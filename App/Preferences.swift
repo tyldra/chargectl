@@ -3,7 +3,9 @@ import Foundation
 
 enum PreferenceKey {
     static let showInMenuBar = "showInMenuBar"
-    static let showPercentage = "showPercentage"
+    /// MenuBarLayout.stored. Replaced showPercentage, which up to 0.4.3 turned the percentage on and off.
+    static let menuBarLayout = "menuBarLayout"
+    static let legacyShowPercentage = "showPercentage"
     static let temperatureUnit = "temperatureUnit"
     static let appearance = "appearance"
     static let setupComplete = "setupComplete"
