@@ -3,26 +3,93 @@ import SwiftUI
 
 struct MenuBarLabel: View {
     let model: AppModel
-    @AppStorage(PreferenceKey.showPercentage) private var showPercentage = true
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         // Reads only menuBarItem: macOS redraws the item, shadow and all, on every change, and
         // the battery readings behind it change every second.
-        let item = model.menuBarItem
-        HStack(spacing: 4) {
-            Image(nsImage: RingIcon.image(for: item))
-            if showPercentage, let percent = item.percent {
-                Text("\(percent)%")
-            }
-        }
-        .accessibilityLabel(item.percent.map { "Battery \($0) percent, \(item.summary)" } ?? "Chargectl")
-        .onAppear { Dashboard.openWindow = openWindow }
+        MenuBarItemView(item: model.menuBarItem)
+            .onAppear { Dashboard.openWindow = openWindow }
     }
 }
 
-/// What the menu bar item shows: the ring and the charge.
+/// The parts of the menu bar item, in the order the layout gives. Also drawn by the preview in
+/// Settings.
+struct MenuBarItemView: View {
+    let item: MenuBarItem
+
+    var body: some View {
+        // One image: a menu bar item shows one icon and one title, and drops any other text.
+        Image(nsImage: MenuBarImage.image(for: item))
+            .renderingMode(.template)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.accessibilityLabel)
+    }
+}
+
+/// The whole menu bar item drawn as one template image: the ring and the numbers in the layout's
+/// order, in the menu bar's font with even-width digits, so the item keeps its width as they change.
+enum MenuBarImage {
+    static func image(for item: MenuBarItem) -> NSImage {
+        let size = NSFont.menuBarFont(ofSize: 0).pointSize
+        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
+        let spacing: CGFloat = item.isCompact ? 3 : 5
+        let ringSize: CGFloat = 16
+        let height = max(ringSize, ceil(font.ascender - font.descender))
+        let parts: [(width: CGFloat, text: NSAttributedString?)] = item.segments.map { segment in
+            switch segment {
+            case .ring: (ringSize, nil)
+            case .text(_, let text):
+                {
+                    let string = NSAttributedString(string: text, attributes: attributes)
+                    return (ceil(string.size().width), string)
+                }()
+            }
+        }
+        let width = parts.map(\.width).reduce(0, +) + spacing * CGFloat(max(parts.count - 1, 0))
+        let ring = RingIcon.image(for: item, size: ringSize)
+        let image = NSImage(size: NSSize(width: max(width, 1), height: height), flipped: false) { rect in
+            var x: CGFloat = 0
+            for part in parts {
+                if let text = part.text {
+                    // Centres the digits' height on the ring: draw(at:) takes the bottom of the line,
+                    // the descender below the baseline.
+                    text.draw(at: NSPoint(x: x, y: (rect.height - font.capHeight) / 2 + font.descender))
+                } else {
+                    ring.draw(in: NSRect(x: x, y: (rect.height - ringSize) / 2, width: ringSize, height: ringSize))
+                }
+                x += part.width + spacing
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+}
+
+/// The numbers the menu bar item shows beside the charge, held steady (SteadyValue); nil for a
+/// part that is off or has nothing to show.
+struct MenuBarReadings: Equatable {
+    var watts: Int?
+    var minutes: Int?
+    var degrees: Int?
+}
+
+/// What the menu bar item shows: the ring, the charge and the parts the layout turns on.
 struct MenuBarItem: Equatable {
+    enum Segment: Equatable {
+        case ring
+        case text(MenuBarPart, String)
+
+        var part: MenuBarPart {
+            switch self {
+            case .ring: .ring
+            case .text(let part, _): part
+            }
+        }
+    }
+
     var percent: Int?
     /// Where the ring's track ends, 0…1; nil draws the whole ring.
     var limit: Double?
@@ -30,16 +97,67 @@ struct MenuBarItem: Equatable {
     /// The helper isn't running.
     var isDashed = true
     var summary = ""
+    var segments: [Segment] = [.ring]
+    var isCompact = false
 
     init() {}
 
-    init(model: AppModel) {
+    init(model: AppModel, readings: MenuBarReadings = MenuBarReadings()) {
         percent = model.battery?.percent
         summary = model.activitySummary
-        guard model.service == .running, let status = model.status else { return }
-        limit = status.settings.isEnabled ? Double(status.settings.limit) / 100 : nil
-        glyph = RingIcon.glyph(for: status.activity)
-        isDashed = false
+        let layout = model.menuBarLayout
+        isCompact = layout.isCompact
+        if model.service == .running, let status = model.status {
+            limit = status.settings.isEnabled ? Double(status.settings.limit) / 100 : nil
+            glyph = RingIcon.glyph(for: status.activity)
+            isDashed = false
+        }
+        // A helper that needs attention always shows the dashed ring, so the problem stays in
+        // sight with the ring turned off. Not while the app is still checking, just after launch.
+        let showsProblem = model.service != .running && model.service != .checking
+        segments = Self.segments(layout: layout, percent: percent, readings: readings, showsProblem: showsProblem)
+    }
+
+    /// For design renders.
+    init(
+        percent: Int, limit: Double?, glyph: RingIcon.Glyph, layout: MenuBarLayout,
+        readings: MenuBarReadings, isDashed: Bool = false
+    ) {
+        self.percent = percent
+        self.limit = limit
+        self.glyph = glyph
+        self.isDashed = isDashed
+        isCompact = layout.isCompact
+        segments = Self.segments(layout: layout, percent: percent, readings: readings, showsProblem: isDashed)
+    }
+
+    private static func segments(
+        layout: MenuBarLayout, percent: Int?, readings: MenuBarReadings, showsProblem: Bool
+    ) -> [Segment] {
+        let compact = layout.isCompact
+        var texts: [MenuBarPart: String] = [:]
+        if let percent { texts[.percent] = "\(percent)%" }
+        if let watts = readings.watts { texts[.power] = MenuBarText.watts(watts, compact: compact) }
+        if let minutes = readings.minutes { texts[.time] = MenuBarText.time(minutes: minutes, compact: compact) }
+        if let degrees = readings.degrees { texts[.temperature] = MenuBarText.degrees(degrees) }
+        var parts = layout.visibleParts(available: Set(texts.keys))
+        if showsProblem, !parts.contains(.ring) { parts.insert(.ring, at: 0) }
+        return parts.map { part in texts[part].map { .text(part, $0) } ?? .ring }
+    }
+
+    var accessibilityLabel: String {
+        guard let percent else { return "Chargectl" }
+        var words = ["Battery \(percent) percent, \(summary)"]
+        for case .text(let part, let text) in segments {
+            switch part {
+            case .power:
+                words.append(text.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "W", with: " watts"))
+            case .time: words.append("\(text) left")
+            case .temperature: words.append(text.replacingOccurrences(of: "°", with: " degrees"))
+            case .ring, .percent: break
+            }
+        }
+        return words.joined(separator: ", ")
     }
 }
 

@@ -4,7 +4,6 @@ import SwiftUI
 struct SettingsPage: View {
     let model: AppModel
     @AppStorage(PreferenceKey.showInMenuBar) private var showInMenuBar = true
-    @AppStorage(PreferenceKey.showPercentage) private var showPercentage = true
     @AppStorage(PreferenceKey.temperatureUnit) private var unit = TemperatureUnit.systemDefault
     @AppStorage(PreferenceKey.appearance) private var appearance = AppearanceMode.system
     @AppStorage(PreferenceKey.autoUpdate) private var autoUpdate = true
@@ -49,25 +48,24 @@ struct SettingsPage: View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
                 PanelHeader(title: "Menu bar and startup", symbol: "menubar.rectangle")
-                MenuBarPreview(
-                    model: model, showsItem: showInMenuBar, showsPercentage: showPercentage
-                )
-                .padding(.top, 12)
-                .padding(.bottom, 4)
+                MenuBarPreview(item: model.menuBarItem, showsItem: showInMenuBar)
+                    .padding(.top, 12)
+                    .padding(.bottom, 4)
                 SettingRow(
-                    title: "Show in menu bar", detail: Text("Chargectl’s charge ring next to the clock."),
+                    title: "Show in menu bar",
+                    detail: Text("Chargectl’s item next to the clock, made of the parts below."),
                     divider: false
                 ) {
                     toggle($showInMenuBar, on: "Shown in the menu bar", off: "Hidden from the menu bar")
                 }
+                MenuBarPartsEditor(model: model)
+                    .dimmed(!showInMenuBar)
                 SettingRow(
-                    title: "Show percentage",
-                    detail: Text(
-                        "The charge beside the ring, as in \(Text("\(model.battery?.percent ?? 61)%").foregroundStyle(.secondary))."
-                    ),
-                    indented: true
+                    title: "Compact", detail: Text("Less space between the parts."), indented: true
                 ) {
-                    toggle($showPercentage, on: "Percentage shown", off: "Percentage hidden")
+                    toggle(
+                        Binding(get: { model.menuBarLayout.isCompact }, set: { model.menuBarLayout.isCompact = $0 }),
+                        on: "Compact menu bar item", off: "Roomy menu bar item")
                 }
                 .dimmed(!showInMenuBar)
                 SettingRow(
@@ -557,12 +555,11 @@ private struct TintedIconLabelStyle: LabelStyle {
     }
 }
 
-/// A slim menu bar over a soft wallpaper, with Chargectl's item next to the clock. It follows the
-/// two menu bar switches.
+/// A slim menu bar over a soft wallpaper, with Chargectl's item next to the clock, drawn as the
+/// real item is. It follows the menu bar settings as they change.
 private struct MenuBarPreview: View {
-    let model: AppModel
+    let item: MenuBarItem
     let showsItem: Bool
-    let showsPercentage: Bool
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -578,19 +575,12 @@ private struct MenuBarPreview: View {
             .opacity(0.9)
             Spacer(minLength: 8)
             if showsItem {
-                HStack(spacing: 5) {
-                    Image(nsImage: RingIcon.image(for: model))
-                        .renderingMode(.template)
-                    if showsPercentage, let percent = model.battery?.percent {
-                        Text("\(percent)%").monospacedDigit().transition(
-                            .opacity.combined(with: .move(edge: .trailing)))
-                    }
-                }
-                .fixedSize()
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(ink.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                MenuBarItemView(item: item)
+                    .fixedSize()
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(ink.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
             Image(systemName: "wifi")
             TimelineView(.everyMinute) { context in
@@ -620,7 +610,7 @@ private struct MenuBarPreview: View {
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: showsItem)
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: showsPercentage)
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: item.segments)
         .accessibilityHidden(true)
     }
 

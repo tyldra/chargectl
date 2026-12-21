@@ -56,6 +56,19 @@ final class AppModel {
     /// What the menu bar item shows. It changes far less often than the readings it comes from,
     /// and the item redraws only when it does.
     private(set) var menuBarItem = MenuBarItem()
+    /// Which parts the menu bar item shows and in what order (Settings › Menu bar). Saved as it
+    /// changes, except in a model built for rendering the design or the --demo build.
+    var menuBarLayout = MenuBarLayout.standard {
+        didSet {
+            guard menuBarLayout != oldValue else { return }
+            if !isPreview { UserDefaults.standard.set(menuBarLayout.stored, forKey: PreferenceKey.menuBarLayout) }
+            updateMenuBarItem()
+        }
+    }
+    /// The numbers in the menu bar item change at most every few seconds, by whole units.
+    @ObservationIgnored private var wattsShown = SteadyValue(step: 1, interval: 10)
+    @ObservationIgnored private var minutesShown = SteadyValue(step: 1, interval: 30)
+    @ObservationIgnored private var degreesShown = SteadyValue(step: 1, interval: 30)
     private(set) var history: [HistorySample] = []
     private(set) var logs: [LogEntry] = []
     /// One point a day, for the long-term health chart.
@@ -87,6 +100,12 @@ final class AppModel {
     @ObservationIgnored private var isPreview = false
 
     init() {
+        // Before UserLeftovers removes the percentage switch older versions saved.
+        let defaults = UserDefaults.standard
+        let stored = defaults.string(forKey: PreferenceKey.menuBarLayout)
+        menuBarLayout = MenuBarLayout.load(
+            stored: stored, legacyShowsPercentage: defaults.object(forKey: PreferenceKey.legacyShowPercentage) as? Bool)
+        if stored == nil { defaults.set(menuBarLayout.stored, forKey: PreferenceKey.menuBarLayout) }
         notifier = Notifier()
         refreshTask = Task { [weak self] in
             var tick = 0
@@ -148,8 +167,42 @@ final class AppModel {
     var settings: ChargeSettings? { status?.settings }
 
     private func updateMenuBarItem() {
-        let item = MenuBarItem(model: self)
+        let item = MenuBarItem(model: self, readings: menuBarReadings())
         if item != menuBarItem { menuBarItem = item }
+    }
+
+    /// The numbers for the parts that are on, held steady. A part that is off forgets its number,
+    /// so turning it on shows the current one at once.
+    private func menuBarReadings(at date: Date = .now) -> MenuBarReadings {
+        let layout = menuBarLayout
+        var readings = MenuBarReadings()
+        if layout.isOn(.power) {
+            readings.watts = wattsShown.update(menuBarWatts.map { Int($0.rounded()) }, at: date)
+        } else {
+            wattsShown = SteadyValue(step: wattsShown.step, interval: wattsShown.interval)
+        }
+        if layout.isOn(.time) {
+            readings.minutes = minutesShown.update(estimate?.minutes, at: date)
+        } else {
+            minutesShown = SteadyValue(step: minutesShown.step, interval: minutesShown.interval)
+        }
+        if layout.isOn(.temperature) {
+            let unit =
+                UserDefaults.standard.string(forKey: PreferenceKey.temperatureUnit).flatMap(TemperatureUnit.init)
+                ?? .systemDefault
+            readings.degrees = degreesShown.update(
+                battery?.temperature.map { Int(unit.value($0).rounded()) }, at: date)
+        } else {
+            degreesShown = SteadyValue(step: degreesShown.step, interval: degreesShown.interval)
+        }
+        return readings
+    }
+
+    /// W from the charger while plugged in; what the Mac draws on battery.
+    var menuBarWatts: Double? {
+        guard let battery else { return nil }
+        if battery.isPluggedIn { return battery.wallPower.map { max($0, 0) } }
+        return battery.systemPower ?? (battery.current < 0 ? -battery.batteryPower : nil)
     }
     var isControllable: Bool { service == .running && status?.adapterKey != nil }
 
