@@ -25,6 +25,14 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-20
+
+**Chargectl no longer asks you to install its helper again just after your Mac starts up.**
+
+### Action needed
+
+None. This release needs no changes from you.
+
 ### Fixed
 
 - Just after the Mac starts up, Chargectl no longer says the helper stopped and asks you to install it again while the helper is still starting. It now waits up to three minutes for a helper that macOS reports as running. ([#197](https://github.com/tyldra/chargectl/pull/197))
@@ -748,7 +756,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/tyldra/chargectl/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/tyldra/chargectl/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/tyldra/chargectl/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/tyldra/chargectl/compare/v0.3.12...v0.4.0
