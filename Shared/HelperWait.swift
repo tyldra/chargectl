@@ -30,19 +30,24 @@ nonisolated struct LaunchdJob: Equatable {
     /// Loaded, but launchd hasn't started it yet. At boot launchd can hold a daemon back for a
     /// minute or more after loading it, and starts it later by itself.
     var isWaitingToStart: Bool { runs == 0 && !isRunning }
+
+    /// Started and not exited, or about to be started: either way the helper may still answer. Just
+    /// after the Mac starts up, a running helper can take a minute or more to answer while the Mac
+    /// is busy.
+    var mayStillAnswer: Bool { isRunning || isWaitingToStart }
 }
 
 /// How long the app waits for a helper that doesn't answer before saying it stopped.
 nonisolated enum HelperWait {
-    /// A helper that ran restarts within seconds after an install or an update.
+    /// A helper that exited restarts within seconds after an install or an update.
     static let restartGrace: TimeInterval = 20
-    /// A helper launchd hasn't started yet, as just after the Mac starts up.
+    /// A helper launchd is running or hasn't started yet, as just after the Mac starts up.
     static let startGrace: TimeInterval = 180
 
     /// Whether a helper that hasn't answered for `unreachableFor` seconds has stopped, given what
     /// launchd says about its job (none when launchd couldn't be asked).
     static func hasStopped(unreachableFor: TimeInterval, job: LaunchdJob?) -> Bool {
-        let grace = job?.isWaitingToStart == true ? startGrace : restartGrace
+        let grace = job?.mayStillAnswer == true ? startGrace : restartGrace
         return unreachableFor > grace
     }
 }

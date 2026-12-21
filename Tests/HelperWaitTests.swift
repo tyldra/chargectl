@@ -34,10 +34,20 @@ import Testing
         #expect(HelperWait.hasStopped(unreachableFor: 200, job: waiting))
     }
 
-    @Test func aHelperThatRanAndStoppedAnsweringIsStoppedAfterTheShortGrace() {
-        #expect(HelperWait.hasStopped(unreachableFor: 10, job: LaunchdJob(runs: 2, isRunning: false)) == false)
-        #expect(HelperWait.hasStopped(unreachableFor: 30, job: LaunchdJob(runs: 2, isRunning: false)))
-        #expect(HelperWait.hasStopped(unreachableFor: 30, job: LaunchdJob(runs: 1, isRunning: true)))
+    /// Just after a restart, launchd had started the helper, but the busy Mac kept it from answering
+    /// for about a minute; the app called it stopped after 20 seconds and offered to install it again.
+    @Test func waitsLongerForARunningHelperThatHasNotAnsweredYet() {
+        let running = LaunchdJob(runs: 1, isRunning: true)
+        #expect(running.mayStillAnswer)
+        #expect(HelperWait.hasStopped(unreachableFor: 60, job: running) == false)
+        #expect(HelperWait.hasStopped(unreachableFor: 200, job: running))
+    }
+
+    @Test func aHelperThatExitedIsStoppedAfterTheShortGrace() {
+        let exited = LaunchdJob(runs: 2, isRunning: false)
+        #expect(exited.mayStillAnswer == false)
+        #expect(HelperWait.hasStopped(unreachableFor: 10, job: exited) == false)
+        #expect(HelperWait.hasStopped(unreachableFor: 30, job: exited))
         #expect(HelperWait.hasStopped(unreachableFor: 30, job: nil))
     }
 }

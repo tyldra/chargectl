@@ -25,6 +25,10 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Just after the Mac starts up, Chargectl no longer says the helper stopped and asks you to install it again while the helper is still starting. It now waits up to three minutes for a helper that macOS reports as running. ([#197](https://github.com/tyldra/chargectl/pull/197))
+
 ## [0.4.2] - 2026-12-08
 
 ### Action needed
