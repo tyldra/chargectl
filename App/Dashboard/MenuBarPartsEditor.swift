@@ -96,7 +96,7 @@ struct MenuBarPartsEditor: View {
         case .ring: return ""
         case .percent: return model.battery.map { "\($0.percent)%" } ?? "–"
         case .power: return model.menuBarWatts.map { MenuBarText.watts(Int($0.rounded()), compact: compact) } ?? "–"
-        case .time: return model.estimate?.minutes.map { MenuBarText.time(minutes: $0) } ?? "–"
+        case .time: return model.estimate?.minutes.map { MenuBarText.time(minutes: $0, compact: compact) } ?? "–"
         case .temperature:
             let unit =
                 UserDefaults.standard.string(forKey: PreferenceKey.temperatureUnit).flatMap(TemperatureUnit.init)

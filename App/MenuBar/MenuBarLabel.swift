@@ -138,7 +138,7 @@ struct MenuBarItem: Equatable {
         var texts: [MenuBarPart: String] = [:]
         if let percent { texts[.percent] = "\(percent)%" }
         if let watts = readings.watts { texts[.power] = MenuBarText.watts(watts, compact: compact) }
-        if let minutes = readings.minutes { texts[.time] = MenuBarText.time(minutes: minutes) }
+        if let minutes = readings.minutes { texts[.time] = MenuBarText.time(minutes: minutes, compact: compact) }
         if let degrees = readings.degrees { texts[.temperature] = MenuBarText.degrees(degrees) }
         var parts = layout.visibleParts(available: Set(texts.keys))
         if showsProblem, !parts.contains(.ring) { parts.insert(.ring, at: 0) }

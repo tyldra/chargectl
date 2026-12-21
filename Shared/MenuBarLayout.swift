@@ -139,10 +139,15 @@ nonisolated extension MenuBarLayout {
 nonisolated enum MenuBarText {
     static func watts(_ watts: Int, compact: Bool) -> String { compact ? "\(watts)W" : "\(watts) W" }
 
-    /// "1:05" for an hour and five minutes, "0:45" under an hour.
-    static func time(minutes: Int) -> String {
+    /// "45m" under an hour, "1h 5m" above it ("1h5m" compact), "2h" on the hour: never read as
+    /// minutes and seconds, as "0:45" could be.
+    static func time(minutes: Int, compact: Bool) -> String {
         let minutes = max(0, minutes)
-        return "\(minutes / 60):" + (minutes % 60 < 10 ? "0" : "") + "\(minutes % 60)"
+        let hours = minutes / 60
+        let rest = minutes % 60
+        if hours == 0 { return "\(rest)m" }
+        if rest == 0 { return "\(hours)h" }
+        return compact ? "\(hours)h\(rest)m" : "\(hours)h \(rest)m"
     }
 
     static func degrees(_ value: Int) -> String { "\(value)°" }

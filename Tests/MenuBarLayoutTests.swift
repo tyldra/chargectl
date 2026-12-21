@@ -71,9 +71,11 @@ import Testing
     @Test func writesShortNumbers() {
         #expect(MenuBarText.watts(19, compact: false) == "19 W")
         #expect(MenuBarText.watts(19, compact: true) == "19W")
-        #expect(MenuBarText.time(minutes: 80) == "1:20")
-        #expect(MenuBarText.time(minutes: 5) == "0:05")
-        #expect(MenuBarText.time(minutes: 600) == "10:00")
+        #expect(MenuBarText.time(minutes: 28, compact: false) == "28m")
+        #expect(MenuBarText.time(minutes: 80, compact: false) == "1h 20m")
+        #expect(MenuBarText.time(minutes: 80, compact: true) == "1h20m")
+        #expect(MenuBarText.time(minutes: 120, compact: false) == "2h")
+        #expect(MenuBarText.time(minutes: 0, compact: false) == "0m")
         #expect(MenuBarText.degrees(31) == "31°")
     }
 
