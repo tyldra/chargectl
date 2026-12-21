@@ -19,18 +19,52 @@ struct MenuBarItemView: View {
     let item: MenuBarItem
 
     var body: some View {
-        HStack(spacing: item.isCompact ? 3 : 5) {
-            ForEach(item.segments, id: \.part) { segment in
-                switch segment {
-                case .ring:
-                    Image(nsImage: RingIcon.image(for: item))
-                case .text(_, let text):
-                    Text(text).monospacedDigit()
-                }
+        // One image: a menu bar item shows one icon and one title, and drops any other text.
+        Image(nsImage: MenuBarImage.image(for: item))
+            .renderingMode(.template)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.accessibilityLabel)
+    }
+}
+
+/// The whole menu bar item drawn as one template image: the ring and the numbers in the layout's
+/// order, in the menu bar's font with even-width digits, so the item keeps its width as they change.
+enum MenuBarImage {
+    static func image(for item: MenuBarItem) -> NSImage {
+        let size = NSFont.menuBarFont(ofSize: 0).pointSize
+        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
+        let spacing: CGFloat = item.isCompact ? 3 : 5
+        let ringSize: CGFloat = 16
+        let height = max(ringSize, ceil(font.ascender - font.descender))
+        let parts: [(width: CGFloat, text: NSAttributedString?)] = item.segments.map { segment in
+            switch segment {
+            case .ring: (ringSize, nil)
+            case .text(_, let text):
+                {
+                    let string = NSAttributedString(string: text, attributes: attributes)
+                    return (ceil(string.size().width), string)
+                }()
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(item.accessibilityLabel)
+        let width = parts.map(\.width).reduce(0, +) + spacing * CGFloat(max(parts.count - 1, 0))
+        let ring = RingIcon.image(for: item, size: ringSize)
+        let image = NSImage(size: NSSize(width: max(width, 1), height: height), flipped: false) { rect in
+            var x: CGFloat = 0
+            for part in parts {
+                if let text = part.text {
+                    // Centres the digits' height on the ring: draw(at:) takes the bottom of the line,
+                    // the descender below the baseline.
+                    text.draw(at: NSPoint(x: x, y: (rect.height - font.capHeight) / 2 + font.descender))
+                } else {
+                    ring.draw(in: NSRect(x: x, y: (rect.height - ringSize) / 2, width: ringSize, height: ringSize))
+                }
+                x += part.width + spacing
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 }
 
