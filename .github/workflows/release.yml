@@ -170,7 +170,7 @@ jobs:
         run: ./scripts/check.sh --all shell workflows
   build:
     name: Build and test
-    runs-on: xcode-27
+    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     # About four times the slowest run: 4.7 minutes.
     timeout-minutes: 20
     permissions:
@@ -227,6 +227,50 @@ jobs:
           path: ${{ steps.package.outputs.zip }}
           if-no-files-found: error
           retention-days: 7
+
+  waiting:
+    # When GitHub has no runner free for one minute, this moves the rest of a dry run to Blacksmith
+    # (spare-runners.yml): only a run the maintainer started, of commits that are the maintainer's
+    # alone. A tagged release always stays on GitHub, as it builds what people download.
+    name: Watch for waiting jobs
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1
+      && github.actor == 'yogeshprasad098' && github.triggering_actor == 'yogeshprasad098'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: write # start spare-runners.yml
+      contents: read # who wrote the commits
+    steps:
+      - name: Wait until every job has a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+          OWNER: yogeshprasad098
+        run: |
+          # The commits the default branch lacks, or else the newest one.
+          commits=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BRANCH...$GITHUB_SHA" --jq '.commits')
+          if [ "$(jq length <<<"$commits")" = 0 ]; then
+            commits=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '[.]')
+          fi
+          mine=$(jq 'all(.[]; .author.login == env.OWNER
+            and (.committer.login | . == env.OWNER or . == "web-flow")
+            and (.commit.message | test("co-authored-by:"; "i") | not))' <<<"$commits")
+          if [ "$mine" != true ]; then echo "Not the maintainer's commits alone."; exit 0; fi
+          # Blacksmith has no Intel Mac and no Arm Windows, so those keep waiting for GitHub.
+          # Later jobs start when earlier ones end, so it ends after two looks with nothing left.
+          idle=0
+          while [ "$idle" -lt 2 ]; do
+            sleep 15
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100")
+            if jq -e 'any(.jobs[]; .status == "queued" and now - (.created_at | fromdate) > 60
+                and (any(.labels[]; test("intel|windows-11-arm")) | not))' <<<"$jobs" >/dev/null; then
+              gh workflow run spare-runners.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f run="$RUN"
+              exit 0
+            fi
+            if jq -e 'any(.jobs[]; .status != "completed" and .name != "Watch for waiting jobs")' <<<"$jobs" >/dev/null; then idle=0; else idle=$((idle + 1)); fi
+          done
 
   sign:
     # Installed helpers replace themselves only with a helper signed by this exact
@@ -377,7 +421,7 @@ jobs:
     # request passes. They need Homebrew, not a Mac: the tap checks casks on
     # Linux too.
     name: Check the cask
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     permissions:
       contents: read
