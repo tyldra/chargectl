@@ -52,12 +52,18 @@ working while the app is closed.
 
 Chargectl needs an Apple silicon MacBook with macOS 27 or later.
 
+> [!IMPORTANT]
+> Quit any other charge limiter, such as AlDente, before you install. Two of
+> them fight over the same settings.
+
 ```sh
 curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.sh | sh
 ```
 
 It checks the download, puts Chargectl in Applications and opens it, with no
-**Open Anyway** step. Run it as yourself, without `sudo`. Or with Homebrew:
+**Open Anyway** step. Run it as yourself, without `sudo`.
+
+Or with Homebrew:
 
 ```sh
 brew install --cask tyldra/tools/chargectl
@@ -68,9 +74,7 @@ always the newest version, unzip it and move Chargectl to Applications. Releases
 are not notarized, so macOS blocks the first launch of a downloaded copy: open it
 once, then choose **Open Anyway** in System Settings › Privacy & Security.
 
-> [!IMPORTANT]
-> Quit any other charge limiter, such as AlDente, before you install. Two of
-> them fight over the same settings.
+However you install it, Chargectl updates itself.
 
 <details>
 <summary>Check a download</summary>
