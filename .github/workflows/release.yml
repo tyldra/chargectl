@@ -16,7 +16,8 @@
 #             gets no identity token and signs nothing
 #   sign      (macOS) in the release environment, which only v* tags
 #             may use: signs build's app with the release certificate. It
-#             checks out nothing and runs no project code
+#             checks out nothing and runs no project code. A dry run takes the
+#             same steps with a certificate that build makes to throw away
 #   e2e       (macOS) tests the signed zip end to end (scripts/e2e-test.sh:
 #             installs it through the cask, opens it, uninstalls it with --zap
 #             and again as Settings › Uninstall does, and installs it with
@@ -44,9 +45,9 @@
 # runner it took 2m41s (dry run 42590886557).
 #
 # Run it by hand on any branch (Actions > Release > Run workflow) for a dry run:
-# the same checks and the unsigned build for the version in project.yml, without
-# signing, the end-to-end test, attesting, publishing or touching the tap. A dry
-# run never uses the release or feed environment.
+# the same checks, build, signing and end-to-end test for the version in
+# project.yml, without attesting, publishing or touching the tap. It signs with a
+# certificate made for that run, and never uses the release or feed environment.
 name: Release
 run-name: ${{ github.ref_type == 'tag' && format('Release {0}', github.ref_name) || format('Test release of {0}', github.ref_name) }}
 
@@ -178,6 +179,7 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      dry_run_certificate: ${{ steps.certificate.outputs.sha1 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,12 +211,39 @@ jobs:
       - name: Format and test
         run: ./scripts/check.sh --all format test
 
-      # Signed ad hoc, naming the release certificate, which the sign job signs it with. A fork
-      # names none and its release stays ad hoc.
+      # The certificate is built into the app and its helper, so a dry run's has to exist before
+      # the build. Only this run's app trusts it, so its key may be an artifact.
+      - name: Make a certificate for the dry run
+        id: certificate
+        if: github.event_name != 'push'
+        run: |
+          openssl req -x509 -newkey rsa:3072 -days 2 -nodes -subj "/CN=Chargectl dry run" \
+            -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/certificate.pem" \
+            -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning" \
+            -addext "basicConstraints=critical,CA:false"
+          # Algorithms that macOS's security tool can import.
+          openssl pkcs12 -export -inkey "$RUNNER_TEMP/key.pem" -in "$RUNNER_TEMP/certificate.pem" \
+            -out "$RUNNER_TEMP/dry-run.p12" -passout pass:dry-run \
+            -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+          rm "$RUNNER_TEMP/key.pem"
+          sha1=$(openssl x509 -in "$RUNNER_TEMP/certificate.pem" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
+          echo "sha1=$sha1" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the dry run's certificate for signing
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dry-run-certificate
+          path: ${{ runner.temp }}/dry-run.p12
+          if-no-files-found: error
+          retention-days: 1
+
+      # Signed ad hoc, naming the certificate that the sign job signs it with. A fork's release
+      # names none and stays ad hoc.
       - name: Build and package
         id: package
         env:
-          CHARGECTL_RELEASE_CERT: ${{ github.repository == env.UPSTREAM && env.RELEASE_CERTIFICATE_SHA1 || '' }}
+          CHARGECTL_RELEASE_CERT: ${{ steps.certificate.outputs.sha1 || github.repository == env.UPSTREAM && env.RELEASE_CERTIFICATE_SHA1 || '' }}
           CHARGECTL_UNSIGNED: "1"
           # From scratch, not from the compilation cache: what is published is built only from
           # this commit.
@@ -278,14 +307,13 @@ jobs:
     # certificate, so a release signed with anything else makes every user install the
     # helper again. In this repository a missing or different certificate therefore fails
     # the release. A fork has no secrets and keeps the ad hoc build.
-    name: Sign with the release certificate
+    name: Sign the macOS app
     needs: build
-    if: github.event_name == 'push'
-    runs-on: xcode-27
+    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     timeout-minutes: 10
     # The release certificate's secrets live in this environment, which only v* tags may use,
-    # so a workflow changed on a branch cannot read them.
-    environment: release
+    # so a workflow changed on a branch cannot read them. A dry run uses none.
+    environment: ${{ github.event_name == 'push' && 'release' || '' }}
     permissions: {}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -293,8 +321,17 @@ jobs:
           name: unsigned
           path: ${{ runner.temp }}/unsigned
 
+      - name: Get the dry run's certificate
+        if: github.event_name != 'push'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dry-run-certificate
+          path: ${{ runner.temp }}/dry-run
+
       - name: Sign the app, its helper and its widgets
         env:
+          EVENT: ${{ github.event_name }}
+          DRY_RUN_SHA1: ${{ needs.build.outputs.dry_run_certificate }}
           CERTIFICATE: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
           PASSWORD: ${{ secrets.MAC_SIGNING_PASSWORD }}
           VERSION: ${{ needs.build.outputs.version }}
@@ -302,6 +339,12 @@ jobs:
           set -euo pipefail
           zip="Chargectl-$VERSION.zip"
           mkdir "$RUNNER_TEMP/app" "$RUNNER_TEMP/signed"
+          expected=$RELEASE_CERTIFICATE_SHA1
+          if [[ "$EVENT" != push ]]; then
+            CERTIFICATE=$(base64 -i "$RUNNER_TEMP/dry-run/dry-run.p12")
+            PASSWORD=dry-run
+            expected=$DRY_RUN_SHA1
+          fi
           if [[ -z "$CERTIFICATE" ]]; then
             if [[ "$GITHUB_REPOSITORY" == "$UPSTREAM" ]]; then
               echo "::error::The release certificate secrets are missing. A release signed ad hoc would make every user install the helper again."
@@ -316,6 +359,9 @@ jobs:
           security create-keychain -p "$keychain_password" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
           security unlock-keychain -p "$keychain_password" "$keychain"
+          # Before macOS 27, codesign finds a certificate only in the keychains on this list,
+          # whatever --keychain says.
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
           printf '%s' "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/release.p12"
           security import "$RUNNER_TEMP/release.p12" -f pkcs12 -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
           rm -f "$RUNNER_TEMP/release.p12"
@@ -326,8 +372,8 @@ jobs:
             echo "::error::The release certificate has no code-signing identity."
             exit 1
           fi
-          if [[ "$GITHUB_REPOSITORY" == "$UPSTREAM" && "$sha1" != "$RELEASE_CERTIFICATE_SHA1" ]]; then
-            echo "::error::The release certificate is $sha1, not $RELEASE_CERTIFICATE_SHA1. Installed helpers would refuse this release."
+          if [[ "$sha1" != "$expected" && ( "$GITHUB_REPOSITORY" == "$UPSTREAM" || "$EVENT" != push ) ]]; then
+            echo "::error::The certificate is $sha1, not $expected. Installed helpers would refuse this release."
             exit 1
           fi
           ditto -x -k "$RUNNER_TEMP/unsigned/$zip" "$RUNNER_TEMP/app"
@@ -350,7 +396,7 @@ jobs:
           codesign --verify --deep --strict "$app"
           security delete-keychain "$keychain"
           ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/signed/$zip"
-          echo "Signed with the release certificate $sha1."
+          echo "Signed with the certificate $sha1."
 
       - name: Keep the signed zip for testing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -363,8 +409,7 @@ jobs:
   e2e:
     name: Test the signed zip
     needs: [build, sign]
-    if: github.event_name == 'push'
-    runs-on: xcode-27
+    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -388,6 +433,8 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
           CHARGECTL_E2E_INSTALL: "1"
+          # What install.sh accepts: this run's certificate in a dry run.
+          RELEASE_CERTIFICATE_SHA1: ${{ needs.build.outputs.dry_run_certificate || env.RELEASE_CERTIFICATE_SHA1 }}
         run: ./scripts/e2e-test.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip"
 
       # Chargectl.zip and its checksum are what the latest-download link gets.
@@ -396,6 +443,7 @@ jobs:
         id: files
         env:
           VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_CERTIFICATE_SHA1: ${{ needs.build.outputs.dry_run_certificate || env.RELEASE_CERTIFICATE_SHA1 }}
         run: |
           cd "$RUNNER_TEMP/dist"
           shasum -a 256 "Chargectl-$VERSION.zip" > "Chargectl-$VERSION.zip.sha256"

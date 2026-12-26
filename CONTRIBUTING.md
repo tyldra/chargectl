@@ -258,9 +258,9 @@ again to check the checksums and that each attestation comes from this
 workflow on this tag, and opens a pull request that updates the cask in
 [tyldra/homebrew-tools](https://github.com/tyldra/homebrew-tools).
 Running the workflow by hand from the Actions tab is a dry run: the same checks
-and the unsigned build, without signing, the end-to-end test or publishing. It
-never uses the `release` or `feed` environment, so it runs on any branch, and the sign
-and end-to-end jobs run only for a tag. `./scripts/package.sh` builds the same
+build, signing and end-to-end test, without publishing. It signs with a
+certificate made for that run and never uses the `release` or `feed` environment,
+so it runs on any branch. `./scripts/package.sh` builds the same
 zip locally, and `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` runs the
 unpacked checks on it. The install, open and uninstall part runs only on a
 GitHub Actions runner: on your Mac it would replace your copy of Chargectl and
@@ -289,7 +289,7 @@ Run these only for a release, and only when asked.
 - `./scripts/screenshots.sh` retakes the README screenshots after
   `./scripts/build.sh Debug` (see Screenshots above).
 - `gh workflow run release.yml --ref <branch>` dry-runs the release workflow:
-  the checks and the unsigned build, nothing signed or published.
+  everything but publishing, signed with a certificate made for that run.
 
 ## Licensing
 
