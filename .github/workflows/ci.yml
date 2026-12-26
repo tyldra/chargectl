@@ -91,7 +91,7 @@ jobs:
           fi
 
   static:
-    name: Shell and workflows
+    name: Check scripts and workflows
     needs: changes
     if: needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflows == 'true'
     runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
@@ -157,7 +157,7 @@ jobs:
     # brew style and audit on the cask, as the tap's CI runs them. They need
     # Homebrew, not a Mac (the tap checks casks on Linux too), so this runs on
     # Linux, as the release workflow's cask check does.
-    name: Homebrew cask
+    name: Check the Homebrew cask
     needs: changes
     if: needs.changes.outputs.cask == 'true'
     # Blacksmith's Linux lacks Homebrew and installs it for minutes, so this waits for GitHub.
