@@ -223,6 +223,9 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   check 'the app is still running 10 seconds later' pgrep -xq Chargectl
   check 'the app left no crash report' no_crash_report
 
+  defaults write com.apple.dock persistent-apps -array-add \
+    '<dict><key>tile-data</key><dict><key>bundle-identifier</key><string>com.tyldra.chargectl</string></dict><key>tile-type</key><string>file-tile</string></dict>'
+  check 'the Dock lists the app before the zap' dock_lists_app
   check 'brew uninstalls the cask with --zap' brew uninstall --cask --zap chargectl-e2e/cask/chargectl
   stopped=false
   for _ in $(seq 10); do
@@ -231,6 +234,7 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   done
   if [[ $stopped == true ]]; then pass 'the uninstall stopped the app'; else fail 'the uninstall stopped the app'; fi
   check 'the app is gone from /Applications' test ! -e "$installed"
+  check 'the zap removed the Dock tile' not dock_lists_app
   # Every path the cask's zap names, globs included.
   left=()
   while IFS= read -r path; do
@@ -239,7 +243,7 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
     while IFS= read -r match; do
       left+=("$match")
     done < <(compgen -G "${path/#\~/$HOME}" || true)
-  done < <(sed -n '/^  zap trash: \[/,/^  \]/s/^ *"\(.*\)",$/\1/p' "$cask")
+  done < <(sed -n '/^      trash:  \[/,/^      \]/s/^ *"\(.*\)",$/\1/p' "$cask")
   if [[ ${#left[@]} -eq 0 ]]; then pass 'the zap left none of its paths'; else
     fail "the zap left $(printf '"%s" ' "${left[@]}")"
   fi

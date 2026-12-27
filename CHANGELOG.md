@@ -25,6 +25,14 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+### Action needed
+
+None. This release needs no changes from you.
+
+### Fixed
+
+- `brew uninstall --zap --cask chargectl` also takes Chargectl out of the Dock, as **Settings › Uninstall Chargectl** already did.
+
 ## [0.5.0] - 2026-12-20
 
 **Choose what Chargectl shows in the menu bar: the ring, percentage, watts, time left or temperature, in any order.**
