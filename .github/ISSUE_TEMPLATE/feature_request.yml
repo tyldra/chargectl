@@ -16,10 +16,11 @@ body:
       label: Where in Chargectl
       options:
         - Charging (the limit, sailing, Full by, discharging)
+        - The helper (starting, Login Items)
         - Menu bar
         - Dashboard window
         - Widgets, Control Center or Shortcuts
-        - Updates
+        - Installing, updating or uninstalling
         - Something new
     validations:
       required: true

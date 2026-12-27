@@ -1,9 +1,9 @@
-# Pull request checks that judge, in one file. Every job reads metadata from
-# the API and never checks out or runs the pull request's code, so
-# pull_request_target is safe here: the workflow and its config come from the
-# default branch, and a pull request cannot rewrite the checks that judge it.
-# This file is the only one the repository's Actions policy allows
-# pull_request_target for
+# Pull request checks that judge, and labels for new pull requests and issues,
+# in one file. Every job reads metadata from the API and never checks out or runs
+# the pull request's code, so pull_request_target is safe here: the workflow and
+# its config come from the default branch, and a pull request cannot rewrite the
+# checks that judge it. The repository's Actions policy allows
+# pull_request_target for this file only
 # (docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
 #
 # - protected-files (required): only the maintainers in .github/MAINTAINERS
@@ -14,14 +14,20 @@
 #   (github-actions[bot]) included: anyone with write access can push to
 #   those. With no bypass on the ruleset, a failing pull request cannot merge.
 #
-# Until outside contributions cause a real problem, this is the only check. The
-# linked-issue, pr-messages, labeler and contributors jobs, and the issues
-# trigger they need, come back then; git history has them.
+# - label-pull-request: when one opens, the kind from its title and the area from
+#   the files it changes.
+# - label-issue: when one opens, the area chosen in the issue form.
+#
+# Until outside contributions cause a real problem, protected-files is the only
+# check. The linked-issue, pr-messages and contributors jobs come back then; git
+# history has them.
 name: Pull request rules
 
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout; reads API metadata and default-branch config only
     types: [opened, edited, reopened, synchronize]
+  issues:
+    types: [opened]
 
 permissions: {}
 
@@ -131,3 +137,107 @@ jobs:
           echo "::error::This pull request changes files only maintainers change. Open an issue describing the change instead (CONTRIBUTING.md)."
           exit 1
 
+  label-pull-request:
+    name: Label the pull request
+    # Once, when it opens, so a label changed by hand stays. Dependabot sets its own.
+    if: >-
+      github.event_name == 'pull_request_target' && github.event.action == 'opened'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write # read the changed files, add labels
+    steps:
+      - name: Add the kind and the area
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # A scope in the title, such as fix(install), says it best; else the files do.
+          area_of() {
+            case $1 in
+              Widgets/* | App/Intents.swift | App/Shortcuts.swift | App/WidgetExtension.swift) echo 'area: widgets' ;;
+              App/MenuBar/* | App/Dashboard/MenuBar* | Shared/MenuBar* | Tests/MenuBar*) echo 'area: menu bar' ;;
+              App/Updater.swift | App/Dashboard/UpdatePrompt.swift | Shared/Update/*) echo 'area: install' ;;
+              App/UserLeftovers.swift | Shared/Leftovers.swift | Shared/UninstallCleanup.swift) echo 'area: install' ;;
+              Daemon/UserCleanup.swift | packaging/* | scripts/uninstall.sh) echo 'area: install' ;;
+              Shared/Control/* | Shared/SMC/* | Daemon/ChargeController.swift) echo 'area: charging' ;;
+              Daemon/MacOSChargeLimit.swift | Daemon/AdapterSwitch.swift) echo 'area: charging' ;;
+              Daemon/* | Shared/XPC/* | Shared/Helper*) echo 'area: helper' ;;
+              App/ServiceInstaller.swift | App/DaemonClient.swift) echo 'area: helper' ;;
+              App/Dashboard/* | App/Design/* | App/Welcome/* | App/EnergyMonitor.swift) echo 'area: dashboard' ;;
+              App/Preferences.swift | Shared/Battery/*) echo 'area: dashboard' ;;
+              .github/* | scripts/* | feed/*) echo 'area: build' ;;
+            esac
+          }
+          # Only what is missing: labels given when it was opened win.
+          have=$(gh api "repos/$REPO/issues/$NUMBER/labels" --jq '.[].name')
+          type=${TITLE%%[!a-z]*}
+          add=()
+          if ! grep -qxE 'bug|enhancement|documentation|question' <<< "$have"; then
+            case $type in
+              feat) add+=(enhancement) ;;
+              fix) add+=(bug) ;;
+              docs) add+=(documentation) ;;
+            esac
+          fi
+          if ! grep -q '^area: ' <<< "$have"; then
+            case $TITLE in
+              docs* | build\(deps* | ci\(deps*) ;;
+              ci* | chore* | build* | *"(release)"* | *"(scripts)"*) add+=('area: build') ;;
+              *"(control)"* | *"(policy)"* | *"(limit)"* | *"(charging)"*) add+=('area: charging') ;;
+              *"(helper)"*) add+=('area: helper') ;;
+              *"(menu)"*) add+=('area: menu bar') ;;
+              *"(health)"* | *"(history)"* | *"(dashboard)"*) add+=('area: dashboard') ;;
+              *"(widgets)"*) add+=('area: widgets') ;;
+              *"(install)"* | *"(uninstall)"* | *"(update)"*) add+=('area: install') ;;
+              *)
+                # The two areas with the most changed files; build only when it is the only one.
+                files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files" --jq '.[].filename')
+                areas=$(while IFS= read -r file; do area_of "$file"; done <<< "$files" | sort | uniq -c | sort -rn | sed 's/^ *[0-9]* //')
+                parts=$(grep -vx 'area: build' <<< "$areas" || true)
+                while IFS= read -r area; do
+                  if [ -n "$area" ]; then add+=("$area"); fi
+                done <<< "$(head -n 2 <<< "${parts:-$areas}")"
+                if [ -z "$areas" ] && [ "$type" = test ]; then add+=('area: build'); fi
+                ;;
+            esac
+          fi
+          if [ ${#add[@]} -eq 0 ]; then echo "Nothing to add."; exit 0; fi
+          printf 'Adding: %s\n' "${add[@]}"
+          printf '%s\n' "${add[@]}" | jq -Rn '{labels: [inputs]}' |
+            gh api "repos/$REPO/issues/$NUMBER/labels" --input - --silent
+
+  label-issue:
+    name: Label the issue
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write # add labels
+    steps:
+      - name: Add the area chosen in the form
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          have=$(gh api "repos/$REPO/issues/$NUMBER/labels" --jq '.[].name')
+          if grep -q '^area: ' <<< "$have"; then echo "It has an area."; exit 0; fi
+          # The line under the form's question. The options are in .github/ISSUE_TEMPLATE.
+          answer=$(tr -d '\r' <<< "$BODY" | awk '/^### /{ asked = ($0 == "### Where in Chargectl"); next } asked && NF { print; exit }')
+          case $answer in
+            'Charging (the limit, sailing, Full by, discharging)') area='area: charging' ;;
+            'The helper (starting, Login Items)') area='area: helper' ;;
+            'Menu bar') area='area: menu bar' ;;
+            'Dashboard window') area='area: dashboard' ;;
+            'Widgets, Control Center or Shortcuts') area='area: widgets' ;;
+            'Installing, updating or uninstalling') area='area: install' ;;
+            *) echo "No area chosen."; exit 0 ;;
+          esac
+          echo "Adding: $area"
+          jq -n --arg area "$area" '{labels: [$area]}' |
+            gh api "repos/$REPO/issues/$NUMBER/labels" --input - --silent
