@@ -25,13 +25,17 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-27
+
+**Removing Chargectl with Homebrew no longer leaves its icon in the Dock.**
+
 ### Action needed
 
 None. This release needs no changes from you.
 
 ### Fixed
 
-- `brew uninstall --zap --cask chargectl` also takes Chargectl out of the Dock, as **Settings › Uninstall Chargectl** already did.
+- `brew uninstall --zap --cask chargectl` also takes Chargectl out of the Dock, as **Settings › Uninstall Chargectl** already did. ([#211](https://github.com/tyldra/chargectl/pull/211))
 
 ## [0.5.0] - 2026-12-20
 
@@ -776,7 +780,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/tyldra/chargectl/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/tyldra/chargectl/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/tyldra/chargectl/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/tyldra/chargectl/compare/v0.4.1...v0.4.2
