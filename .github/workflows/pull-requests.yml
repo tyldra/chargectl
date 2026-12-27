@@ -160,9 +160,9 @@ jobs:
             case $1 in
               Widgets/* | App/Intents.swift | App/Shortcuts.swift | App/WidgetExtension.swift) echo 'area: widgets' ;;
               App/MenuBar/* | App/Dashboard/MenuBar* | Shared/MenuBar* | Tests/MenuBar*) echo 'area: menu bar' ;;
-              App/Updater.swift | App/Dashboard/UpdatePrompt.swift | Shared/Update/*) echo 'area: install' ;;
-              App/UserLeftovers.swift | Shared/Leftovers.swift | Shared/UninstallCleanup.swift) echo 'area: install' ;;
-              Daemon/UserCleanup.swift | packaging/* | scripts/uninstall.sh) echo 'area: install' ;;
+              App/Updater.swift | App/Dashboard/UpdatePrompt.swift | Shared/Update/*) echo 'area: install and update' ;;
+              App/UserLeftovers.swift | Shared/Leftovers.swift | Shared/UninstallCleanup.swift) echo 'area: install and update' ;;
+              Daemon/UserCleanup.swift | packaging/* | scripts/uninstall.sh) echo 'area: install and update' ;;
               Shared/Control/* | Shared/SMC/* | Daemon/ChargeController.swift) echo 'area: charging' ;;
               Daemon/MacOSChargeLimit.swift | Daemon/AdapterSwitch.swift) echo 'area: charging' ;;
               Daemon/* | Shared/XPC/* | Shared/Helper*) echo 'area: helper' ;;
@@ -203,7 +203,7 @@ jobs:
               *"(menu)"*) add+=('area: menu bar') ;;
               *"(health)"* | *"(history)"* | *"(dashboard)"*) add+=('area: dashboard') ;;
               *"(widgets)"*) add+=('area: widgets') ;;
-              *"(install)"* | *"(uninstall)"* | *"(update)"*) add+=('area: install') ;;
+              *"(install)"* | *"(uninstall)"* | *"(update)"*) add+=('area: install and update') ;;
               *)
                 # The two areas with the most changed files. Those about the project itself count
                 # when no part of the app changed, or when the title is ci, chore or build.
@@ -250,7 +250,7 @@ jobs:
             'Menu bar') area='area: menu bar' ;;
             'Dashboard window') area='area: dashboard' ;;
             'Widgets, Control Center or Shortcuts') area='area: widgets' ;;
-            'Installing, updating or uninstalling') area='area: install' ;;
+            'Installing, updating or uninstalling') area='area: install and update' ;;
             *) echo "No area chosen."; exit 0 ;;
           esac
           echo "Adding: $area"
