@@ -14,5 +14,9 @@ runs:
           echo "::error::scripts/env.sh names no CHARGECTL_XCODE_VERSION"
           exit 1
         fi
-        sudo xcode-select --switch "/Applications/Xcode_$version.app"
+        # The maintainer's Mac has one Xcode, the one they build with, already chosen.
+        case $RUNNER_NAME in
+          tyldra-*) ;;
+          *) sudo xcode-select --switch "/Applications/Xcode_$version.app" ;;
+        esac
         xcodebuild -version
