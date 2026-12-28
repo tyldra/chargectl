@@ -172,7 +172,10 @@ jobs:
         run: ./scripts/check.sh --all shell workflows
   build:
     name: Build and test macOS
-    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
+    runs-on: >-
+      ${{ vars.TYLDRA_MAC_RUN == github.run_id
+      && fromJSON(format('{{"group":"Tyldra Macs","labels":["tyldra-macos-27","run-{0}"]}}', github.run_id))
+      || github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     # About four times the slowest run: 4.7 minutes.
     timeout-minutes: 20
     permissions:
@@ -259,12 +262,12 @@ jobs:
           retention-days: 7
 
   waiting:
-    # When GitHub has no runner free for one minute, this moves the rest of a dry run to Blacksmith
-    # (spare-runners.yml): only a run the maintainer started, of commits that are the maintainer's
-    # alone. A tagged release always stays on GitHub, as it builds what people download.
+    # When GitHub has no runner free for one minute, this starts the search for another one
+    # (spare-runners.yml): only for a run the maintainer started, of commits that are the maintainer's
+    # alone. The job with the release's certificate never goes to Blacksmith.
     name: Watch for waiting jobs
     if: >-
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1
+      github.run_attempt == 1
       && github.actor == 'yogeshprasad098' && github.triggering_actor == 'yogeshprasad098'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -309,7 +312,10 @@ jobs:
     # the release. A fork has no secrets and keeps the ad hoc build.
     name: Sign the macOS app
     needs: build
-    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
+    runs-on: >-
+      ${{ vars.TYLDRA_MAC_RUN == github.run_id
+      && fromJSON(format('{{"group":"Tyldra Macs","labels":["tyldra-macos-27","run-{0}"]}}', github.run_id))
+      || github.event_name != 'push' && github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     timeout-minutes: 10
     # The release certificate's secrets live in this environment, which only v* tags may use,
     # so a workflow changed on a branch cannot read them. A dry run uses none.
@@ -409,7 +415,10 @@ jobs:
   e2e:
     name: Test the signed zip
     needs: [build, sign]
-    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
+    runs-on: >-
+      ${{ vars.TYLDRA_MAC_RUN == github.run_id
+      && fromJSON(format('{{"group":"Tyldra Macs","labels":["tyldra-macos-27","run-{0}"]}}', github.run_id))
+      || github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     timeout-minutes: 20
     permissions:
       contents: read
