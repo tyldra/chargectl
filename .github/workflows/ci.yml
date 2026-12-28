@@ -114,7 +114,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.swift == 'true'
     # macOS 27 with Xcode 27 (public preview image).
-    runs-on: ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
+    # The maintainer's own Mac comes last (spare-runners.yml): the program on it names the run it takes.
+    runs-on: >-
+      ${{ vars.TYLDRA_MAC_RUN == github.run_id
+      && fromJSON(format('{{"group":"Tyldra Macs","labels":["tyldra-macos-27","run-{0}"]}}', github.run_id))
+      || github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     # About three times the slowest run: 4.5 minutes with a cold compilation cache.
     timeout-minutes: 15
     steps:
@@ -135,8 +139,12 @@ jobs:
         run: |
           echo "CHARGECTL_DERIVED_DATA=$RUNNER_TEMP/DerivedData" >> "$GITHUB_ENV"
           echo "key=compilation-cache-$(xcodebuild -version | head -1 | tr -d ' ')-$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Use the compiled parts on the maintainer's Mac
+        if: startsWith(runner.name, 'tyldra-')
+        run: cp -Rpc "$HOME/ci-cache/chargectl" "$CHARGECTL_DERIVED_DATA"
       - name: Restore the compilation cache
         id: restore
+        if: ${{ !startsWith(runner.name, 'tyldra-') }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
@@ -147,7 +155,7 @@ jobs:
           CHARGECTL_TEST_SUITES: ${{ needs.changes.outputs.tests }}
         run: ./scripts/check.sh --all format build test
       - name: Save the compilation cache
-        if: github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && !startsWith(runner.name, 'tyldra-') && steps.restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData/CompilationCache.noindex
