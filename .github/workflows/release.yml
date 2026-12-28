@@ -175,7 +175,7 @@ jobs:
     runs-on: >-
       ${{ vars.TYLDRA_MAC_RUN == github.run_id
       && fromJSON(format('{{"group":"Tyldra Macs","labels":["tyldra-macos-27","run-{0}"]}}', github.run_id))
-      || github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
+      || github.run_attempt == 2 && (github.triggering_actor == 'github-actions[bot]' || vars.TYLDRA_MAC_RUN == github.run_id) && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     # About four times the slowest run: 4.7 minutes.
     timeout-minutes: 20
     permissions:
@@ -315,7 +315,7 @@ jobs:
     runs-on: >-
       ${{ vars.TYLDRA_MAC_RUN == github.run_id
       && fromJSON(format('{{"group":"Tyldra Macs","labels":["tyldra-macos-27","run-{0}"]}}', github.run_id))
-      || github.event_name != 'push' && github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
+      || github.event_name != 'push' && github.run_attempt == 2 && (github.triggering_actor == 'github-actions[bot]' || vars.TYLDRA_MAC_RUN == github.run_id) && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     timeout-minutes: 10
     # The release certificate's secrets live in this environment, which only v* tags may use,
     # so a workflow changed on a branch cannot read them. A dry run uses none.
@@ -418,7 +418,7 @@ jobs:
     runs-on: >-
       ${{ vars.TYLDRA_MAC_RUN == github.run_id
       && fromJSON(format('{{"group":"Tyldra Macs","labels":["tyldra-macos-27","run-{0}"]}}', github.run_id))
-      || github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]' && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
+      || github.run_attempt == 2 && (github.triggering_actor == 'github-actions[bot]' || vars.TYLDRA_MAC_RUN == github.run_id) && 'blacksmith-6vcpu-macos-27' || 'xcode-27' }}
     timeout-minutes: 20
     permissions:
       contents: read
