@@ -210,11 +210,12 @@ jobs:
     # GitHub sometimes has no free runner, most often no Mac, for many minutes. After one minute
     # this moves the run's unfinished jobs to Blacksmith (spare-runners.yml), whose free minutes are few: only for runs
     # the maintainer started, of commits that are the maintainer's alone. Others wait for GitHub.
+    # The weekly run counts as its newest commit, which the push to main treated the same way.
     name: Watch for waiting jobs
     needs: changes
     if: >-
       github.run_attempt == 1 && github.actor == 'yogeshprasad098' && github.triggering_actor == 'yogeshprasad098'
-      && (github.event_name == 'push' || (github.event_name == 'pull_request'
+      && (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'pull_request'
       && github.event.pull_request.user.login == 'yogeshprasad098'
       && github.event.pull_request.head.repo.full_name == github.repository
       && github.event.pull_request.commits <= 250))
@@ -237,6 +238,9 @@ jobs:
             or (.message | test("co-authored-by:"; "i")))] | length'
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             commits=$(jq '[.commits[] | {author: .author.username, committer: .committer.username, message}]' "$GITHUB_EVENT_PATH")
+          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            commits=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" |
+              jq '[{author: .author.login, committer: .committer.login, message: .commit.message}]')
           else
             commits=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits" |
               jq -s '[add[] | {author: .author.login, committer: .committer.login, message: .commit.message}]')
@@ -276,16 +280,17 @@ jobs:
           echo "All required jobs passed: $RESULTS"
 
   weekly-report:
-    # Keeps one open "Weekly CI failed" issue while the weekly run on main fails,
-    # including when a job is never picked up: GitHub cancels a job that waits
-    # 24 hours for a runner, and "ci" then fails. A later passing weekly run
-    # closes the issue. Not required, and it checks out nothing.
+    # Keeps one open "Weekly CI failed" issue while the weekly run on main fails. A later
+    # passing weekly run closes the issue. Jobs that no machine took say nothing about the
+    # code: those only leave a warning on the run. So does a run that was cancelled to move
+    # to another machine. Not required, and it checks out nothing.
     name: Report the weekly run
-    if: github.event_name == 'schedule' && always()
+    if: github.event_name == 'schedule' && !cancelled()
     needs: required
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read # which jobs had no machine
       issues: write
     steps:
       - name: Open, update or close the issue
@@ -293,6 +298,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RESULT: ${{ needs.required.result }}
+          RUN: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TITLE: Weekly CI failed
         run: |
@@ -302,6 +308,13 @@ jobs:
             if [ -n "$number" ]; then
               gh issue close "$number" --repo "$REPO" --comment "The weekly run passed again: $RUN_URL"
             fi
+            exit 0
+          fi
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '[.jobs[]
+            | select(.name != "ci" and (.conclusion == "failure" or .conclusion == "timed_out"
+              or (.conclusion == "cancelled" and (.runner_name // "") != "")))] | length')
+          if [ "$failed" = 0 ]; then
+            echo "::warning::No machine was free for part of the weekly run, so that part was not checked."
             exit 0
           fi
           body="The weekly run on main finished with: $RESULT. $RUN_URL"
