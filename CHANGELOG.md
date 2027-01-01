@@ -27,7 +27,7 @@ section after 0.3.12 without Action needed.
 
 ### Added
 
-- A disk image, `Chargectl.dmg`: open it and drag Chargectl into Applications. The zip, `install.sh` and Homebrew stay as they are. ([#PR](https://github.com/tyldra/chargectl/pull/PR))
+- A disk image, `Chargectl.dmg`: open it and drag Chargectl into Applications. The zip, `install.sh` and Homebrew stay as they are. ([#220](https://github.com/tyldra/chargectl/pull/220))
 
 ## [0.5.1] - 2026-12-27
 
