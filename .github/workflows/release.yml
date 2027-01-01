@@ -455,7 +455,7 @@ jobs:
           RELEASE_CERTIFICATE_SHA1: ${{ needs.build.outputs.dry_run_certificate || env.RELEASE_CERTIFICATE_SHA1 }}
         run: ./scripts/e2e-test.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip" "$RUNNER_TEMP/dist/Chargectl-$VERSION.dmg"
 
-      - name: Keep the pictures of the disk image
+      - name: Keep the picture of the disk image
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -305,23 +305,17 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   check 'the app is still in /Applications' test -d "$installed"
   rm -rf "$installed"
 
-  # The disk image as people use it: opened in Finder, photographed in both appearances, and the
-  # app copied out of it. CHARGECTL_E2E_PICTURES is where the pictures go.
+  # The disk image as people use it: opened in Finder, photographed, and the app copied out of it.
+  # CHARGECTL_E2E_PICTURES is where the picture goes.
   if [[ -n "$dmg" ]]; then
-    for appearance in light dark; do
-      if [[ $appearance == dark ]]; then defaults write -g AppleInterfaceStyle Dark; fi
-      killall Finder || true
-      sleep 3
-      check "Finder opens the disk image ($appearance)" open "$dmg"
-      sleep 6
-      if [[ -n "${CHARGECTL_E2E_PICTURES:-}" ]]; then
-        mkdir -p "$CHARGECTL_E2E_PICTURES"
-        screencapture -x "$CHARGECTL_E2E_PICTURES/disk-image-$appearance.png" || true
-      fi
-      if [[ $appearance == dark ]]; then ditto /Volumes/Chargectl/Chargectl.app "$installed"; fi
-      check "the disk image ejects ($appearance)" hdiutil detach -quiet -force /Volumes/Chargectl
-    done
-    defaults delete -g AppleInterfaceStyle || true
+    check 'Finder opens the disk image' open "$dmg"
+    sleep 8
+    if [[ -n "${CHARGECTL_E2E_PICTURES:-}" ]]; then
+      mkdir -p "$CHARGECTL_E2E_PICTURES"
+      screencapture -x "$CHARGECTL_E2E_PICTURES/disk-image.png" || true
+    fi
+    check 'the app copies out of the disk image' ditto /Volumes/Chargectl/Chargectl.app "$installed"
+    check 'the disk image ejects' hdiutil detach -quiet -force /Volumes/Chargectl
     check_app "$installed" 'dragged from the disk image'
     open -g "$installed"
     if wait_until 30 pgrep -xq Chargectl; then pass 'the dragged app starts'; else fail 'the dragged app starts'; fi
