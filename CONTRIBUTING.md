@@ -187,8 +187,9 @@ review says. Open an issue describing the change instead.
 - The release and signing scripts: `package.sh`, `signing.sh`, `version.sh`,
   `make-release-certificate.sh`, `cask.sh`,
   `check-cask.sh`, `release-notes.sh`, `credits.sh`, `e2e-test.sh`,
-  `sign-release.sh`, `install-script.sh` and `remote-config.swift` in `scripts/`.
-- `packaging/`, the installer that `curl | sh` installs run.
+  `disk-image.sh`, `sign-release.sh`, `install-script.sh` and `remote-config.swift` in `scripts/`.
+- `packaging/`, the installer that `curl | sh` installs run and the look of the
+  disk image.
 - `feed/`, which says what versions up to 0.4.0 show and install. Newer
   versions read the `feed` branch, which only maintainers can push to.
 - The `.entitlements` files, which set what the app and widgets may do.
@@ -245,7 +246,8 @@ the tag matches `project.yml`, the release notes and credits, and the cask; on
 macOS it runs the tests and builds `Chargectl-<version>.zip` without any secret.
 A separate macOS job in the `release` environment checks out
 nothing and signs that zip with the release certificate. Then, in a job with no
-secrets, `scripts/e2e-test.sh` tests the signed zip as users get it:
+secrets, `scripts/disk-image.sh` makes the disk image from that zip and
+`scripts/e2e-test.sh` tests both as users get them:
 it checks the signatures, versions and certificate of the app, its helper and
 its widgets, then installs the zip through the cask, opens the app, and
 uninstalls it with `--zap`, checking nothing is left. Then it installs it again
@@ -273,6 +275,10 @@ Run these only for a release, and only when asked.
 - `./scripts/package.sh` builds the release zip;
   `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` checks its signatures,
   versions and certificate.
+- `./scripts/disk-image.sh dist/Chargectl-<version>.zip` makes the disk image
+  beside the zip. Its window is drawn in `packaging/dmg/background.html`; after a
+  change there, `./scripts/dmg-background.sh` (needs Chrome) redraws
+  `background.tiff`.
 - `./scripts/credits.sh <version>` checks that the version's changelog entries
   credit everyone who did real work: authors, reporters, co-authors, earlier
   pull requests.

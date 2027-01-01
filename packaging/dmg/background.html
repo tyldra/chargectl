@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The window of Chargectl's disk image</title>
+<!-- The app's charge bar, filled from the app to the limit at 80% and pointing at the folder. Finder
+     draws the icons and their names, in black whatever the appearance, so this stays light.
+     scripts/dmg-background.sh turns it into background.tiff. -->
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  /* Taller and wider than the window, so that a larger one still shows the background. */
+  body { width: 1600px; height: 1000px; position: relative; overflow: hidden; background: #f6f6f7;
+    font-family: system-ui, sans-serif; color: #1d1d1f; -webkit-font-smoothing: antialiased; }
+  h1, p { position: absolute; left: 0; width: 660px; text-align: center; }
+  h1 { top: 48px; font-size: 25px; line-height: 30px; font-weight: 650; letter-spacing: -0.022em; }
+  p { top: 86px; font-size: 13.5px; line-height: 18px; color: #6e6e73; }
+  svg { position: absolute; left: 232px; top: 220px; overflow: visible; }
+</style>
+<h1>Drag Chargectl into Applications</h1>
+<p>The first time, allow it in System Settings, Privacy &amp; Security.</p>
+<svg aria-hidden="true" width="196" height="48" viewBox="0 0 196 48" fill="none">
+  <defs><linearGradient id="charge" x1="0" x2="1"><stop stop-color="#1fae48"/><stop offset="1" stop-color="#35cf62"/></linearGradient></defs>
+  <rect y="13" width="196" height="7" rx="3.5" fill="#000" fill-opacity=".075"/>
+  <rect y="13" width="157" height="7" rx="3.5" fill="url(#charge)"/>
+  <path d="M157 4v25" stroke="#1d1d1f" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- A mark each 5%, longer each 25%. -->
+  <path d="M0 36h196" stroke="#1d1d1f" stroke-opacity=".13" stroke-width="4" stroke-dasharray="1 8.75"/>
+  <path d="M0 37.5h196" stroke="#1d1d1f" stroke-opacity=".2" stroke-width="7" stroke-dasharray="1 47.75"/>
+</svg>
