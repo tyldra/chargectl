@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # End-to-end test of a packaged Chargectl release, run by the release workflow on
-# the signed zip, in a job with no secrets, before anything is attested or published.
+# the signed zip and its disk image, in a job with no secrets, before anything is attested or
+# published.
 #
-#   ./scripts/e2e-test.sh <Chargectl-<version>.zip>
+#   ./scripts/e2e-test.sh <Chargectl-<version>.zip> [Chargectl-<version>.dmg]
 #
 # Unpacked part, safe on any Mac: unpacks the zip as Homebrew and Archive Utility
 # do, then checks the app, its helper and its widgets: signed and sealed, built
 # for Apple silicon, carrying the version in project.yml and naming the
-# certificate they are signed with, which the helper and the updater check.
+# certificate they are signed with, which the helper and the updater check. The disk image has to
+# hold the same app, a link to Applications and the look of its window.
 #
 # Installed part, only on a GitHub Actions runner with CHARGECTL_E2E_INSTALL=1:
 # installs the zip through the cask scripts/cask.sh prints, opens the app,
@@ -23,11 +25,13 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-if [[ $# -ne 1 || ! -f "$1" ]]; then
-  echo 'Usage: e2e-test.sh <Chargectl-<version>.zip>' >&2
+if [[ $# -lt 1 || $# -gt 2 || ! -f "$1" || ! -f "${2:-$1}" ]]; then
+  echo 'Usage: e2e-test.sh <Chargectl-<version>.zip> [Chargectl-<version>.dmg]' >&2
   exit 2
 fi
 zip="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+dmg=''
+if [[ $# -eq 2 ]]; then dmg="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; fi
 version=$("$root/scripts/version.sh")
 work=$(mktemp -d)
 taps=''
@@ -36,6 +40,7 @@ failed=0
 skipped=()
 
 cleanup() {
+  if [[ -d "$work/volume" ]]; then hdiutil detach -quiet -force "$work/volume" 2>/dev/null || true; fi
   rm -rf "$work"
   if [[ -n "$taps" ]]; then rm -rf "$taps/chargectl-e2e"; fi
 }
@@ -187,6 +192,23 @@ ditto -x -k "$zip" "$work/unpacked"
 equal 'the zip holds Chargectl.app and nothing else' Chargectl.app "$(ls "$work/unpacked")"
 check_app "$work/unpacked/Chargectl.app" unpacked
 
+if [[ -n "$dmg" ]]; then
+  equal 'the disk image is named for the version' "Chargectl-$version.dmg" "$(basename "$dmg")"
+  check 'the disk image is whole' hdiutil verify -quiet "$dmg"
+  mkdir "$work/volume"
+  check 'the disk image opens' hdiutil attach -quiet -nobrowse -readonly -mountpoint "$work/volume" "$dmg"
+  equal 'it holds Chargectl.app and Applications' 'Applications Chargectl.app' "$(ls "$work/volume" | paste -sd ' ' -)"
+  equal 'Applications leads to /Applications' /Applications "$(readlink "$work/volume/Applications")"
+  check 'its window has its background' test -s "$work/volume/.background.tiff"
+  check 'its window has its layout' test -s "$work/volume/.DS_Store"
+  check "its app is the zip's" diff -r "$work/unpacked/Chargectl.app" "$work/volume/Chargectl.app"
+  check_app "$work/volume/Chargectl.app" 'in the disk image'
+  check 'the disk image closes' hdiutil detach -quiet "$work/volume"
+  rmdir "$work/volume" 2>/dev/null || true
+else
+  skip 'the disk image (none given)'
+fi
+
 if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INSTALL:-}" == 1 ]]; then
   installed=/Applications/Chargectl.app
   if [[ -e "$installed" ]]; then
@@ -282,6 +304,31 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   equal 'the newer copy stays' 999.0.0 "$(plist_value "$installed/Contents/Info.plist" CFBundleShortVersionString)"
   check 'the app is still in /Applications' test -d "$installed"
   rm -rf "$installed"
+
+  # The disk image as people use it: opened in Finder, photographed in both appearances, and the
+  # app copied out of it. CHARGECTL_E2E_PICTURES is where the pictures go.
+  if [[ -n "$dmg" ]]; then
+    for appearance in light dark; do
+      if [[ $appearance == dark ]]; then defaults write -g AppleInterfaceStyle Dark; fi
+      killall Finder || true
+      sleep 3
+      check "Finder opens the disk image ($appearance)" open "$dmg"
+      sleep 6
+      if [[ -n "${CHARGECTL_E2E_PICTURES:-}" ]]; then
+        mkdir -p "$CHARGECTL_E2E_PICTURES"
+        screencapture -x "$CHARGECTL_E2E_PICTURES/disk-image-$appearance.png" || true
+      fi
+      if [[ $appearance == dark ]]; then ditto /Volumes/Chargectl/Chargectl.app "$installed"; fi
+      check "the disk image ejects ($appearance)" hdiutil detach -quiet -force /Volumes/Chargectl
+    done
+    defaults delete -g AppleInterfaceStyle || true
+    check_app "$installed" 'dragged from the disk image'
+    open -g "$installed"
+    if wait_until 30 pgrep -xq Chargectl; then pass 'the dragged app starts'; else fail 'the dragged app starts'; fi
+    pkill -x Chargectl || true
+    if wait_until 10 not pgrep -xq Chargectl; then pass 'the dragged app quits'; else fail 'the dragged app quits'; fi
+    rm -rf "$installed"
+  fi
 
   # Settings › Uninstall Chargectl: the app deletes itself and its data, starts
   # UninstallCleanup.script in a session of its own and quits. The script waits for it to quit,

@@ -52,6 +52,8 @@ is_docs() {
     *.md | docs/* | LICENSE | .gitignore) return 0 ;;
     .github/ISSUE_TEMPLATE/* | .github/CODEOWNERS) return 0 ;;
     .github/MAINTAINERS) return 0 ;;
+    # How the disk image looks: only the release reads it.
+    packaging/dmg/*) return 0 ;;
   esac
   return 1
 }

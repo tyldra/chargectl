@@ -18,17 +18,19 @@
 #             may use: signs build's app with the release certificate. It
 #             checks out nothing and runs no project code. A dry run takes the
 #             same steps with a certificate that build makes to throw away
-#   e2e       (macOS) tests the signed zip end to end (scripts/e2e-test.sh:
+#   e2e       (macOS) makes the disk image from the signed zip
+#             (scripts/disk-image.sh), then tests both end to end (scripts/e2e-test.sh:
 #             installs it through the cask, opens it, uninstalls it with --zap
 #             and again as Settings › Uninstall does, and installs it with
 #             install.sh), then writes the cask, install.sh and SHA256SUMS.
-#             The zip and its checksum are also copied to Chargectl.zip and
-#             Chargectl.zip.sha256, so one link always gets the newest release.
+#             The zip, its checksum and the disk image are also copied to
+#             Chargectl.zip, Chargectl.zip.sha256 and Chargectl.dmg, so one link
+#             always gets the newest release.
 #             It reads no secret
 #   attest    (Linux) once the checks and the end-to-end test passed: checks
 #             SHA256SUMS and attests every file in it. It runs no project code
-#   publish   (Linux) after attest: the GitHub release with the zips, their
-#             checksums, SHA256SUMS, the Homebrew cask and install.sh, then
+#   publish   (Linux) after attest: the GitHub release with the disk images, the
+#             zips, their checksums, SHA256SUMS, the Homebrew cask and install.sh, then
 #             downloads them again and checks the checksums and that each
 #             attestation comes from this workflow on this tag
 #   homebrew  opens a pull request with the new cask in
@@ -413,7 +415,7 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: Test the signed zip
+    name: Test the signed downloads
     needs: [build, sign]
     runs-on: >-
       ${{ vars.TYLDRA_MAC_RUN == github.run_id
@@ -436,17 +438,33 @@ jobs:
           name: signed
           path: ${{ runner.temp }}/dist
 
-      # The zip as users get it: unpacked and checked, then installed through the
-      # cask and install.sh, opened, and uninstalled. The runner is thrown away after.
-      - name: Test the zip end to end
+      - name: Make the disk image
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: ./scripts/disk-image.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip"
+
+      # The downloads as users get them: the zip unpacked and checked, then installed through the
+      # cask and install.sh, opened, and uninstalled, and the app dragged out of the disk image.
+      # The runner is thrown away after.
+      - name: Test the downloads end to end
         env:
           VERSION: ${{ needs.build.outputs.version }}
           CHARGECTL_E2E_INSTALL: "1"
+          CHARGECTL_E2E_PICTURES: ${{ runner.temp }}/pictures
           # What install.sh accepts: this run's certificate in a dry run.
           RELEASE_CERTIFICATE_SHA1: ${{ needs.build.outputs.dry_run_certificate || env.RELEASE_CERTIFICATE_SHA1 }}
-        run: ./scripts/e2e-test.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip"
+        run: ./scripts/e2e-test.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip" "$RUNNER_TEMP/dist/Chargectl-$VERSION.dmg"
 
-      # Chargectl.zip and its checksum are what the latest-download link gets.
+      - name: Keep the pictures of the disk image
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Chargectl.zip, its checksum and Chargectl.dmg are what the latest-download links get.
       # SHA256SUMS lists every file the release publishes; attest signs each one.
       - name: Write the cask and the checksums
         id: files
@@ -460,9 +478,11 @@ jobs:
           "$GITHUB_WORKSPACE/scripts/cask.sh" "$VERSION" "$sha256" > chargectl.rb
           "$GITHUB_WORKSPACE/scripts/install-script.sh" "$VERSION" "$sha256" > install.sh
           cp "Chargectl-$VERSION.zip" Chargectl.zip
+          cp "Chargectl-$VERSION.dmg" Chargectl.dmg
           shasum -a 256 Chargectl.zip > Chargectl.zip.sha256
           shasum -a 256 "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh > SHA256SUMS
+            Chargectl.zip Chargectl.zip.sha256 "Chargectl-$VERSION.dmg" Chargectl.dmg \
+            chargectl.rb install.sh > SHA256SUMS
           cat SHA256SUMS
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
@@ -561,6 +581,7 @@ jobs:
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "Chargectl-$VERSION.dmg" Chargectl.dmg \
             "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
             Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh SHA256SUMS
 
@@ -577,7 +598,8 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
           sha256sum --check --strict SHA256SUMS
           sha256sum --check "Chargectl-$VERSION.zip.sha256" Chargectl.zip.sha256
-          files=("Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
+          files=("Chargectl-$VERSION.dmg" Chargectl.dmg \
+            "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
             Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh)
           for file in "${files[@]}" SHA256SUMS; do
             cmp "$file" "$RUNNER_TEMP/dist/$file"

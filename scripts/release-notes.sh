@@ -50,6 +50,22 @@ if after_0_3_12 "$version" && [[ "$(grep -m1 '^##' <<<"$section")" != '## Action
   echo '("None. This release needs no changes from you." when there is nothing to do)' >&2
   exit 1
 fi
+# Releases after 0.5.1 have a disk image.
+after_0_5_1() {
+  local major minor patch
+  IFS=. read -r major minor patch <<<"$1"
+  ((major > 0 || minor > 5 || (minor == 5 && patch > 1)))
+}
+file=$zip
+by_hand="download [\`$zip\`]($repo/releases/download/v$version/$zip), unzip it and move Chargectl to
+Applications."
+tested='this zip'
+if after_0_5_1 "$version"; then
+  file="Chargectl-$version.dmg"
+  by_hand="download [\`$file\`]($repo/releases/download/v$version/$file), open it and drag Chargectl into
+Applications."
+  tested='the zip and the disk image'
+fi
 # A release with more than one entry opens with one bold sentence that sums it up.
 if after_0_3_12 "$version"; then
   # "None. This release needs no changes from you." under Action needed is not an entry.
@@ -74,7 +90,7 @@ signed by its release workflow. In the folder with the download:
 
 \`\`\`sh
 shasum -a 256 --check --ignore-missing SHA256SUMS
-gh attestation verify $zip --repo tyldra/chargectl \\
+gh attestation verify $file --repo tyldra/chargectl \\
   --signer-workflow tyldra/chargectl/.github/workflows/release.yml
 \`\`\`"
 else
@@ -119,8 +135,7 @@ brew install --cask tyldra/tools/chargectl
 \`\`\`
 
 Run the curl command again to update a copy it installed. Already installed with Homebrew? Run \`brew update && brew upgrade --cask tyldra/tools/chargectl\`. To install by hand,
-download [\`$zip\`]($repo/releases/download/v$version/$zip), unzip it and move Chargectl to
-Applications.
+$by_hand
 
 Requires an Apple silicon MacBook on macOS 27 or later.
 
@@ -140,8 +155,8 @@ Security. Copies installed with the curl command or Homebrew open normally.
 
 <br>
 
-Before publishing, the release workflow tested this zip on a GitHub macOS runner. It
-unpacked it as Homebrew and Archive Utility do and checked that the app, its helper and its
+Before publishing, the release workflow tested $tested on a GitHub macOS runner. It
+unpacked the zip as Homebrew and Archive Utility do and checked that the app, its helper and its
 widgets are signed with Chargectl's certificate, built for Apple silicon and carry version
 $version. Then it installed the zip through the Homebrew cask, opened the app, and
 uninstalled it with \`--zap\`, checking that nothing was left. It did not install the helper

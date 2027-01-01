@@ -43,7 +43,7 @@ disclosure. Maintainers will agree a disclosure date with you.
 Each release has build provenance attestations, signed by its release
 workflow, and a SHA-256 checksum for each zip (`Chargectl-<version>.zip.sha256`,
 `Chargectl.zip.sha256`). Releases after 0.3.12 also have `SHA256SUMS`, which
-lists every file the release publishes. In the folder with the download:
+lists every file the release publishes, the disk image included. In the folder with the download:
 
 ```sh
 shasum -a 256 --check --ignore-missing SHA256SUMS   # 0.3.12 and older: shasum -a 256 --check Chargectl.zip.sha256

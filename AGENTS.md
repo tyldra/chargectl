@@ -6,8 +6,10 @@ instructions in the conversation override this file.
 
 Profile: public, collaboration on, a Mac app. Release channels: a Homebrew
 cask, `install.sh` for `curl | sh` (`packaging/install.sh`, filled in by
-`scripts/install-script.sh`) and the zip on each release, also as
-`Chargectl.zip`, whose link always gets the newest. The app updates itself.
+`scripts/install-script.sh`), and a disk image (`scripts/disk-image.sh`,
+`packaging/dmg`) and the zip on each release, also as `Chargectl.dmg` and
+`Chargectl.zip`, whose links always get the newest. The app updates itself
+from the zip.
 
 Stack: Swift 5 language mode, SwiftUI and AppKit, XcodeGen, Swift Testing.
 Default actor isolation is `MainActor` with complete strict concurrency.

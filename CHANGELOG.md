@@ -25,6 +25,10 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+### Added
+
+- A disk image, `Chargectl.dmg`: open it and drag Chargectl into Applications. The zip, `install.sh` and Homebrew stay as they are. ([#PR](https://github.com/tyldra/chargectl/pull/PR))
+
 ## [0.5.1] - 2026-12-27
 
 **Removing Chargectl with Homebrew no longer leaves its icon in the Dock.**
