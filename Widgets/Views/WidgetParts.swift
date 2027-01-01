@@ -380,6 +380,15 @@ struct WidgetLabel: View {
     var note: String?
 
     var body: some View {
+        // The note gives way to a long title.
+        ViewThatFits(in: .horizontal) {
+            row(note: note)
+            row(note: nil)
+        }
+        .lineLimit(1)
+    }
+
+    private func row(note: String?) -> some View {
         HStack {
             Label(title, systemImage: symbol)
                 .labelStyle(TightWidgetLabelStyle())
@@ -388,7 +397,6 @@ struct WidgetLabel: View {
             Spacer(minLength: 4)
             if let note { Text(note).font(.system(size: 10.5)).foregroundStyle(.tertiary) }
         }
-        .lineLimit(1)
     }
 }
 
@@ -479,7 +487,7 @@ struct WidgetPillStyle: ButtonStyle {
             .labelStyle(TightWidgetLabelStyle())
             .font(.system(size: 11.5, weight: .medium))
             .lineLimit(1)
-            .minimumScaleFactor(0.85)
+            .minimumScaleFactor(0.7)
             .foregroundStyle(filled ? palette.onAccent : .primary)
             .padding(.horizontal, expands ? 6 : 10)
             .frame(maxWidth: expands ? .infinity : nil)

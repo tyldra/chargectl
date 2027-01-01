@@ -1,0 +1,65 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCalendarsFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das smarte Limit sucht nach Flügen, Zugfahrten und Reisen am nächsten Tag, damit die Batterie vor der Abreise bis zu deinem Limit geladen ist. Ereignisse bleiben auf diesem Mac."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The smart limit looks for flights, trains and trips in the next day, so the battery is charged to your limit before you leave. Events stay on this Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El límite inteligente busca vuelos, trenes y viajes del próximo día para cargar la batería hasta tu límite antes de que salgas. Los eventos no salen de este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La limite intelligente recherche les vols, trains et voyages des prochaines 24 heures afin que la batterie soit chargée jusqu’à votre limite avant votre départ. Les événements restent sur ce Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スマート上限は、翌日までのフライト、列車、旅行を探し、出発前にバッテリーを上限まで充電します。予定の情報がこのMacの外に送信されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스마트 한도는 앞으로 하루 동안의 항공편, 기차 및 여행을 찾아 출발 전에 배터리를 한도까지 충전합니다. 이벤트 정보는 이 Mac에만 보관됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O limite inteligente procura voos, trens e viagens do próximo dia, para que a bateria seja carregada até o seu limite antes de você sair. Os eventos ficam neste Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能上限会查找未来一天内的航班、火车和行程，以便在出发前将电池充至上限。日程仅保留在这台 Mac 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧上限會尋找未來一天內的航班、火車和行程，讓電池在出發前充電至上限。行程資料只會留在這部 Mac 上。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

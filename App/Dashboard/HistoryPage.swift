@@ -31,9 +31,12 @@ struct HistoryPage: View {
             if model.service != .running {
                 HelperEmptyState(
                     model: model, symbols: ["thermometer.medium", "bolt", "chart.xyaxis.line"],
-                    title: "Install the helper to record history",
+                    title: String(localized: "Install the helper to record history"),
                     message:
-                        "The helper records charge, temperature and power once a minute, even while Chargectl is closed. macOS asks for your password once."
+                        String(
+                            localized:
+                                "The helper records charge, temperature and power once a minute, even while Chargectl is closed. macOS asks for your password once."
+                        )
                 )
                 .padding(.horizontal, 24)
                 .padding(.top, 4)
@@ -80,7 +83,7 @@ struct HistoryPage: View {
             .settleIn(0)
             Panel(padding: 22, spotlight: true) {
                 VStack(alignment: .leading, spacing: 14) {
-                    PanelHeader(title: "Charge", symbol: "chart.xyaxis.line") {
+                    PanelHeader(title: String(localized: "Charge"), symbol: "chart.xyaxis.line") {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             if let since, hovered == nil {
                                 Label(
@@ -90,7 +93,7 @@ struct HistoryPage: View {
                                 .labelStyle(DotLabelStyle())
                                 .padding(.trailing, 6)
                             }
-                            Text(hovered.map { $0.formatted(.dateTime.hour().minute()) } ?? "Now")
+                            Text(hovered.map { $0.formatted(.dateTime.hour().minute()) } ?? String(localized: "Now"))
                             Text(
                                 "\(Text(reading.map { "\($0.percent)" } ?? "–").font(.system(size: 24, weight: .semibold)))\(Text("%").font(.system(size: 13, weight: .medium)))"
                             )
@@ -107,12 +110,14 @@ struct HistoryPage: View {
                         .padding(.trailing, 34)
                         .padding(.top, -18)
                     HStack(spacing: 18) {
-                        legend(Theme.accent, "Charging")
-                        legend(Theme.accent.opacity(0.36), "On the charger, resting")
-                        legend(Theme.track, "On battery")
+                        legend(Theme.accent, String(localized: "Charging"))
+                        legend(Theme.accent.opacity(0.36), String(localized: "On the charger, resting"))
+                        legend(Theme.track, String(localized: "On battery"))
                         if let settings = model.settings {
                             if settings.sailing > 0 {
-                                legend(Theme.accentSoft, "Sailing range \(settings.lowerBound)–\(settings.limit)%")
+                                legend(
+                                    Theme.accentSoft,
+                                    String(localized: "Sailing range \(settings.lowerBound)–\(settings.limit)%"))
                             }
                             HStack(spacing: 7) {
                                 Path { path in
@@ -159,15 +164,17 @@ struct HistoryPage: View {
         }
         let peak = samples.filter { $0.temperature != nil }.max { ($0.temperature ?? 0) < ($1.temperature ?? 0) }
         SummaryTile(
-            title: "Charge", symbol: "battery.75percent",
+            title: String(localized: "Charge"), symbol: "battery.75percent",
             value: lowest?.percent == highest?.percent
                 ? Text("\(lowest?.percent ?? 0)\(unitText("%"))")
                 : Text("\(lowest?.percent ?? 0)–\(highest?.percent ?? 0)\(unitText("%"))"),
             detail: lowest?.percent == highest?.percent
-                ? "Steady" : "Lowest at \(lowest.map { time($0.date) } ?? "–")")
+                ? String(localized: "Steady") : String(localized: "Lowest at \(lowest.map { time($0.date) } ?? "–")"))
         SummaryTile(
-            title: "On the charger", symbol: "powerplug", value: duration(charging + resting),
-            detail: resting > 0 ? "\(TimeText.minutes(resting)) of it resting" : "All of it charging"
+            title: String(localized: "On the charger"), symbol: "powerplug", value: duration(charging + resting),
+            detail: resting > 0
+                ? String(localized: "\(TimeText.minutes(resting)) of it resting")
+                : String(localized: "All of it charging")
         ) {
             GeometryReader { geometry in
                 let total = CGFloat(max(samples.count, 1))
@@ -182,19 +189,26 @@ struct HistoryPage: View {
             .padding(.top, 6)
         }
         SummaryTile(
-            title: "On battery", symbol: "bolt", value: duration(onBattery),
+            title: String(localized: "On battery"), symbol: "bolt", value: duration(onBattery),
             detail: onBattery == 0
-                ? "On the charger the whole time"
+                ? String(localized: "On the charger the whole time")
                 : onBattery >= 30
-                    ? "Used \(used)% · about \(Int((Double(used) / (Double(onBattery) / 60)).rounded()))% an hour"
-                    : "Used \(used)%")
+                    ? String(
+                        localized:
+                            "Used \(used)% · about \(Int((Double(used) / (Double(onBattery) / 60)).rounded()))% an hour"
+                    )
+                    : String(localized: "Used \(used)%"))
         SummaryTile(
-            title: "Peak temperature", symbol: "thermometer.medium",
+            title: String(localized: "Peak temperature"), symbol: "thermometer.medium",
             value: Text(
-                "\(peak?.temperature.map { String(format: "%.1f", unit.value($0)) } ?? "–")\(unitText(" \(unit.symbol)"))"
+                "\(peak?.temperature.map { String(format: "%.1f", locale: .current, unit.value($0)) } ?? "–")\(unitText(" \(unit.symbol)"))"
             ),
             detail: peak.map {
-                "\(time($0.date)) · \(($0.batteryPower ?? 0) > 0.5 ? "charging" : ($0.wallPower ?? 0) > 0.5 ? "resting" : "on battery")"
+                let state =
+                    ($0.batteryPower ?? 0) > 0.5
+                    ? String(localized: "charging")
+                    : ($0.wallPower ?? 0) > 0.5 ? String(localized: "resting") : String(localized: "on battery")
+                return "\(time($0.date)) · \(state)"
             }
                 ?? "–")
     }
@@ -212,7 +226,8 @@ struct HistoryPage: View {
     }
 
     private func time(_ date: Date) -> String {
-        (Calendar.current.isDateInToday(date) ? "" : "yesterday ") + date.formatted(.dateTime.hour().minute())
+        let time = date.formatted(.dateTime.hour().minute())
+        return Calendar.current.isDateInToday(date) ? time : String(localized: "yesterday \(time)")
     }
 
     // MARK: Temperature and power
@@ -228,7 +243,7 @@ struct HistoryPage: View {
         let high = (values.max() ?? 1) + max(((values.max() ?? 0) - (values.min() ?? 0)) * 0.2, 0.6)
         return Panel {
             VStack(alignment: .leading, spacing: 12) {
-                PanelHeader(title: "Temperature", symbol: "thermometer.medium") {
+                PanelHeader(title: String(localized: "Temperature"), symbol: "thermometer.medium") {
                     readout(unit.format(reading?.temperature))
                 }
                 Chart {
@@ -262,7 +277,10 @@ struct HistoryPage: View {
                             .foregroundStyle(Theme.warn).symbolSize(40)
                     }
                 }
-                .modifier(SharedChartStyle(domain: domain, hovered: $hovered, format: { String(format: "%.0f°", $0) }))
+                .modifier(
+                    SharedChartStyle(
+                        domain: domain, hovered: $hovered, format: { String(format: "%.0f°", locale: .current, $0) })
+                )
                 .chartYScale(domain: low...high)
                 .frame(height: 128)
                 Text(
@@ -281,8 +299,8 @@ struct HistoryPage: View {
     ) -> some View {
         let series: [(key: String, title: String, tint: Color, value: (HistorySample) -> Double?)] = [
             ("mac", "Mac", Theme.mac, { $0.systemPower }),
-            ("wall", "Charger", Theme.accent, { $0.wallPower }),
-            ("battery", "Battery", Theme.warn, { $0.batteryPower }),
+            ("wall", String(localized: "Charger"), Theme.accent, { $0.wallPower }),
+            ("battery", String(localized: "Battery"), Theme.warn, { $0.batteryPower }),
         ]
         let all = samples.flatMap { s in series.compactMap { $0.value(s) } }
         let step: Double = ((all.max() ?? 0) - min(all.min() ?? 0, 0)) > 40 ? 20 : 10
@@ -290,8 +308,8 @@ struct HistoryPage: View {
         let high = (((all.max() ?? 1) + 3) / step).rounded(.up) * step
         return Panel {
             VStack(alignment: .leading, spacing: 12) {
-                PanelHeader(title: "Power", symbol: "bolt") {
-                    Text(hovered.map { $0.formatted(.dateTime.hour().minute()) } ?? "Now")
+                PanelHeader(title: String(localized: "Power"), symbol: "bolt") {
+                    Text(hovered.map { $0.formatted(.dateTime.hour().minute()) } ?? String(localized: "Now"))
                 }
                 Chart {
                     RuleMark(y: .value("Zero", 0))
@@ -337,7 +355,7 @@ struct HistoryPage: View {
                             .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("\(hidden ? "Show" : "Hide") \(item.title)")
+                        .accessibilityLabel(hidden ? Text("Show \(item.title)") : Text("Hide \(item.title)"))
                     }
                 }
                 .padding(.leading, -9)
@@ -353,7 +371,7 @@ struct HistoryPage: View {
 
     private func readout(_ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(hovered.map { $0.formatted(.dateTime.hour().minute()) } ?? "Now")
+            Text(hovered.map { $0.formatted(.dateTime.hour().minute()) } ?? String(localized: "Now"))
             Text(value).font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary).monospacedDigit()
         }
     }
@@ -467,13 +485,17 @@ private struct EventPins: View {
             guard before != after else { return nil }
             let title =
                 after == 0
-                ? "Unplugged"
+                ? String(localized: "Unplugged")
                 : before == 0
-                    ? "Plugged in"
+                    ? String(localized: "Plugged in")
                     : after == 1
-                        ? (limit.map { sample.percent >= $0 - 1 ? "Reached \($0)%" : "Resting" } ?? "Resting")
-                        : "Charging again"
-            return Event(id: sample.date, title: title, percent: sample.percent, isAccent: title.hasPrefix("Reached"))
+                        ? (limit.map {
+                            sample.percent >= $0 - 1
+                                ? String(localized: "Reached \($0)%") : String(localized: "Resting")
+                        } ?? String(localized: "Resting"))
+                        : String(localized: "Charging again")
+            let reached = after == 1 && before != 0 && limit.map { sample.percent >= $0 - 1 } == true
+            return Event(id: sample.date, title: title, percent: sample.percent, isAccent: reached)
         }
     }
 

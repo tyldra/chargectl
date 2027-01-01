@@ -13,7 +13,8 @@ enum WidgetExtension {
     ///
     /// A process is stale when it runs from somewhere other than this app's bundle (the Trash, an
     /// old build), or, on the first launch of a new version, when it started before this launch:
-    /// an update in place keeps the path but replaces the files under the running process.
+    /// an update in place keeps the path but replaces the files under the running process. The first
+    /// launch in another language counts too: a process keeps the language it started in.
     static func replaceStale() {
         #if DEBUG
             // A development build would take the widgets over from the installed app.
@@ -21,8 +22,12 @@ enum WidgetExtension {
         #else
             let defaults = UserDefaults.standard
             let version = DaemonIdentity.version
-            let updated = defaults.string(forKey: PreferenceKey.lastLaunchedVersion) != version
+            let language = AppLanguage.current.rawValue
+            let updated =
+                defaults.string(forKey: PreferenceKey.lastLaunchedVersion) != version
+                || defaults.string(forKey: PreferenceKey.lastLanguage) != language
             defaults.set(version, forKey: PreferenceKey.lastLaunchedVersion)
+            defaults.set(language, forKey: PreferenceKey.lastLanguage)
             let ours = Bundle.main.builtInPlugInsURL?
                 .appendingPathComponent("ChargectlWidgets.appex/Contents/MacOS/ChargectlWidgets")
                 .resolvingSymlinksInPath().path

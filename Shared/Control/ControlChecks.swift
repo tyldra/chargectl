@@ -6,7 +6,10 @@ nonisolated struct ControlCheck: Sendable {
     /// Consecutive readings (5 s apart) before the problem is reported.
     static let readings = 6
     static let message =
-        "Cutting wall power has no effect: the battery keeps charging. A macOS or firmware update may have changed how charging is controlled."
+        String(
+            localized:
+                "Cutting wall power has no effect: the battery keeps charging. A macOS or firmware update may have changed how charging is controlled."
+        )
 
     private var mismatches = 0
     private(set) var problem: String?

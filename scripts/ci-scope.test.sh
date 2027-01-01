@@ -101,6 +101,7 @@ expect 'tests=UninstallCleanupTests' suites scripts/uninstall.sh
 expect 'tests=all' suites Assets/new-thing.json
 # App and Widgets are not in the test target.
 expect 'tests=none' suites App/Updater.swift Widgets/Views/WidgetViews.swift Daemon/main.swift
+expect 'tests=TranslationTests' suites App/Resources/Localizable.xcstrings App/Updater.swift
 includes AppReleaseTests Shared/Update/AppRelease.swift
 # DaemonIdentity compares helper versions with AppRelease, so its tests run too.
 includes FeatureTests Shared/Update/AppRelease.swift

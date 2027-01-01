@@ -25,24 +25,29 @@ nonisolated enum StatusEvent: Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .limitReached(let limit): "Charged to \(limit)%"
-        case .jobFinished(let job): "\(job.prefix(1).uppercased() + job.dropFirst()) finished"
-        case .tooWarm: "Charging paused"
-        case .helperStopped: "Charge control stopped"
-        case .weakCharger: "Charger too weak"
-        case .controlNotWorking: "Charge control isn't working"
+        case .limitReached(let limit): String(localized: "Charged to \(limit)%")
+        case .jobFinished(let job): String(localized: "\(job.prefix(1).uppercased() + job.dropFirst()) finished")
+        case .tooWarm: String(localized: "Charging paused")
+        case .helperStopped: String(localized: "Charge control stopped")
+        case .weakCharger: String(localized: "Charger too weak")
+        case .controlNotWorking: String(localized: "Charge control isn't working")
         }
     }
 
     var body: String {
         switch self {
-        case .limitReached: "Chargectl stopped charging; your Mac runs on the charger."
-        case .jobFinished: "Chargectl is back to your limit."
-        case .tooWarm: "The battery is warm. Charging resumes when it cools down."
+        case .limitReached: String(localized: "Chargectl stopped charging; your Mac runs on the charger.")
+        case .jobFinished: String(localized: "Chargectl is back to your limit.")
+        case .tooWarm: String(localized: "The battery is warm. Charging resumes when it cools down.")
         case .helperStopped(let reason): reason
         case .weakCharger(let watts):
-            (watts.map { "This \($0) W charger" } ?? "This charger")
-                + " can't keep up: the battery is running down while plugged in."
+            watts.map {
+                String(
+                    localized:
+                        "This \($0) W charger can't keep up: the battery is running down while plugged in.")
+            }
+                ?? String(
+                    localized: "This charger can't keep up: the battery is running down while plugged in.")
         case .controlNotWorking: ControlCheck.message
         }
     }

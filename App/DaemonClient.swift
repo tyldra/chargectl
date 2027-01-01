@@ -8,9 +8,9 @@ enum DaemonClientError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable(let reason): "The helper is not reachable: \(reason)"
-        case .timedOut: "The helper did not answer in time."
-        case .rejected(let message): message
+        case .unavailable(let reason): String(localized: "The helper is not reachable: \(reason)")
+        case .timedOut: String(localized: "The helper did not answer in time.")
+        case .rejected(let message): HelperText.localized(message)
         }
     }
 }

@@ -21,6 +21,8 @@ enum PreferenceKey {
     static let calibrationTipDismissed = "calibrationTipDismissed"
     /// The version that last started; a different one means Chargectl was updated.
     static let lastLaunchedVersion = "lastLaunchedVersion"
+    /// The language that last started; after a change the widgets' process is started again.
+    static let lastLanguage = "lastLanguage"
     /// The version the dashboard last opened with; a newer one says "Updated to" in the status island.
     static let lastDashboardVersion = "lastDashboardVersion"
     /// When the updater last heard from GitHub.
@@ -39,7 +41,13 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     case dark
 
     var id: Self { self }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .system: String(localized: "System")
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
+        }
+    }
 
     /// nil follows the system.
     var nsAppearance: NSAppearance? {
@@ -76,22 +84,22 @@ enum TemperatureUnit: String, CaseIterable, Identifiable {
 
     func format(_ celsius: Double?, decimals: Int = 1) -> String {
         guard let celsius else { return "–" }
-        return String(format: "%.\(decimals)f %@", value(celsius), symbol)
+        return String(format: "%.\(decimals)f %@", locale: .current, value(celsius), symbol)
     }
 }
 
 enum Format {
     static func watts(_ watts: Double?) -> String {
         guard let watts else { return "–" }
-        return String(format: "%.1f W", watts)
+        return String(format: "%.1f W", locale: .current, watts)
     }
 
     static func signedWatts(_ watts: Double) -> String {
-        String(format: "%+.1f W", watts)
+        String(format: "%+.1f W", locale: .current, watts)
     }
 
     static func percent(_ fraction: Double?) -> String {
         guard let fraction else { return "–" }
-        return String(format: "%.1f%%", fraction * 100)
+        return String(format: "%.1f%%", locale: .current, fraction * 100)
     }
 }

@@ -96,3 +96,19 @@ helper. Update them when the app's look changes:
     --platform macOS --rendition Default --width 103 --height 103 --scale 2
   magick /tmp/icon.png -background none -gravity center -extent 256x256 docs/assets/icon.png
   ```
+
+## Translations
+
+The text lives in `App/Resources/*.xcstrings`, which Xcode opens as a table with a
+column for each language. To correct a word, change it there and open a pull
+request, or open an issue with the screen, the current words and better ones.
+
+- Use the words macOS uses in that language, such as its names for System
+  Settings and Login Items.
+- Keep placeholders such as `%@` and `%lld`, and the `**` marks around figures.
+- New text in the code needs every language. `TranslationTests` fails on a missing
+  one.
+- The helper writes English. `Shared/HelperText.swift` lists its messages, so the
+  app can show them translated; add a new one there.
+- To see a language without changing your Mac, run the debug app with
+  `--demo -AppleLanguages "(de)"`.

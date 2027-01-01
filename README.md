@@ -125,6 +125,8 @@ switch options and drag the white marker to change the limit.
   limit (beta) that learns how much charge you use.
 - **See what's happening.** Live power for the charger, the Mac and the battery,
   24 hours of history, health over years, widgets and Control Center controls.
+- **In your language.** English, Simplified and Traditional Chinese, Japanese,
+  Korean, German, French, Spanish and Brazilian Portuguese.
 - **Updates and removal that leave nothing behind.** Signed automatic updates,
   and Uninstall restores normal charging and removes every file Chargectl added.
 
