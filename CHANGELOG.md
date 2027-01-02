@@ -25,6 +25,14 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+**Chargectl now speaks eight more languages, from Simplified Chinese to Brazilian Portuguese, and comes as a disk image too.**
+
+### Action needed
+
+None. This release needs no changes from you.
+
 ### Added
 
 - A disk image, `Chargectl.dmg`: open it and drag Chargectl into Applications. The zip, `install.sh` and Homebrew stay as they are. ([#220](https://github.com/tyldra/chargectl/pull/220))
@@ -34,7 +42,7 @@ section after 0.3.12 without Action needed.
 ### Changed
 
 - The update prompt lists what the new version brings and shows how much of it is downloaded, also in Settings and the menu bar panel. **Cancel** stops the download. ([#232](https://github.com/tyldra/chargectl/pull/232))
-- The smart limit recognizes travel words in calendar events in these languages too. ([#231](https://github.com/tyldra/chargectl/pull/231))
+- The smart limit recognizes travel words in calendar events in these languages too. ([#231](https://github.com/tyldra/chargectl/pull/231), reported by @JohnnyCccF in #218)
 
 ### Fixed
 
@@ -802,7 +810,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/tyldra/chargectl/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/tyldra/chargectl/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/tyldra/chargectl/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/tyldra/chargectl/compare/v0.4.2...v0.4.3
