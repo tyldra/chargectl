@@ -18,6 +18,14 @@ nonisolated struct DaemonStatus: Codable, Equatable, Sendable {
     var skippedFullBy: Date? = nil
     /// The smart limit's level and what it learned. Helpers before 0.3.0 do not send it.
     var smartLimit: SmartLimit.Status? = nil
+
+    /// The settings the helper works to now: while the smart limit is on, its level is the limit,
+    /// never above the user's.
+    var currentSettings: ChargeSettings {
+        var current = settings
+        if settings.smartLimit, let target = smartLimit?.target { current.limit = min(settings.limit, target) }
+        return current
+    }
 }
 
 nonisolated struct HistorySample: Codable, Equatable, Sendable {

@@ -187,6 +187,8 @@ struct MenuContent: View {
 
     @ViewBuilder private func jobs(_ settings: ChargeSettings) -> some View {
         let mode = model.status?.mode ?? .automatic
+        // Discharge runs down to the smart limit's level, and the other jobs go back to it.
+        let settings = model.status?.currentSettings ?? settings
         if mode == .automatic {
             let canDischarge = (model.battery?.percent ?? 0) > settings.limit
             HStack(spacing: 8) {
@@ -216,6 +218,7 @@ struct MenuContent: View {
                 .help("Opens Chargectl to confirm a calibration")
             }
             .buttonStyle(JobButtonStyle())
+            .disabled(!settings.isEnabled)
         } else {
             let percent = model.battery?.percent ?? 0
             let (title, detail, progress, color): (String, String, Double, Color) =

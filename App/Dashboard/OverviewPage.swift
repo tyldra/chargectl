@@ -111,7 +111,7 @@ struct OverviewPage: View {
 
     @ViewBuilder private var actions: some View {
         let mode = model.status?.mode ?? .automatic
-        let limit = model.settings?.limit ?? 80
+        let limit = model.status?.currentSettings.limit ?? 80
         Group {
             if mode == .automatic {
                 HStack(spacing: 8) {
@@ -148,7 +148,7 @@ struct OverviewPage: View {
         }
         .buttonStyle(SoftButtonStyle())
         .fixedSize()
-        .disabled(!model.isControllable)
+        .disabled(!model.isControllable || model.settings?.isEnabled == false)
         .animation(.easeInOut(duration: 0.25), value: model.status?.mode)
         .confirmationDialog("Calibrate the battery?", isPresented: $confirmingCalibration) {
             Button("Calibrate") { model.perform(.calibrate) }

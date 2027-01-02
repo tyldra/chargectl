@@ -1,7 +1,7 @@
 import Foundation
 import IOKit
 
-nonisolated enum BatteryReadError: Error, CustomStringConvertible {
+nonisolated enum BatteryReadError: LocalizedError, CustomStringConvertible {
     case noBattery
     case unreadable
 
@@ -11,6 +11,8 @@ nonisolated enum BatteryReadError: Error, CustomStringConvertible {
         case .unreadable: "the battery registry entry could not be read"
         }
     }
+
+    var errorDescription: String? { description }
 }
 
 /// Reads the battery from the IORegistry and power figures from the SMC. Needs no privileges.

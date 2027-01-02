@@ -125,7 +125,7 @@ struct DischargeIntent: AppIntent {
     static let description = IntentDescription("Runs the Mac on its battery until the charge is down to the limit.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let limit = try await IntentHelper.status().settings.limit
+        let limit = try await IntentHelper.status().currentSettings.limit
         try await IntentHelper.perform(.discharge)
         return .result(dialog: "Discharging to \(limit)%.")
     }
