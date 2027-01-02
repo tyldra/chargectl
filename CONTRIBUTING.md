@@ -58,13 +58,14 @@ Chargectl you have, and that build then controls how your Mac charges.
   need [one more step](docs/development.md#when-you-change-the-app).
 - If users will notice, add a line to `CHANGELOG.md` under Unreleased: what they
   now see ("Widgets no longer go blank after an update", not "kill the stale
-  process"), ending in the pull request link and `by @your-handle
-  `. CI asks for it on every `feat`, `fix` and `perf`; if users won't notice, write
+  process"), ending in the pull request link and `by @your-handle`. CI asks for
+  it on every `feat`, `fix` and `perf`; if users won't notice, write
   `No changelog: <reason>` in the description.
 - Title it `type(scope): summary`, such as
-  `fix(helper): reconnect wall power on stop`: one change by its effect, lowercase, at most 64 characters. It becomes
-  the commit. The types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf
-  `, `test`, `build`, `ci`, `chore` and `revert`; `!` marks a breaking change
+  `fix(helper): reconnect wall power on stop`: one change by its effect,
+  lowercase, at most 64 characters. It becomes the commit. The types are `feat`,
+  `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and
+  `revert`; `!` marks a breaking change
   ([Conventional Commits](https://www.conventionalcommits.org/)).
 - Link the issue with `Closes #<number>`, `Refs` for part of it, or `Based on`
   when you continue someone's pull request. The release credits people from
