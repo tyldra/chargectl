@@ -263,7 +263,7 @@ struct MenuContent: View {
                 ProgressView().controlSize(.small)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 12.5, weight: .medium))
-                    Text(detail).font(.system(size: 11)).foregroundStyle(.tertiary)
+                    Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
                     if progress > 0 {
                         MiniBar(fraction: min(max(progress, 0.08), 1), color: color).padding(.top, 4)
                     }
@@ -369,6 +369,8 @@ private struct MenuLimitBar: View {
     let isDraining: Bool
     let setLimit: (Int) -> Void
     @State private var dragged: Int?
+    /// The panel opens with the focus here, so the ring waits until the keyboard is used.
+    @State private var usesKeyboard = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -396,6 +398,9 @@ private struct MenuLimitBar: View {
                         .fill(Color.primary)
                         .frame(width: dragged != nil || focused ? 5 : 4, height: 20)
                         .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                        .overlay {
+                            FocusRing(shape: RoundedRectangle(cornerRadius: 6), isFocused: focused && usesKeyboard)
+                        }
                         .offset(x: x(shown) - 2)
                 }
                 if let label = shown.map({ String(localized: "Limit \($0)%") })
@@ -429,18 +434,18 @@ private struct MenuLimitBar: View {
         .frame(height: 38)
         .focusable(limit != nil)
         .focused($focused)
+        .onAppear { usesKeyboard = false }
+        .onChange(of: focused) { if !focused { usesKeyboard = true } }
         .focusEffectDisabled()
         .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
             guard let limit else { return .ignored }
+            usesKeyboard = true
             let step = press.modifiers.contains(.shift) ? 5 : 1
             let value = limit + (press.key == .rightArrow ? step : -step)
             setLimit(min(max(value, ChargeSettings.limitRange.lowerBound), ChargeSettings.limitRange.upperBound))
             return .handled
         }
-        .onHover { hovering in
-            guard limit != nil else { return }
-            if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-        }
+        .pointerStyle(limit == nil ? nil : .link)
         .accessibilityElement()
         .accessibilityLabel("Charge limit")
         .accessibilityValue(shown.map { "limit \($0) percent, battery at \(percent) percent" } ?? "\(percent) percent")

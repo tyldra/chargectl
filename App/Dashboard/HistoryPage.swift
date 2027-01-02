@@ -289,7 +289,7 @@ struct HistoryPage: View {
                         : "Heat guard is off, so charging never pauses for heat."
                 )
                 .font(.system(size: 11.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             }
         }
     }
@@ -569,7 +569,7 @@ private struct CollectingHistory: View {
                             Image(systemName: "clock")
                         }
                         .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .monospacedDigit()
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)

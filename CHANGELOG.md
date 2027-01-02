@@ -38,6 +38,9 @@ section after 0.3.12 without Action needed.
 
 ### Fixed
 
+- Switches work with the keyboard and VoiceOver, and the limit and time sliders show when they have focus. ([#226](https://github.com/tyldra/chargectl/pull/226))
+- ⌘, opens Settings from the app’s menu. ([#226](https://github.com/tyldra/chargectl/pull/226))
+- Explanations under settings are easier to read: their text is darker in light mode and lighter in dark mode. ([#226](https://github.com/tyldra/chargectl/pull/226))
 - Stopping `install.sh` while it replaces your copy, with Ctrl-C or by closing Terminal, no longer leaves the Mac without Chargectl: the copy you had goes back. ([#221](https://github.com/tyldra/chargectl/pull/221))
 - Removing the helper or uninstalling stops when wall power cannot be reconnected, and says what to do. Before, both went on and left the Mac running on its battery with nothing to reconnect it. `scripts/uninstall.sh` does the same. ([#224](https://github.com/tyldra/chargectl/pull/224), [#227](https://github.com/tyldra/chargectl/pull/227))
 - Uninstalling puts your own macOS charge limit back even when the helper is not running. ([#224](https://github.com/tyldra/chargectl/pull/224))

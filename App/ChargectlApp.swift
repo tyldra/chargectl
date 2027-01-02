@@ -56,6 +56,12 @@ struct ChargectlApp: App {
         .defaultLaunchBehavior(Setup.isDemo || !(showInMenuBar || Setup.isNeeded) ? .presented : .suppressed)
         .restorationBehavior(.disabled)
         .handlesExternalEvents(matching: [WindowID.dashboard])
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { NSWorkspace.shared.open(WindowID.settingsURL) }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+        }
     }
 }
 
@@ -64,6 +70,7 @@ enum WindowID {
     static let welcome = "welcome"
     /// Opening these URLs shows a window, also when no SwiftUI view is on screen to call openWindow.
     static let dashboardURL = URL(string: "chargectl://dashboard")!
+    static let settingsURL = URL(string: "chargectl://dashboard/settings")!
     static let welcomeURL = URL(string: "chargectl://welcome")!
 }
 

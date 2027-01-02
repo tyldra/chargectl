@@ -47,7 +47,7 @@ struct LongTermHealth: View {
                             "Chargectl saves a summary of each day. Health changes slowly; the chart says the most after a few weeks."
                         )
                         .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity, minHeight: 120)

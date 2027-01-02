@@ -171,10 +171,11 @@ struct PanelHeader<Trailing: View>: View {
                 .foregroundStyle(.tertiary)
                 .frame(width: 15)
             Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             trailing
                 .font(.system(size: 12))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
     }
 }
@@ -187,6 +188,33 @@ extension PanelHeader where Trailing == EmptyView {
 
 // MARK: Controls
 
+extension EnvironmentValues {
+    /// The title of the SettingRow a control sits in, which is the name of a switch without a label.
+    @Entry var settingTitle: String?
+    /// Set where a whole area is blocked and already looks it, so its controls do not fade again.
+    @Entry var isInBlockedArea = false
+}
+
+extension View {
+    /// Keeps the pointer, the keyboard and VoiceOver out, without changing how the area looks.
+    func blocked(_ isBlocked: Bool) -> some View {
+        disabled(isBlocked).transformEnvironment(\.isInBlockedArea) { if isBlocked { $0 = true } }
+    }
+}
+
+/// Around the part of a custom slider the arrow keys move, in the color of the system's own ring.
+struct FocusRing<S: InsettableShape>: View {
+    let shape: S
+    let isFocused: Bool
+
+    var body: some View {
+        shape.strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 3)
+            .padding(-5)
+            .opacity(isFocused ? 1 : 0)
+            .allowsHitTesting(false)
+    }
+}
+
 /// The switch used across the app: a capsule that turns green with a soft glow, and a knob
 /// that stretches while pressed.
 struct GlowSwitchStyle: ToggleStyle {
@@ -196,13 +224,42 @@ struct GlowSwitchStyle: ToggleStyle {
 
     private struct SwitchBody: View {
         let configuration: Configuration
-        @State private var isPressed = false
-        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.settingTitle) private var settingTitle
 
         var body: some View {
-            let on = configuration.isOn
             HStack(spacing: 12) {
                 configuration.label
+                // A button, so the switch takes keyboard focus and the space bar like the system's.
+                Button {
+                    configuration.isOn.toggle()
+                } label: {
+                    EmptyView()
+                }
+                .buttonStyle(TrackStyle(on: configuration.isOn))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) {
+                    if let settingTitle { Text(settingTitle) } else { configuration.label }
+                }
+            }
+        }
+    }
+
+    private struct TrackStyle: ButtonStyle {
+        let on: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            Track(on: on, isPressed: configuration.isPressed)
+        }
+
+        private struct Track: View {
+            let on: Bool
+            let isPressed: Bool
+            @Environment(\.isEnabled) private var isEnabled
+            @Environment(\.isInBlockedArea) private var isInBlockedArea
+
+            var body: some View {
                 ZStack(alignment: on ? .trailing : .leading) {
                     Capsule()
                         .fill(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color.primary.opacity(0.14)))
@@ -217,15 +274,10 @@ struct GlowSwitchStyle: ToggleStyle {
                 .frame(width: 38, height: 22)
                 .animation(.spring(response: 0.3, dampingFraction: 0.7), value: on)
                 .animation(.easeOut(duration: 0.15), value: isPressed)
-                .opacity(isEnabled ? 1 : 0.45)
-                .onTapGesture { configuration.isOn.toggle() }
-                .onLongPressGesture(minimumDuration: 0, maximumDistance: 20) {
-                } onPressingChanged: {
-                    isPressed = $0
-                }
+                .opacity(isEnabled || isInBlockedArea ? 1 : 0.45)
+                .contentShape(Capsule())
+                .contentShape(.focusEffect, Capsule())
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
         }
     }
 }
@@ -343,6 +395,7 @@ struct SoftButtonStyle: ButtonStyle {
         let large: Bool
         @State private var isHovered = false
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.isInBlockedArea) private var isInBlockedArea
         @Environment(\.colorScheme) private var scheme
 
         var body: some View {
@@ -364,7 +417,7 @@ struct SoftButtonStyle: ButtonStyle {
                     y: kind == .ok ? 0 : 1
                 )
                 .scaleEffect(configuration.isPressed ? 0.97 : 1)
-                .opacity(isEnabled ? 1 : 0.45)
+                .opacity(isEnabled || isInBlockedArea ? 1 : 0.45)
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
                 .contentShape(shape)
                 .onHover { isHovered = $0 }

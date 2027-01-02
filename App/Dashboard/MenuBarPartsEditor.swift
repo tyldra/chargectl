@@ -46,7 +46,7 @@ struct MenuBarPartsEditor: View {
                 Text("What it shows").font(.system(size: 13, weight: .medium))
                 Text("Turn parts on, and drag them into the order you want.")
                     .font(.system(size: 12))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             VStack(spacing: 0) {
                 ForEach(Array(layout.entries.enumerated()), id: \.element.id) { index, entry in
@@ -134,7 +134,7 @@ private struct PartRow: View {
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(part.title).font(.system(size: 13, weight: .medium))
-                Text(part.detail).font(.system(size: 11.5)).foregroundStyle(.tertiary).lineLimit(1)
+                Text(part.detail).font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Group {
