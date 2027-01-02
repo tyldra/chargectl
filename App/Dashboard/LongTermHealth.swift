@@ -14,6 +14,15 @@ struct LongTermHealth: View {
         case year = "1Y"
         case all = "All"
 
+        var title: String {
+            switch self {
+            case .month: String(localized: "1M", comment: "One month")
+            case .threeMonths: String(localized: "3M", comment: "Three months")
+            case .year: String(localized: "1Y", comment: "One year")
+            case .all: String(localized: "All", comment: "All entries, or all time")
+            }
+        }
+
         var days: Int? {
             switch self {
             case .month: 30
@@ -28,8 +37,8 @@ struct LongTermHealth: View {
         let points = self.points
         Panel(padding: 22) {
             VStack(alignment: .leading, spacing: 16) {
-                PanelHeader(title: "Battery health over time", symbol: "heart.text.square") {
-                    SlidingSegments(options: Span.allCases.map { ($0, $0.rawValue) }, selection: $range, compact: true)
+                PanelHeader(title: String(localized: "Battery health over time"), symbol: "heart.text.square") {
+                    SlidingSegments(options: Span.allCases.map { ($0, $0.title) }, selection: $range, compact: true)
                 }
                 if points.count < 2 {
                     VStack(spacing: 6) {
@@ -51,17 +60,20 @@ struct LongTermHealth: View {
                 if let latest = points.last {
                     HStack(spacing: 0) {
                         stat(
-                            "Health", latest.health.map { String(format: "%.1f%%", $0 * 100) } ?? "–",
+                            String(localized: "Health"),
+                            latest.health.map { String(format: "%.1f%%", locale: .current, $0 * 100) } ?? "–",
                             healthChange(points))
-                        stat("Cycles", "\(latest.cycleCount)", cycleChange(points))
-                        stat("At 90% or more", highChargeAverage(points), "a day, on average")
-                        stat("Warmest", warmest(points).0, warmest(points).1)
+                        stat(String(localized: "Cycles"), "\(latest.cycleCount)", cycleChange(points))
+                        stat(
+                            String(localized: "At 90% or more"), highChargeAverage(points),
+                            String(localized: "a day, on average"))
+                        stat(String(localized: "Warmest"), warmest(points).0, warmest(points).1)
                         let savings = BatteryWear.savings(points)
                         stat(
-                            "Ageing avoided", Self.avoided(savings),
+                            String(localized: "Ageing avoided"), Self.avoided(savings),
                             savings.map {
-                                "estimate, \(Int(($0.lessWear * 100).rounded()))% less wear"
-                            } ?? "estimate, after a day"
+                                String(localized: "estimate, \(Int(($0.lessWear * 100).rounded()))% less wear")
+                            } ?? String(localized: "estimate, after a day")
                         )
                         .help(
                             "Estimated from the charge and temperature each minute, against macOS charging to 100% whenever it is plugged in. Batteries age faster at a high charge and when warm."
@@ -175,39 +187,45 @@ struct LongTermHealth: View {
     /// Days or months of macOS's default ageing avoided.
     static func avoided(_ savings: BatteryWear.Savings?) -> String {
         guard let days = savings?.daysAvoided else { return "–" }
-        if days < 1 { return String(format: "%.0f h", days * 24) }
-        if days < 60 { return String(format: "%.0f d", days) }
-        return String(format: "%.1f mo", days / 30)
+        if days < 1 { return String(format: "%.0f h", locale: .current, days * 24) }
+        if days < 60 {
+            return String(localized: "\(String(format: "%.0f", locale: .current, days)) d", comment: "Days")
+        }
+        return String(localized: "\(String(format: "%.1f", locale: .current, days / 30)) mo", comment: "Months")
     }
 
     private func healthChange(_ points: [DailySample]) -> String {
         guard let first = points.first?.health, let last = points.last?.health, points.count > 1 else {
-            return "of its capacity when new"
+            return String(localized: "of its capacity when new")
         }
         let change = (last - first) * 100
         let since = points[0].day.formatted(.dateTime.month(.abbreviated).day())
-        return abs(change) < 0.05 ? "unchanged since \(since)" : String(format: "%+.1f since %@", change, since)
+        return abs(change) < 0.05
+            ? String(localized: "unchanged since \(since)")
+            : String(localized: "\(String(format: "%+.1f", locale: .current, change)) since \(since)")
     }
 
     private func cycleChange(_ points: [DailySample]) -> String {
-        guard let first = points.first, let last = points.last, points.count > 1 else { return "charge cycles" }
+        guard let first = points.first, let last = points.last, points.count > 1 else {
+            return String(localized: "charge cycles")
+        }
         let days = max(1, Calendar.current.dateComponents([.day], from: first.day, to: last.day).day ?? 1)
         let perMonth = Double(last.cycleCount - first.cycleCount) / Double(days) * 30
-        return String(format: "%.1f a month", perMonth)
+        return String(localized: "\(String(format: "%.1f", locale: .current, perMonth)) a month")
     }
 
     private func highChargeAverage(_ points: [DailySample]) -> String {
         let recorded = points.filter { $0.minutesRecorded > 0 }
         guard !recorded.isEmpty else { return "–" }
         let hours = Double(recorded.map(\.minutesHighCharge).reduce(0, +)) / Double(recorded.count) / 60
-        return String(format: "%.1f h", hours)
+        return String(format: "%.1f h", locale: .current, hours)
     }
 
     private func warmest(_ points: [DailySample]) -> (String, String) {
         guard
             let day = points.filter({ $0.maxTemperature != nil }).max(by: { $0.maxTemperature! < $1.maxTemperature! }),
             let temperature = day.maxTemperature
-        else { return ("–", "no readings yet") }
+        else { return ("–", String(localized: "no readings yet")) }
         return (unit.format(temperature, decimals: 0), day.day.formatted(.dateTime.month(.abbreviated).day()))
     }
 }

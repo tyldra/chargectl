@@ -7,6 +7,15 @@ import WidgetKit
 
 @main
 struct ChargectlWidgets: WidgetBundle {
+    /// The widgets run in their own process; they follow the language chosen in the app.
+    init() {
+        if let languages = UserDefaults(suiteName: DaemonIdentity.appIdentifier)?
+            .stringArray(forKey: LanguageOverride.key)
+        {
+            LanguageOverride.use(languages)
+        }
+    }
+
     var body: some Widget {
         ChargeWidget()
         PowerWidget()
@@ -271,8 +280,9 @@ struct FullByControl: ControlWidget {
             } valueLabel: { isOn in
                 Label(
                     isOn
-                        ? (state.next.map { $0.formatted(.dateTime.weekday(.abbreviated).hour().minute()) } ?? "On")
-                        : "Off",
+                        ? (state.next.map { $0.formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
+                            ?? String(localized: "On"))
+                        : String(localized: "Off"),
                     systemImage: "clock")
             }
         }

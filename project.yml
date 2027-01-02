@@ -5,6 +5,7 @@ options:
   deploymentTarget:
     macOS: '27.0'
   createIntermediateGroups: true
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: '5.0'
@@ -22,6 +23,8 @@ settings:
     # Keeps compiled files by their inputs in DerivedData/CompilationCache.noindex, so a rebuild
     # after a checkout or a clean compiles only what changed. CI keeps that folder between runs.
     COMPILATION_CACHE_ENABLE_CACHING: YES
+    # Lists the text in the code for the String Catalogs in App/Resources.
+    SWIFT_EMIT_LOC_STRINGS: YES
     # SHA-1 of the certificate releases are signed with when there is no Apple team; the helper
     # and the updater then accept only code signed with it. Empty: ad hoc.
     CHARGECTL_RELEASE_CERT: ''
@@ -92,6 +95,8 @@ targets:
       # The Shortcuts actions widget buttons and controls run, and the helper connection.
       - path: App/Intents.swift
       - path: App/DaemonClient.swift
+      # One catalog for the app and the widgets.
+      - path: App/Resources/Localizable.xcstrings
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tyldra.chargectl.widgets

@@ -61,13 +61,15 @@ nonisolated struct FullBySchedule: Codable, Equatable, Sendable {
     var summary: String {
         let time = String(format: "%d:%02d", hour, minute)
         if let once {
-            return "once, \(once.formatted(.dateTime.weekday(.abbreviated).hour().minute()))"
+            return String(localized: "once, \(once.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
         }
-        if weekdays == Self.everyDay { return "every day at \(time)" }
-        if weekdays == Self.weekdaysOnly { return "weekdays at \(time)" }
-        let names = Calendar(identifier: .gregorian).shortWeekdaySymbols
+        if weekdays == Self.everyDay { return String(localized: "every day at \(time)") }
+        if weekdays == Self.weekdaysOnly { return String(localized: "weekdays at \(time)") }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = .current
+        let names = calendar.shortWeekdaySymbols
         // A day outside 1...7 can only come from a damaged settings file; it is left out, not trusted.
         let days = weekdays.filter { (1...7).contains($0) }.sorted().map { names[$0 - 1] }.joined(separator: ", ")
-        return "\(days) at \(time)"
+        return String(localized: "\(days) at \(time)")
     }
 }

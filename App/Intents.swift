@@ -47,14 +47,18 @@ enum IntentHelper {
         let message: String
         switch error {
         case DaemonClientError.unavailable:
-            message = "Chargectl’s helper isn’t running. Open Chargectl to install it."
+            message = String(localized: "Chargectl’s helper isn’t running. Open Chargectl to install it.")
         case DaemonClientError.timedOut:
             message =
                 changing
-                ? "Chargectl’s helper didn’t answer in time. The change may still apply; open Chargectl to check."
-                : "Chargectl’s helper didn’t answer in time. Try again in a moment."
+                ? String(
+                    localized:
+                        "Chargectl’s helper didn’t answer in time. The change may still apply; open Chargectl to check."
+                )
+                : String(localized: "Chargectl’s helper didn’t answer in time. Try again in a moment.")
         case is DecodingError:
-            message = "Chargectl’s helper sent an answer this version can’t read. Open Chargectl to update it."
+            message = String(
+                localized: "Chargectl’s helper sent an answer this version can’t read. Open Chargectl to update it.")
         default:
             message = error.localizedDescription
         }
@@ -156,7 +160,7 @@ struct ChargeFullByIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
         guard let schedule = FullBySchedule.once(hour: parts.hour ?? 8, minute: parts.minute ?? 0, after: .now) else {
-            throw ChargectlIntentError(message: "That time could not be scheduled.")
+            throw ChargectlIntentError(message: String(localized: "That time could not be scheduled."))
         }
         _ = try await IntentHelper.update { $0.fullBy = schedule }
         let when = schedule.once?.formatted(.dateTime.weekday(.wide).hour().minute()) ?? ""
@@ -230,7 +234,8 @@ struct GetBatteryStatusIntent: AppIntent {
             // The charge comes from IOKit; without the SMC only some other readings are missing.
             battery = try await MainActor.run { try BatteryReader(smc: try? SMC()).read() }
         } catch {
-            throw ChargectlIntentError(message: "The battery could not be read: \(error.localizedDescription)")
+            throw ChargectlIntentError(
+                message: String(localized: "The battery could not be read: \(error.localizedDescription)"))
         }
         // The charge is the answer; what Chargectl is doing is added only when the helper answers.
         let activity = (try? await IntentHelper.client.status())?.activity.summary

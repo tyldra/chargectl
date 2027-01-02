@@ -144,7 +144,7 @@ reached() {
 # suites <path>...: "all", "none", or the test suites the paths reach. A test file
 # reaches its own suite. A Shared or Daemon file reaches every suite that names a type
 # it declares or extends, directly or through other files that use it. App and Widgets
-# are not in the test target, so they reach none.
+# are not in the test target, so they reach none, apart from the String Catalogs.
 suites() {
   local picked='' sources=() file test name pattern
   for file in "$@"; do
@@ -164,6 +164,8 @@ suites() {
         fi
         picked="$picked $name"
         ;;
+      # The translations are read from the source tree.
+      App/Resources/*.xcstrings) picked="$picked TranslationTests" ;;
       # The helper's entry point is left out of the test target.
       Daemon/main.swift) ;;
       Shared/*.swift | Daemon/*.swift)

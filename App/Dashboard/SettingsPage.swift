@@ -14,13 +14,15 @@ struct SettingsPage: View {
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var confirmingUninstall = false
     @State private var confirmingRemove = false
+    @State private var language = AppLanguage.chosen
+    @State private var confirmingRestart = false
     private let updater = Updater.shared
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 menuBar.settleIn(0)
-                ColumnRow(spans: [1, 1]) {
+                ColumnRow(spans: [1, 1], tolerance: 96) {
                     VStack(spacing: 14) {
                         appearanceCard.settleIn(1)
                         notifications.settleIn(2)
@@ -47,32 +49,36 @@ struct SettingsPage: View {
     private var menuBar: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Menu bar and startup", symbol: "menubar.rectangle")
+                PanelHeader(title: String(localized: "Menu bar and startup"), symbol: "menubar.rectangle")
                 MenuBarPreview(item: model.menuBarItem, showsItem: showInMenuBar)
                     .padding(.top, 12)
                     .padding(.bottom, 4)
                 SettingRow(
-                    title: "Show in menu bar",
+                    title: String(localized: "Show in menu bar"),
                     detail: Text("Chargectl’s item next to the clock, made of the parts below."),
                     divider: false
                 ) {
-                    toggle($showInMenuBar, on: "Shown in the menu bar", off: "Hidden from the menu bar")
+                    toggle(
+                        $showInMenuBar, on: String(localized: "Shown in the menu bar"),
+                        off: String(localized: "Hidden from the menu bar"))
                 }
                 MenuBarPartsEditor(model: model)
                     .dimmed(!showInMenuBar)
                 SettingRow(
-                    title: "Compact", detail: Text("Less space between the parts."), indented: true
+                    title: String(localized: "Compact"), detail: Text("Less space between the parts."), indented: true
                 ) {
                     toggle(
                         Binding(get: { model.menuBarLayout.isCompact }, set: { model.menuBarLayout.isCompact = $0 }),
-                        on: "Compact menu bar item", off: "Roomy menu bar item")
+                        on: String(localized: "Compact menu bar item"), off: String(localized: "Roomy menu bar item"))
                 }
                 .dimmed(!showInMenuBar)
                 SettingRow(
-                    title: "Open at login",
+                    title: String(localized: "Open at login"),
                     detail: Text("Starts Chargectl when you log in. The helper keeps your limit either way.")
                 ) {
-                    toggle($opensAtLogin, on: "Opens at login", off: "Won’t open at login")
+                    toggle(
+                        $opensAtLogin, on: String(localized: "Opens at login"),
+                        off: String(localized: "Won’t open at login"))
                 }
                 if !showInMenuBar {
                     Label(
@@ -101,12 +107,12 @@ struct SettingsPage: View {
     private var appearanceCard: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Appearance", symbol: "sun.max")
+                PanelHeader(title: String(localized: "Appearance"), symbol: "sun.max")
                 HStack(spacing: 12) {
                     ForEach(AppearanceMode.allCases) { mode in
                         AppearanceTile(mode: mode, isSelected: appearance == mode) {
                             appearance = mode
-                            Confirmations.shared.show("Appearance: \(mode.title)")
+                            Confirmations.shared.show(String(localized: "Appearance: \(mode.title)"))
                         }
                     }
                 }
@@ -115,7 +121,7 @@ struct SettingsPage: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Appearance")
                 SettingRow(
-                    title: "Temperature",
+                    title: String(localized: "Temperature"),
                     detail: Text(
                         "The battery is at \(Text(unit.format(model.battery?.temperature)).foregroundStyle(.secondary)) now."
                     )
@@ -126,10 +132,53 @@ struct SettingsPage: View {
                             get: { unit },
                             set: { value in
                                 unit = value
-                                Confirmations.shared.show("Temperature in \(value.symbol)")
+                                Confirmations.shared.show(String(localized: "Temperature in \(value.symbol)"))
                             }))
                 }
+                languageRow
             }
+        }
+    }
+
+    /// Chargectl reads its language when it starts, so another one needs a restart.
+    private var languageRow: some View {
+        let next = AppLanguage.next
+        return SettingRow(
+            title: String(localized: "Language"),
+            detail: next == .current
+                ? Text("Restarts Chargectl to change.")
+                : Text("Changes to \(next.name) when Chargectl starts again.")
+        ) {
+            Menu {
+                Picker("Language", selection: $language) {
+                    Text("Same as my Mac").tag(AppLanguage?.none)
+                    Divider()
+                    ForEach(AppLanguage.allCases) { Text(verbatim: $0.name).tag(AppLanguage?.some($0)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                HStack(spacing: 6) {
+                    Text(language?.name ?? String(localized: "Same as my Mac"))
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
+                }
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(SoftButtonStyle(small: true))
+            .fixedSize()
+            .accessibilityLabel("Language")
+            .accessibilityValue(language?.name ?? String(localized: "Same as my Mac"))
+        }
+        .onChange(of: language) { _, choice in
+            AppLanguage.chosen = choice
+            confirmingRestart = AppLanguage.next != .current
+        }
+        .alert("Restart Chargectl to use \(next.name)?", isPresented: $confirmingRestart) {
+            Button("Restart") { AppLanguage.restart() }.keyboardShortcut(.defaultAction)
+            Button("Later", role: .cancel) {}
+        } message: {
+            Text("Your limit stays in place while it restarts.")
         }
     }
 
@@ -138,27 +187,37 @@ struct SettingsPage: View {
     private var notifications: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Notifications", symbol: "bell")
+                PanelHeader(title: String(localized: "Notifications"), symbol: "bell")
                 SettingRow(
-                    title: "Problems",
+                    title: String(localized: "Problems"),
                     detail: Text(
                         "The helper stops, cutting wall power has no effect, the battery is too warm, or the charger can’t keep up."
                     ), divider: false
                 ) {
-                    toggle($notifyProblems, on: "Problem notifications on", off: "Problem notifications off")
+                    toggle(
+                        $notifyProblems, on: String(localized: "Problem notifications on"),
+                        off: String(localized: "Problem notifications off"))
                 }
                 .padding(.top, 6)
-                SettingRow(title: "Jobs finished", detail: Text("Top Up, Discharge, Calibrate and Full by are done.")) {
-                    toggle($notifyJobs, on: "Job notifications on", off: "Job notifications off")
+                SettingRow(
+                    title: String(localized: "Jobs finished"),
+                    detail: Text("Top Up, Discharge, Calibrate and Full by are done.")
+                ) {
+                    toggle(
+                        $notifyJobs, on: String(localized: "Job notifications on"),
+                        off: String(localized: "Job notifications off"))
                 }
-                SettingRow(title: "Limit reached", detail: Text("Charging stopped at your limit.")) {
-                    toggle($notifyLimit, on: "Limit notifications on", off: "Limit notifications off")
+                SettingRow(title: String(localized: "Limit reached"), detail: Text("Charging stopped at your limit.")) {
+                    toggle(
+                        $notifyLimit, on: String(localized: "Limit notifications on"),
+                        off: String(localized: "Limit notifications off"))
                 }
                 if notificationsDenied {
                     HStack(spacing: 10) {
                         Label("Notifications are off for Chargectl in System Settings.", systemImage: "bell.slash")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
                         Button("Open") {
                             NSWorkspace.shared.open(
@@ -186,23 +245,36 @@ struct SettingsPage: View {
         let (title, pill, detail, tone): (String, String, String, HelperTone) =
             switch model.service {
             case .running:
-                ("Running", "Active", "Switches wall power and keeps your limit while Chargectl is closed.", .ok)
-            case .checking: ("Checking…", "Asking", "Asking the helper how it is.", .quiet)
-            case .notInstalled: ("Not installed", "Off", "Charge control is off until the helper is installed.", .quiet)
+                (
+                    String(localized: "Running"), String(localized: "Active"),
+                    String(localized: "Switches wall power and keeps your limit while Chargectl is closed."), .ok
+                )
+            case .checking:
+                (
+                    String(localized: "Checking…"), String(localized: "Asking"),
+                    String(localized: "Asking the helper how it is."), .quiet
+                )
+            case .notInstalled:
+                (
+                    String(localized: "Not installed"), String(localized: "Off"),
+                    String(localized: "Charge control is off until the helper is installed."), .quiet
+                )
             case .needsApproval:
                 (
-                    "Waiting for approval", "Login Items",
-                    "Turn on Chargectl in System Settings › Login Items to start it.", .warn
+                    String(localized: "Waiting for approval"), String(localized: "Login Items"),
+                    String(localized: "Turn on Chargectl in System Settings › Login Items to start it."), .warn
                 )
             case .notResponding:
                 (
-                    "Not responding", "Stalled",
-                    "The helper is installed but doesn’t answer. Installing it again usually fixes this.", .warn
+                    String(localized: "Not responding"), String(localized: "Stalled"),
+                    String(
+                        localized: "The helper is installed but doesn’t answer. Installing it again usually fixes this."
+                    ), .warn
                 )
             }
         return Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Helper", symbol: "shield")
+                PanelHeader(title: String(localized: "Helper"), symbol: "shield")
                 HStack(spacing: 12) {
                     Image(
                         systemName: tone == .ok
@@ -236,7 +308,7 @@ struct SettingsPage: View {
                 .padding(.bottom, 4)
                 if let key = model.status?.adapterKey {
                     SettingRow(
-                        title: "Wall power key",
+                        title: String(localized: "Wall power key"),
                         detail: Text("The SMC key this Mac uses to cut and restore wall power."), divider: false
                     ) {
                         Text(key)
@@ -313,7 +385,7 @@ struct SettingsPage: View {
                         Button("Remove") {
                             confirmingRemove = false
                             model.uninstallService()
-                            Confirmations.shared.show("Helper removed")
+                            Confirmations.shared.show(String(localized: "Helper removed"))
                         }
                         .buttonStyle(SoftButtonStyle(kind: .danger, small: true))
                     }
@@ -329,7 +401,7 @@ struct SettingsPage: View {
     private var updates: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Updates", symbol: "arrow.triangle.2.circlepath")
+                PanelHeader(title: String(localized: "Updates"), symbol: "arrow.triangle.2.circlepath")
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
@@ -354,13 +426,15 @@ struct SettingsPage: View {
                 availablePanel
                     .animation(.spring(response: 0.4, dampingFraction: 0.86), value: updater.phase)
                 SettingRow(
-                    title: "Update automatically",
+                    title: String(localized: "Update automatically"),
                     detail: Text(
                         autoUpdate
                             ? "Installs new versions while Chargectl’s windows are closed."
                             : "Chargectl tells you about new versions; you install them here.")
                 ) {
-                    toggle($autoUpdate, on: "Automatic updates on", off: "Automatic updates off")
+                    toggle(
+                        $autoUpdate, on: String(localized: "Automatic updates on"),
+                        off: String(localized: "Automatic updates off"))
                 }
                 .padding(.top, 8)
                 Text(
@@ -516,7 +590,7 @@ struct SettingsPage: View {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            model.message = "Open at login could not be changed: \(error.localizedDescription)"
+            model.message = String(localized: "Open at login could not be changed: \(error.localizedDescription)")
             opensAtLogin = SMAppService.mainApp.status == .enabled
         }
     }
@@ -567,9 +641,9 @@ private struct MenuBarPreview: View {
         HStack(spacing: 14) {
             // The menus give way first, as on a real menu bar, so the status items always fit.
             ViewThatFits(in: .horizontal) {
-                menus(["File", "Edit", "View"])
-                menus(["File", "Edit"])
-                menus(["File"])
+                menus([String(localized: "File"), String(localized: "Edit"), String(localized: "View")])
+                menus([String(localized: "File"), String(localized: "Edit")])
+                menus([String(localized: "File")])
                 menus([])
             }
             .opacity(0.9)
@@ -714,11 +788,14 @@ private struct UninstallSheet: View {
     @State private var removing = false
 
     private let items = [
-        ("app.dashed", "The app"), ("gearshape.2", "Background service"),
-        ("person.crop.circle.badge.checkmark", "Login Items entries"),
-        ("slider.horizontal.3", "Settings"), ("chart.xyaxis.line", "History"), ("list.bullet.rectangle", "Logs"),
-        ("switch.2", "Preferences"), ("internaldrive", "Caches"),
-        ("square.grid.2x2", "Widget data"), ("exclamationmark.triangle", "Crash reports"),
+        ("app.dashed", String(localized: "The app")), ("gearshape.2", String(localized: "Background service")),
+        ("person.crop.circle.badge.checkmark", String(localized: "Login Items entries")),
+        ("slider.horizontal.3", String(localized: "Settings")), ("chart.xyaxis.line", String(localized: "History")),
+        ("list.bullet.rectangle", String(localized: "Logs")),
+        ("switch.2", String(localized: "Preferences")),
+        ("internaldrive", String(localized: "Caches")),
+        ("square.grid.2x2", String(localized: "Widget data")),
+        ("exclamationmark.triangle", String(localized: "Crash reports")),
     ]
 
     var body: some View {

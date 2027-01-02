@@ -3,6 +3,10 @@ import Foundation
 // Chargectl Service: the root launch daemon that enforces charge settings, also while the
 // app is closed. The app talks to it over XPC.
 
+// The helper runs from inside the app, so it would find the app's translations. Its log stays in
+// English: the app recognizes and translates these lines (HelperText), and bug reports stay readable.
+LanguageOverride.use(["en"])
+
 let controller = ChargeController(store: .system)
 if CommandLine.arguments.contains("--restore") {
     // The reason is in the helper's log; the status tells a script that charging may still be off.

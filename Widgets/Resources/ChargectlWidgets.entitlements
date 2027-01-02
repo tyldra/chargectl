@@ -9,4 +9,7 @@
     <!-- Power readings (charger, Mac) come from the SMC. -->
     <key>com.apple.security.temporary-exception.iokit-user-client-class</key>
     <array><string>AppleSMCClient</string></array>
+    <!-- Read the language chosen in the app. -->
+    <key>com.apple.security.temporary-exception.shared-preference.read-only</key>
+    <array><string>com.tyldra.chargectl</string></array>
 </dict></plist>

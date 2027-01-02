@@ -18,8 +18,8 @@ nonisolated enum SettingsChangeError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .rejected(let message): message
-        case .keptChanging: "The settings kept changing while this change was being made. Try again."
+        case .rejected(let message): HelperText.localized(message)
+        case .keptChanging: String(localized: "The settings kept changing while this change was being made. Try again.")
         }
     }
 }

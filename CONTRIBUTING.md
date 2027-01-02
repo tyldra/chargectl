@@ -50,6 +50,8 @@ pictures.
   a released version created, add it to `Leftovers.retired` in
   `Shared/Leftovers.swift` with the version that dropped it. Updates then remove
   it, and Uninstall and the cask's zap must cover it too.
+- New text needs every language; [Translations](docs/development.md#translations) says
+  how, and how to correct a word.
 - After a dashboard or menu bar change, [measure the CPU use](docs/development.md#cpu-use)
   and compare it with `main`.
 - Update the documentation. When users will notice, add a line to

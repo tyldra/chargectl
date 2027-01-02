@@ -50,7 +50,10 @@ struct UpdatePrompt: View {
                     .foregroundStyle(.tertiary)
                     Text(
                         failed
-                            ?? "Chargectl restarts into the new version. It’s downloaded from GitHub and checked against its signed checksum and code signature first. Later installs it when you close this window."
+                            ?? String(
+                                localized:
+                                    "Chargectl restarts into the new version. It’s downloaded from GitHub and checked against its signed checksum and code signature first. Later installs it when you close this window."
+                            )
                     )
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)

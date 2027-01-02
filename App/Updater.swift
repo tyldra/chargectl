@@ -110,7 +110,7 @@ final class Updater {
         guard let version = promptVersion else { return }
         postponed = version
         forgetSkip(of: version)
-        Confirmations.shared.show("Updates when you close this window")
+        Confirmations.shared.show(String(localized: "Updates when you close this window"))
     }
 
     /// Skip This Version in the update prompt: checks no longer offer this version on their own,
@@ -171,7 +171,7 @@ final class Updater {
         do {
             guard try takeLock() != nil else { return }
         } catch {
-            phase = .failed("Could not check for updates: \(error.localizedDescription)")
+            phase = .failed(String(localized: "Could not check for updates: \(error.localizedDescription)"))
             return
         }
         defer { lock = nil }
@@ -203,7 +203,7 @@ final class Updater {
                 case .upToDate: .upToDate
                 }
         } catch {
-            phase = .failed("Could not check for updates: \(error.localizedDescription)")
+            phase = .failed(String(localized: "Could not check for updates: \(error.localizedDescription)"))
         }
     }
 
@@ -213,13 +213,13 @@ final class Updater {
             guard try takeLock() != nil else { return }
         } catch {
             failure = (release.version, error.localizedDescription)
-            phase = .failed("The update to \(release.version) failed: \(error.localizedDescription)")
+            phase = .failed(String(localized: "The update to \(release.version) failed: \(error.localizedDescription)"))
             return
         }
         failure = nil
         forgetSkip(of: release.version)
         guard let app = Self.replaceableApp else {
-            let reason = "Chargectl updates itself only when it is in the Applications folder."
+            let reason = String(localized: "Chargectl updates itself only when it is in the Applications folder.")
             failure = (release.version, reason)
             phase = .failed(reason)
             lock = nil
@@ -233,7 +233,7 @@ final class Updater {
             try await Self.replace(app, with: release, checksum: checksum)
         } catch {
             failure = (release.version, error.localizedDescription)
-            phase = .failed("The update to \(release.version) failed: \(error.localizedDescription)")
+            phase = .failed(String(localized: "The update to \(release.version) failed: \(error.localizedDescription)"))
             lock = nil
             return
         }
@@ -338,12 +338,12 @@ enum UpdateError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noRelease: "GitHub did not point to a release."
-        case .download: "The download failed."
-        case .checksum: "The download did not match its signed checksum."
-        case .unsigned: "Its maintainers have not signed this release for updates yet."
-        case .wrongApp: "The download is not the expected Chargectl version."
-        case .tool(let name): "\(name) failed."
+        case .noRelease: String(localized: "GitHub did not point to a release.")
+        case .download: String(localized: "The download failed.")
+        case .checksum: String(localized: "The download did not match its signed checksum.")
+        case .unsigned: String(localized: "Its maintainers have not signed this release for updates yet.")
+        case .wrongApp: String(localized: "The download is not the expected Chargectl version.")
+        case .tool(let name): String(localized: "\(name) failed.")
         }
     }
 }

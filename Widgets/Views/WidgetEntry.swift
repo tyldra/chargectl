@@ -68,13 +68,13 @@ nonisolated struct WidgetFacts: Sendable {
 
     var title: String {
         if let status { return Self.sentence(status.activity.summary) }
-        guard let battery else { return "Reading the battery" }
-        if !battery.isPluggedIn { return "On battery" }
-        return battery.isCharging ? "Charging" : "On the charger"
+        guard let battery else { return String(localized: "Reading the battery") }
+        if !battery.isPluggedIn { return String(localized: "On battery") }
+        return battery.isCharging ? String(localized: "Charging") : String(localized: "On the charger")
     }
 
     var detail: String? {
-        guard hasHelper else { return "macOS manages charging" }
+        guard hasHelper else { return String(localized: "macOS manages charging") }
         guard let estimate else { return nil }
         if let minutes = estimate.minutes { return "\(Self.duration(minutes)) \(estimate.caption)" }
         return Self.sentence(estimate.caption)
@@ -110,9 +110,9 @@ nonisolated struct WidgetFacts: Sendable {
     var batteryWatts: Double { battery?.batteryPower ?? 0 }
 
     var batteryFlow: String {
-        if batteryWatts > 0.05 { return "into the battery" }
-        if batteryWatts < -0.05 { return "from the battery" }
-        return "battery resting"
+        if batteryWatts > 0.05 { return String(localized: "into the battery") }
+        if batteryWatts < -0.05 { return String(localized: "from the battery") }
+        return String(localized: "battery resting")
     }
 
     // MARK: Health
@@ -185,8 +185,8 @@ nonisolated struct WidgetFacts: Sendable {
     static func duration(_ minutes: Int) -> String {
         let hours = minutes / 60
         let rest = minutes % 60
-        if hours == 0 { return "\(rest) min" }
-        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+        if hours == 0 { return String(localized: "\(rest) min") }
+        return rest == 0 ? "\(hours) h" : String(localized: "\(hours) h \(rest) min")
     }
 
     /// "6h 14m", "45m": for rows where space is short.
@@ -200,9 +200,9 @@ nonisolated struct WidgetFacts: Sendable {
     static func watts(_ value: Double, signed: Bool = false) -> String {
         if signed {
             if abs(value) < 0.05 { return "0.0" }
-            return (value > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(value))
+            return (value > 0 ? "+" : "\u{2212}") + String(format: "%.1f", locale: .current, abs(value))
         }
-        return String(format: "%.1f", value)
+        return String(format: "%.1f", locale: .current, value)
     }
 
     static func time(_ date: Date) -> String {
