@@ -21,15 +21,14 @@
 #   e2e       (macOS) makes the disk image from the signed zip
 #             (scripts/disk-image.sh), then tests both end to end (scripts/e2e-test.sh:
 #             installs it through the cask, opens it, uninstalls it with --zap
-#             and again as Settings › Uninstall does, and installs it with
-#             install.sh), then writes the cask, install.sh and SHA256SUMS.
+#             and again as Settings › Uninstall does), then writes SHA256SUMS.
 #             It reads no secret
 #   attest    (Linux) once the checks and the end-to-end test passed: checks
 #             SHA256SUMS and attests every file in it. It runs no project code
-#   publish   (Linux) after attest: the GitHub release with the disk images, the
-#             zips, their checksums, SHA256SUMS, the Homebrew cask and install.sh, then
-#             downloads them again and checks the checksums and that each
-#             attestation comes from this workflow on this tag
+#   publish   (Linux) after attest: the GitHub release with the disk image, the
+#             zip and SHA256SUMS, then downloads them again and checks the
+#             checksums and that each attestation comes from this workflow on
+#             this tag
 #   homebrew  opens a pull request with the new cask in
 #             tyldra/homebrew-tools, which merges itself once the tap's
 #             CI passes
@@ -443,15 +442,13 @@ jobs:
         run: ./scripts/disk-image.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip"
 
       # The downloads as users get them: the zip unpacked and checked, then installed through the
-      # cask and install.sh, opened, and uninstalled, and the app dragged out of the disk image.
+      # cask, opened, and uninstalled, and the app dragged out of the disk image.
       # The runner is thrown away after.
       - name: Test the downloads end to end
         env:
           VERSION: ${{ needs.build.outputs.version }}
           CHARGECTL_E2E_INSTALL: "1"
           CHARGECTL_E2E_PICTURES: ${{ runner.temp }}/pictures
-          # What install.sh accepts: this run's certificate in a dry run.
-          RELEASE_CERTIFICATE_SHA1: ${{ needs.build.outputs.dry_run_certificate || env.RELEASE_CERTIFICATE_SHA1 }}
         run: ./scripts/e2e-test.sh "$RUNNER_TEMP/dist/Chargectl-$VERSION.zip" "$RUNNER_TEMP/dist/Chargectl-$VERSION.dmg"
 
       - name: Keep the picture of the disk image
@@ -464,21 +461,15 @@ jobs:
           retention-days: 7
 
       # SHA256SUMS lists every file the release publishes; attest signs each one.
-      - name: Write the cask and the checksums
+      - name: Write the checksums
         id: files
         env:
           VERSION: ${{ needs.build.outputs.version }}
-          RELEASE_CERTIFICATE_SHA1: ${{ needs.build.outputs.dry_run_certificate || env.RELEASE_CERTIFICATE_SHA1 }}
         run: |
           cd "$RUNNER_TEMP/dist"
-          shasum -a 256 "Chargectl-$VERSION.zip" > "Chargectl-$VERSION.zip.sha256"
-          sha256=$(awk '{ print $1 }' "Chargectl-$VERSION.zip.sha256")
-          "$GITHUB_WORKSPACE/scripts/cask.sh" "$VERSION" "$sha256" > chargectl.rb
-          "$GITHUB_WORKSPACE/scripts/install-script.sh" "$VERSION" "$sha256" > install.sh
-          shasum -a 256 "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            "Chargectl-$VERSION.dmg" chargectl.rb install.sh > SHA256SUMS
+          shasum -a 256 "Chargectl-$VERSION.dmg" "Chargectl-$VERSION.zip" > SHA256SUMS
           cat SHA256SUMS
-          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(awk -v file="Chargectl-$VERSION.zip" '$2 == file { print $1 }' SHA256SUMS)" >> "$GITHUB_OUTPUT"
 
       - name: Keep the release files for attesting and publishing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -575,8 +566,7 @@ jobs:
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            "Chargectl-$VERSION.dmg" "Chargectl-$VERSION.zip" \
-            "Chargectl-$VERSION.zip.sha256" chargectl.rb install.sh SHA256SUMS
+            "Chargectl-$VERSION.dmg" "Chargectl-$VERSION.zip" SHA256SUMS
 
       # What users download: every file arrived whole, and each one is attested
       # by this workflow on this tag.
@@ -590,9 +580,7 @@ jobs:
           cd "$RUNNER_TEMP/published"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
           sha256sum --check --strict SHA256SUMS
-          sha256sum --check "Chargectl-$VERSION.zip.sha256"
-          files=("Chargectl-$VERSION.dmg" "Chargectl-$VERSION.zip" \
-            "Chargectl-$VERSION.zip.sha256" chargectl.rb install.sh)
+          files=("Chargectl-$VERSION.dmg" "Chargectl-$VERSION.zip")
           for file in "${files[@]}" SHA256SUMS; do
             cmp "$file" "$RUNNER_TEMP/dist/$file"
           done
