@@ -23,7 +23,7 @@ enum PreferenceKey {
     static let lastLaunchedVersion = "lastLaunchedVersion"
     /// The language that last started; after a change the widgets' process is started again.
     static let lastLanguage = "lastLanguage"
-    /// The version the dashboard last opened with; a newer one says "Updated to" in the status island.
+    /// The version the dashboard last opened with; a newer one shows What's New.
     static let lastDashboardVersion = "lastDashboardVersion"
     /// When the updater last heard from GitHub.
     static let lastUpdateCheck = "lastUpdateCheck"

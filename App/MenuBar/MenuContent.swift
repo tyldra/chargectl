@@ -334,6 +334,13 @@ struct MenuContent: View {
             ) {
                 Task { await updater.installAvailable() }
             }
+        case .downloading(let version, let percent):
+            FooterRow(
+                title: percent.map { String(localized: "Downloading \(version), \($0)%") }
+                    ?? String(localized: "Downloading \(version)…"),
+                symbol: "arrow.down.circle", detail: nil, tint: nil
+            ) {}
+            .disabled(true)
         case .installing(let version):
             FooterRow(
                 title: String(localized: "Installing \(version)…"), symbol: "arrow.down.circle", detail: nil, tint: nil

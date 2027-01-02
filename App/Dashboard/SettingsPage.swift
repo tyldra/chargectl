@@ -424,7 +424,7 @@ struct SettingsPage: View {
                 }
                 .padding(.top, 14)
                 availablePanel
-                    .animation(.spring(response: 0.4, dampingFraction: 0.86), value: updater.phase)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.86), value: updater.promptVersion)
                 SettingRow(
                     title: String(localized: "Update automatically"),
                     detail: Text(
@@ -473,6 +473,16 @@ struct SettingsPage: View {
                     .labelStyle(TintedIconLabelStyle(tint: Theme.accent))
             case .skipped(let version):
                 Label("You skipped \(version). Check for Updates to see it again.", systemImage: "forward")
+            case .downloading(let version, let percent):
+                Label {
+                    if let percent {
+                        Text("Downloading \(version), \(percent)%").monospacedDigit()
+                    } else {
+                        Text("Downloading \(version)…")
+                    }
+                } icon: {
+                    ProgressView().controlSize(.mini)
+                }
             case .installing(let version):
                 Label {
                     Text("Installing \(version)…")
@@ -491,7 +501,7 @@ struct SettingsPage: View {
     @ViewBuilder private var availablePanel: some View {
         let version: String? =
             switch updater.phase {
-            case .available(let version), .installing(let version): version
+            case .available(let version), .downloading(let version, _), .installing(let version): version
             default: nil
             }
         if let version {
@@ -517,9 +527,10 @@ struct SettingsPage: View {
                         .foregroundStyle(.tertiary)
                         .padding(.top, 2)
                 }
-                if case .installing = updater.phase {
-                    ProgressView().progressViewStyle(.linear).tint(Theme.accent).padding(.top, 8)
-                } else {
+                switch updater.phase {
+                case .downloading(_, let percent): UpdateProgress(percent: percent).padding(.top, 8)
+                case .installing: UpdateProgress(percent: nil).padding(.top, 8)
+                default:
                     Button {
                         Task { await updater.installAvailable() }
                     } label: {
@@ -618,7 +629,7 @@ private enum HelperTone {
     }
 }
 
-private struct TintedIconLabelStyle: LabelStyle {
+struct TintedIconLabelStyle: LabelStyle {
     let tint: Color
 
     func makeBody(configuration: Configuration) -> some View {

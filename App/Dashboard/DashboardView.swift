@@ -46,7 +46,6 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     toolbar
                     NoticeStack(model: model, includeService: page == .overview)
-                    UpdatedBanner()
                     RemoteBanners()
                     content
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,6 +54,7 @@ struct DashboardView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .overlay { RemotePrompt() }
+            .overlay { WhatsNewPrompt() }
             .overlay { UpdatePrompt() }
             .transformEnvironment(\.appearsActive) { if Setup.appearsActive { $0 = true } }
         }

@@ -10,7 +10,7 @@ struct RemotePrompt: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let item = updater.promptVersion == nil ? remote.prompt : nil
+        let item = updater.promptVersion == nil && updater.updated == nil ? remote.prompt : nil
         ZStack {
             if let item {
                 Color.black.opacity(scheme == .dark ? 0.42 : 0.2)

@@ -6,6 +6,11 @@ nonisolated struct AppRelease: Equatable, Sendable {
     /// Chargectl-<version>.zip
     var archive: URL
 
+    /// The changelog at the release's tag.
+    var changelog: URL {
+        URL(string: "https://raw.githubusercontent.com/tyldra/chargectl/v\(version)/CHANGELOG.md")!
+    }
+
     /// Redirects to the newest release that is not a draft or prerelease. GitHub's API would allow
     /// only 60 requests an hour per address, shared by every Mac behind the same router.
     static let latest = URL(string: "https://github.com/tyldra/chargectl/releases/latest")!
