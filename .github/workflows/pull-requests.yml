@@ -90,7 +90,7 @@ jobs:
               scripts/credits.sh | scripts/e2e-test.sh | scripts/disk-image.sh) return 0 ;;
               scripts/sign-release.sh | scripts/remote-config.swift | feed/*) return 0 ;;
               # The installer every curl install runs, and the script that fills it in.
-              packaging/* | scripts/install-script.sh) return 0 ;;
+              packaging/* | scripts/install-script.*) return 0 ;;
               *.entitlements) return 0 ;;
             esac
             return 1

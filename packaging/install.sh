@@ -8,8 +8,9 @@
 # zip and the release certificate's SHA-1 (scripts/install-script.sh). The
 # script downloads the zip, checks it against that SHA-256, the certificate it
 # is signed with, its bundle identifier and version, then replaces the same or
-# an older copy no package manager owns, never a newer one, and opens the app. Chargectl
-# updates itself after that, and Settings › Uninstall Chargectl removes it.
+# an older copy no package manager owns, never a newer one, and opens the app. A run
+# stopped halfway puts the old copy back. Chargectl updates itself after that, and
+# Settings › Uninstall Chargectl removes it.
 # CHARGECTL_NO_OPEN=1 leaves the app closed.
 set -eu
 
@@ -17,6 +18,24 @@ say() { printf 'chargectl install: %s\n' "$*" >&2; }
 die() {
   say "$*"
   exit 1
+}
+
+# Runs however the script ends. Stopped between the two moves below, it puts the old copy back;
+# the helper takes an app that stays gone for a deleted one and removes Chargectl's data.
+finish() {
+  rc=$?
+  trap '' HUP INT TERM
+  if [ -n "$stage" ] && [ ! -e "$app" ] && [ -e "$stage/previous.app" ]; then
+    if mv "$stage/previous.app" "$app"; then
+      say 'The copy that was installed is back in place.'
+    else
+      say "The copy that was installed is now $stage/previous.app; move it back to $app."
+      stage=
+    fi
+  fi
+  rm -rf "$work"
+  [ -z "$stage" ] || rm -rf "$stage"
+  exit "$rc"
 }
 
 main() {
@@ -45,8 +64,12 @@ main() {
   ! pgrep -xq Chargectl || die 'Chargectl is running. Quit it first, or update it from its Settings.'
   [ -w /Applications ] || die "This account can't add apps to /Applications. Sign in as an administrator, or use Homebrew."
 
+  stage=
   work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT
+  trap finish EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   say "downloading Chargectl $version"
   curl -fsSL --retry 3 -o "$work/Chargectl.zip" "$base/Chargectl-$version.zip" || die 'The download failed; nothing was changed.'
   actual=$(shasum -a 256 "$work/Chargectl.zip" | cut -d ' ' -f 1)
@@ -58,14 +81,14 @@ main() {
   [ "$(plist "$new" CFBundleIdentifier)" = "$id" ] && [ "$(plist "$new" CFBundleShortVersionString)" = "$version" ] ||
     die "The zip doesn't hold Chargectl $version; nothing was changed."
 
-  # The old copy moves aside first and comes back if the new one can't go in.
+  # Both copies wait in a hidden folder beside the app, on the same disk, so each of the last two
+  # moves is one rename. finish puts the old copy back when the new one doesn't get in.
+  stage=$(mktemp -d /Applications/.chargectl-install.XXXXXX) || die "/Applications can't be written to; nothing was changed."
+  mv "$new" "$stage/Chargectl.app" || die "The new copy can't be put in /Applications; nothing was changed."
   if [ -e "$app" ]; then
-    mv "$app" "$work/previous.app" || die "The installed copy can't be moved; nothing was changed."
+    mv "$app" "$stage/previous.app" || die "The installed copy can't be moved; nothing was changed."
   fi
-  if ! mv "$new" "$app"; then
-    [ ! -e "$work/previous.app" ] || mv "$work/previous.app" "$app"
-    die 'Chargectl could not be put in /Applications; the installed copy is unchanged.'
-  fi
+  mv "$stage/Chargectl.app" "$app" || die 'Chargectl could not be put in /Applications.'
   say "installed Chargectl $version in /Applications"
   if [ "${CHARGECTL_NO_OPEN:-}" != 1 ]; then
     open "$app"
