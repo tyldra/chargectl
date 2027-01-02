@@ -306,7 +306,11 @@ struct OverviewPage: View {
             VStack(alignment: .leading, spacing: 14) {
                 PanelHeader(title: String(localized: "Charge, last \(chartHours) hours"), symbol: "clock") {
                     SlidingSegments(
-                        options: [(1, "1H"), (6, "6H"), (24, "24H")], selection: $chartHours, compact: true)
+                        options: [
+                            (1, String(localized: "1H", comment: "A button for the last hours; short")),
+                            (6, String(localized: "6H", comment: "A button for the last hours; short")),
+                            (24, String(localized: "24H", comment: "A button for the last hours; short")),
+                        ], selection: $chartHours, compact: true)
                 }
                 if samples.count < 2 {
                     Text("Collecting. A point is recorded every minute.")

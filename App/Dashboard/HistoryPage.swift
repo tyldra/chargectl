@@ -8,6 +8,14 @@ enum HistoryRange: String, CaseIterable, Identifiable {
     case day = "24h"
 
     var id: Self { self }
+    var title: String {
+        switch self {
+        case .quarterHour: String(localized: "15m", comment: "A button for the last 15 minutes; short")
+        case .hour: String(localized: "1h", comment: "A button for the last hours; short")
+        case .sixHours: String(localized: "6h", comment: "A button for the last hours; short")
+        case .day: String(localized: "24h", comment: "A button for the last hours; short")
+        }
+    }
     var duration: TimeInterval {
         switch self {
         case .quarterHour: 15 * 60
