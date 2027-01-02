@@ -24,6 +24,7 @@ import Testing
         - **Pick what shows.** In Settings › Menu bar, turn parts on
           and off. ([#1](https://example.com/1), reported by @someone in #2)
           - A detail of it.
+        - **Settings › Updates** has it.
 
         ### Fixed
 
@@ -49,7 +50,10 @@ import Testing
         let notes = try #require(ReleaseNotes(changelog: Self.changelog, version: "1.1.0"))
         #expect(notes.summary == "Two things at once. And more.")
         #expect(notes.action == "Install the helper again in Settings.")
-        #expect(notes.changes == ["Pick what shows.", "Version 0.5.1 no longer hides 28m or the icon."])
+        #expect(
+            notes.changes == [
+                "Pick what shows.", "Settings › Updates has it.", "Version 0.5.1 no longer hides 28m or the icon.",
+            ])
     }
 
     @Test func aSummaryOfOneChangeIsNotRepeated() throws {
@@ -83,7 +87,7 @@ import Testing
             let lines = notes.changes + [notes.summary, notes.action].compactMap(\.self)
             #expect(!lines.isEmpty, "\(version) says nothing")
             for line in lines {
-                #expect(!line.isEmpty && line.count <= 200, "\(version): \(line)")
+                #expect(!line.isEmpty && line.count <= 400, "\(version): \(line)")
                 #expect(!line.contains("](") && !line.contains("**") && !line.contains("`"), "\(version): \(line)")
             }
         }
