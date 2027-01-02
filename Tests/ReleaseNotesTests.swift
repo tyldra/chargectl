@@ -59,6 +59,13 @@ import Testing
         #expect(notes.changes.isEmpty)
     }
 
+    @Test func highlightsStandForTheWholeRelease() throws {
+        let changelog =
+            "## [2.0.0]\n\n### Highlights\n\n- **Widgets.** Eight.\n- **Full by.** In time.\n\n### Added\n\n- More."
+        let notes = try #require(ReleaseNotes(changelog: changelog, version: "2.0.0"))
+        #expect(notes.changes == ["Widgets.", "Full by."])
+    }
+
     @Test func aVersionWithoutASectionHasNoNotes() {
         #expect(ReleaseNotes(changelog: Self.changelog, version: "1.1") == nil)
         #expect(ReleaseNotes(changelog: "", version: "1.1.0") == nil)

@@ -52,9 +52,10 @@ nonisolated struct ReleaseNotes: Equatable, Sendable {
         summary = blocks.first { $0.heading.isEmpty && $0.kind == .paragraph }.map { Self.plain($0.text) }
         let action = blocks.first { $0.heading == "Action needed" }.map { Self.plain($0.text) }
         self.action = action.flatMap { $0.hasPrefix("None") ? nil : $0 }
-        changes = blocks.filter { $0.kind == .entry && $0.heading != "Action needed" }.map {
-            Self.firstSentence($0.text)
-        }
+        let entries = blocks.filter { $0.kind == .entry && $0.heading != "Action needed" }
+        // A large release picks its own highlights.
+        let highlights = entries.filter { $0.heading == "Highlights" }
+        changes = (highlights.isEmpty ? entries : highlights).map { Self.firstSentence($0.text) }
         // The summary of a release with one change says that change already.
         if summary != nil, changes.count == 1 { changes = [] }
     }
