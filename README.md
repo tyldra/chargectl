@@ -5,7 +5,7 @@
 <h1 align="center">Chargectl</h1>
 
 <p align="center">
-  <strong>Battery charge limiter for MacBooks with limits below 80%, an AlDente alternative</strong>
+  <strong>Battery management for MacBooks with charge limits below 80%, alternative to AlDente</strong>
 </p>
 
 <p align="center">
@@ -32,16 +32,15 @@
 
 ---
 
-Chargectl manages your MacBook's battery better than macOS does. macOS can hold
-the charge at 80%, no lower, and still goes to 100% now and then. Chargectl holds
-any limit from 20% to 100% and brings the battery back down when macOS charges
-past it. Leave the charger plugged in, and the Mac runs from it while the battery
-rests.
+Chargectl is a free, open-source battery manager for MacBooks that does what macOS
+doesn't: it holds any limit from 20% to 100%, and brings the battery back down when
+macOS charges past it. Leave the charger plugged in, and the Mac runs from it while
+the battery rests.
 
 It also does for free what AlDente charges for, such as pausing when the battery
-gets hot and calibrating it, and it is open source. It can have the battery full
-by the time you need to leave, shows what the charger, the Mac and the battery are
-doing each second, and keeps working while the app is closed.
+gets hot and calibrating it. It can have the battery full by the time you need to
+leave, shows what the charger, the Mac and the battery are doing each second, and
+keeps working while the app is closed.
 
 If all you want is a stop at 80%, you don't need it: that setting is already in
 System Settings › Battery.
