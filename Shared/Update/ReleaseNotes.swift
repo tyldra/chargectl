@@ -13,6 +13,8 @@ nonisolated struct ReleaseNotes: Equatable, Sendable {
     var changes: [String]
 
     private static let longest = 200
+    /// What the person has to do is not cut short so soon.
+    private static let longestAction = 400
 
     /// nil when the changelog has no section for the version.
     init?(changelog: String, version: String) {
@@ -50,7 +52,7 @@ nonisolated struct ReleaseNotes: Equatable, Sendable {
         guard found else { return nil }
         self.version = version
         summary = blocks.first { $0.heading.isEmpty && $0.kind == .paragraph }.map { Self.plain($0.text) }
-        let action = blocks.first { $0.heading == "Action needed" }.map { Self.plain($0.text) }
+        let action = blocks.first { $0.heading == "Action needed" }.map { Self.plain($0.text, Self.longestAction) }
         self.action = action.flatMap { $0.hasPrefix("None") ? nil : $0 }
         let entries = blocks.filter { $0.kind == .entry && $0.heading != "Action needed" }
         // A large release picks its own highlights.
@@ -68,19 +70,19 @@ nonisolated struct ReleaseNotes: Equatable, Sendable {
     }
 
     private static func firstSentence(_ text: String) -> String {
-        if let bold = text.prefixMatch(of: /\*\*(.+?)\*\*/) { return plain(String(bold.output.1)) }
+        if let bold = text.prefixMatch(of: /\*\*([^*]+[.!?])\*\*/) { return plain(String(bold.output.1)) }
         let text = plain(text)
         guard let end = text.firstMatch(of: /[.!?](?=\s+\p{Lu})/) else { return text }
         return String(text[..<end.range.upperBound])
     }
 
     /// Without Markdown, the pull request links at the end and the credits after them.
-    private static func plain(_ text: String) -> String {
+    private static func plain(_ text: String, _ most: Int = longest) -> String {
         let text = text.replacing(/<!--.*?-->/, with: "")
             .replacing(/\s*\(\[#\d+\]\(.*$/, with: "")
             .replacing(/\[([^\]]+)\]\([^)]*\)/) { String($0.output.1) }
             .replacing("**", with: "").replacing("`", with: "")
             .trimmingCharacters(in: .whitespaces)
-        return text.count <= longest ? text : text.prefix(longest - 1) + "…"
+        return text.count <= most ? text : text.prefix(most - 1) + "…"
     }
 }
