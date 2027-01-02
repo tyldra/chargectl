@@ -8,6 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        Title: what goes wrong and when, such as "Widgets are empty after an update".
         One problem per report. [Already reported](https://github.com/tyldra/chargectl/issues)? Add what you saw to that issue instead.
         Security problem? Report it [privately](https://github.com/tyldra/chargectl/security/advisories/new), not here.
         For a charging problem, say what the battery percentage did and when you plugged in or out.
