@@ -42,7 +42,7 @@ None. This release needs no changes from you.
 ### Changed
 
 - The update prompt lists what the new version brings and shows how much of it is downloaded, also in Settings and the menu bar panel. **Cancel** stops the download. ([#232](https://github.com/tyldra/chargectl/pull/232))
-- The smart limit recognizes travel words in calendar events in these languages too. ([#231](https://github.com/tyldra/chargectl/pull/231))
+- The smart limit recognizes travel words in calendar events in these languages too. ([#231](https://github.com/tyldra/chargectl/pull/231), reported by @JohnnyCccF in #218)
 
 ### Fixed
 
