@@ -46,6 +46,8 @@ struct DashboardView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            // A prompt is modal: Tab and the page shortcuts must not reach what it covers.
+            .blocked(Updater.shared.promptVersion != nil || RemoteContent.shared.prompt != nil)
             .overlay { RemotePrompt() }
             .overlay { UpdatePrompt() }
             .transformEnvironment(\.appearsActive) { if Setup.appearsActive { $0 = true } }
@@ -85,7 +87,7 @@ struct DashboardView: View {
     private var toolbar: some View {
         ZStack {
             HStack {
-                Text(page.title).font(.system(size: 15, weight: .semibold))
+                Text(page.title).font(.system(size: 15, weight: .semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 trailing
             }
@@ -105,7 +107,7 @@ struct DashboardView: View {
         case .logs:
             LivePill(isLive: model.service == .running)
         case .control, .settings:
-            Text("Saved as you change them").font(.system(size: 12)).foregroundStyle(.tertiary)
+            Text("Saved as you change them").font(.system(size: 12)).foregroundStyle(.secondary)
         case .overview:
             if model.service == .running {
                 HStack(spacing: 6) {

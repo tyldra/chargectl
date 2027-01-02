@@ -140,6 +140,8 @@ struct RemoteBanners: View {
                             if item.dismissal == .done { remote.finish(item) } else { remote.later(item) }
                         } label: {
                             Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.tertiary)

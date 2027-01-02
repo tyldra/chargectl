@@ -228,7 +228,7 @@ struct SettingsPage: View {
                             .padding(.vertical, 2)
                             .background(tone.soft, in: Capsule())
                         }
-                        Text(detail).font(.system(size: 12)).foregroundStyle(.tertiary).fixedSize(
+                        Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(
                             horizontal: false, vertical: true)
                     }
                 }
@@ -256,7 +256,7 @@ struct SettingsPage: View {
                         : "The helper runs as root. After installing, turn on Chargectl in System Settings › Login Items. Removing it reconnects wall power."
                 )
                 .font(.system(size: 11.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
@@ -367,7 +367,7 @@ struct SettingsPage: View {
                     "Chargectl checks GitHub for a new release when it starts, every hour and when your Mac wakes. Each download is checked against its signed checksum and code signature."
                 )
                 .font(.system(size: 11.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
@@ -411,7 +411,7 @@ struct SettingsPage: View {
             }
         }
         .font(.system(size: 12))
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.secondary)
     }
 
     @ViewBuilder private var availablePanel: some View {
@@ -440,7 +440,7 @@ struct SettingsPage: View {
                 if updater.postponed == version {
                     Text("You chose Later: it installs when you close this window.")
                         .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .padding(.top, 2)
                 }
                 if case .installing = updater.phase {
@@ -484,7 +484,7 @@ struct SettingsPage: View {
                         "Removes the app, its background service, Login Items entries, settings, history, logs, preferences, caches and widget data, and hands charging back to macOS."
                     )
                     .font(.system(size: 12))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)
@@ -509,6 +509,9 @@ struct SettingsPage: View {
     }
 
     private func setOpensAtLogin(_ enabled: Bool) {
+        // Putting the switch back after a failure comes through here too, and must not undo the message.
+        let status = SMAppService.mainApp.status
+        guard enabled ? status != .enabled : status == .enabled || status == .requiresApproval else { return }
         do {
             if enabled {
                 try SMAppService.mainApp.register()

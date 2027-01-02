@@ -257,7 +257,7 @@ struct WelcomeView: View {
                             : "Above \(Text("\(limit)%").foregroundStyle(.secondary)) on the charger, the battery stays where it is."
                     )
                     .font(.system(size: 12))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, 4)
@@ -273,7 +273,7 @@ struct WelcomeView: View {
                         Text("Needs the helper").font(.system(size: 13, weight: .medium))
                         Text("Until it’s installed, Chargectl only shows readings.")
                             .font(.system(size: 12))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
                     Button("Install Helper") { go(to: .helper) }
@@ -329,7 +329,7 @@ struct WelcomeView: View {
             StepDots(step: step)
             HStack(spacing: 6) {
                 if step == .welcome {
-                    Text("Takes about a minute").font(.system(size: 12)).foregroundStyle(.tertiary)
+                    Text("Takes about a minute").font(.system(size: 12)).foregroundStyle(.secondary)
                 } else {
                     Button {
                         go(to: Step(rawValue: step.rawValue - 1) ?? .welcome)
@@ -415,6 +415,9 @@ struct WelcomeView: View {
     }
 
     private func setOpensAtLogin(_ enabled: Bool) {
+        // Putting the switch back after a failure comes through here too, and must not undo the message.
+        let status = SMAppService.mainApp.status
+        guard enabled ? status != .enabled : status == .enabled || status == .requiresApproval else { return }
         do {
             if enabled {
                 try SMAppService.mainApp.register()
@@ -717,7 +720,7 @@ private struct Feature: View {
             Text(title).font(.system(size: 12.5, weight: .medium))
             Text(text)
                 .font(.system(size: 11.5))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(1.5)
                 .fixedSize(horizontal: false, vertical: true)
@@ -755,7 +758,7 @@ private struct TaskRow: View {
                     .foregroundStyle(phase == .waiting ? .secondary : .primary)
                 Text(detail)
                     .font(.system(size: 12))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)

@@ -245,7 +245,7 @@ struct MenuContent: View {
                 ProgressView().controlSize(.small)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 12.5, weight: .medium))
-                    Text(detail).font(.system(size: 11)).foregroundStyle(.tertiary)
+                    Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
                     if progress > 0 {
                         MiniBar(fraction: min(max(progress, 0.08), 1), color: color).padding(.top, 4)
                     }
@@ -363,6 +363,7 @@ private struct MenuLimitBar: View {
                         .fill(Color.primary)
                         .frame(width: dragged != nil || focused ? 5 : 4, height: 20)
                         .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                        .overlay { FocusRing(shape: RoundedRectangle(cornerRadius: 6), isFocused: focused) }
                         .offset(x: x(shown) - 2)
                 }
                 if let label = shown.map({ "Limit \($0)%" }) ?? macOSLimit.map({ "macOS limit \($0)%" }) {
@@ -402,10 +403,7 @@ private struct MenuLimitBar: View {
             setLimit(min(max(value, ChargeSettings.limitRange.lowerBound), ChargeSettings.limitRange.upperBound))
             return .handled
         }
-        .onHover { hovering in
-            guard limit != nil else { return }
-            if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-        }
+        .pointerStyle(limit == nil ? nil : .link)
         .accessibilityElement()
         .accessibilityLabel("Charge limit")
         .accessibilityValue(shown.map { "limit \($0) percent, battery at \(percent) percent" } ?? "\(percent) percent")

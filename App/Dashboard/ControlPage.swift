@@ -293,7 +293,7 @@ struct ControlPage: View {
                         : "Automatic lets the light show charging as usual: amber while charging, green when held."
                 )
                 .font(.system(size: 12))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -450,7 +450,7 @@ struct ControlPage: View {
                                 : "macOS manages charging and charges to 100%."
                         )
                         .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 12)
@@ -593,7 +593,7 @@ extension View {
     func dimmed(_ isDimmed: Bool) -> some View {
         opacity(isDimmed ? 0.42 : 1)
             .saturation(isDimmed ? 0.3 : 1)
-            .allowsHitTesting(!isDimmed)
+            .blocked(isDimmed)
             .animation(.easeOut(duration: 0.3), value: isDimmed)
     }
 }
@@ -614,13 +614,13 @@ struct SettingRow<Control: View>: View {
                 if let detail {
                     detail
                         .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .lineSpacing(1.5)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            control
+            control.environment(\.settingTitle, title)
         }
         .padding(.vertical, 13)
         .padding(.leading, indented ? 16 : 0)
@@ -675,7 +675,7 @@ private struct FullByEditor: View {
                     Text("\(TimeText.minutes(lead)) before, from \(percent)%")
                 }
                 .font(.system(size: 12))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .padding(.bottom, 7)
                 .animation(.smooth(duration: 0.3), value: minutes)
             }
@@ -695,7 +695,7 @@ private struct FullByEditor: View {
             if schedule.once != nil {
                 Text("Only the next one, then Full by turns itself off.")
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .transition(.opacity)
             }
         }
@@ -904,6 +904,7 @@ private struct DayTrack: View {
                             if let previous = draft ?? Optional(saved), previous / 60 != value / 60 {
                                 tick(value / 60 + (value > previous ? 0 : 1))
                             }
+                            pendingCommit?.cancel()
                             draft = value
                             focused = true
                         }
@@ -989,6 +990,7 @@ private struct DayTrack: View {
                 Circle().fill(Theme.accent.opacity(draft != nil ? 0.35 : focused ? 0.26 : 0.18))
                     .frame(width: draft != nil ? 40 : 32, height: draft != nil ? 40 : 32)
             )
+            .overlay { FocusRing(shape: Circle(), isFocused: focused) }
             .overlay(alignment: .top) {
                 // Always present and faded, never inserted or removed, as on the limit slider.
                 Text(ClockTime.text(minutes))
@@ -1114,6 +1116,7 @@ struct LimitSlider: View {
                         Circle().fill(Theme.accent.opacity(draft != nil ? 0.35 : focused ? 0.26 : 0.18))
                             .frame(width: draft != nil ? 44 : 36, height: draft != nil ? 44 : 36)
                     )
+                    .overlay { FocusRing(shape: Circle(), isFocused: focused) }
                     .overlay(alignment: .top) {
                         // Always present and faded, never inserted or removed: a removal transition
                         // left an empty grey capsule behind for a few frames.
@@ -1144,6 +1147,8 @@ struct LimitSlider: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { drag in
                         let fraction = min(max(drag.location.x / max(width, 1), 0), 1)
+                        // A value stepped with the keyboard just before must not land mid-drag.
+                        pendingCommit?.cancel()
                         dragging = true
                         draft = range.lowerBound + Int((fraction * CGFloat(range.count - 1)).rounded())
                         focused = true

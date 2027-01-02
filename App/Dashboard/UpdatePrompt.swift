@@ -47,7 +47,7 @@ struct UpdatePrompt: View {
                             : "Nothing was changed. You are still on \(DaemonIdentity.version)."
                     )
                     .font(.system(size: 12))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     Text(
                         failed
                             ?? "Chargectl restarts into the new version. It’s downloaded from GitHub and checked against its signed checksum and code signature first. Later installs it when you close this window."
@@ -61,7 +61,7 @@ struct UpdatePrompt: View {
             if installing {
                 VStack(alignment: .leading, spacing: 8) {
                     ProgressView().progressViewStyle(.linear).tint(Theme.accent)
-                    Text("Installing \(version)…").font(.system(size: 11.5)).foregroundStyle(.tertiary)
+                    Text("Installing \(version)…").font(.system(size: 11.5)).foregroundStyle(.secondary)
                 }
                 .padding(.top, 18)
             } else {
@@ -121,6 +121,8 @@ struct UpdatedBanner: View {
                     updater.dismissUpdated()
                 } label: {
                     Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tertiary)

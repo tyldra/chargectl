@@ -271,7 +271,7 @@ private struct LogList: View {
                         }
                         Text("\(entries.count) of \(total) entries · the helper keeps the last 300")
                             .font(.system(size: 11.5))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 14)
                             .padding(.bottom, 12)
