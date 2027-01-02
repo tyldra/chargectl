@@ -1,5 +1,5 @@
 {
-  "serial": 6,
+  "serial": 7,
   "app": "chargectl",
   "items": [
     {
@@ -42,9 +42,9 @@
   "flags": {},
   "values": {},
   "release": {
-    "version": "0.5.1",
+    "version": "0.6.0",
     "sha256": {
-      "Chargectl-0.5.1.zip": "13e2989d98f3f7ca4b07611c977ef8a2aa1c89d18c4b4f93e066d7850158793a"
+      "Chargectl-0.6.0.zip": "6239cdd207c7eb08bad58a659fb7745a24c0babce8593d4a1b027b8ae8e4a6c8"
     }
   }
 }
