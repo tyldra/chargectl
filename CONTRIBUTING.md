@@ -54,11 +54,11 @@ pictures.
   how, and how to correct a word.
 - After a dashboard or menu bar change, [measure the CPU use](docs/development.md#cpu-use)
   and compare it with `main`.
-- Update the documentation. When users will notice, add a small file to
-  [`changelog.d/`](changelog.d/README.md) that says what they now see: "Widgets
-  no longer go blank after an update", not "kill the stale extension process".
-  End it with `by @your-handle`, so the release credits you, and leave
-  `CHANGELOG.md` alone. CI asks for the file on every `feat`, `fix` and `perf`; if users will not
+- Update the documentation. When users will notice, add a line to
+  `CHANGELOG.md` under `Unreleased` that says what they now see: "Widgets no
+  longer go blank after an update", not "kill the stale extension process". End
+  it with your pull request link and `by @your-handle`, so the release credits
+  you. CI asks for the line on every `feat`, `fix` and `perf`; if users will not
   notice, put `No changelog:` and the reason on a line of the description instead.
 
 ## Open a pull request
