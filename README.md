@@ -61,7 +61,8 @@ curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.
 ```
 
 It checks the download, puts Chargectl in Applications and opens it, with no
-**Open Anyway** step. Run it as yourself, without `sudo`.
+**Open Anyway** step. Run it as yourself, without `sudo`. To leave the app
+closed, end the line with `| CHARGECTL_NO_OPEN=1 sh`.
 
 Or with Homebrew:
 
@@ -374,9 +375,9 @@ copy from Homebrew updates there too:
 brew update && brew upgrade --cask tyldra/tools/chargectl
 ```
 
-`brew upgrade` without a name skips Chargectl, because it updates itself. Use the
-full name `tyldra/tools/chargectl`: Homebrew only loads casks from other taps
-when you name them, or after `brew trust tyldra/tools`.
+Plain `brew upgrade` updates it as well, when the app on your Mac is older than
+the cask. Homebrew loads casks from other taps only once you trust them. Installing
+or upgrading by the full name, `tyldra/tools/chargectl`, does that.
 
 **Settings › Uninstall Chargectl** works for every install method and does the
 same as `uninstall.sh`. It reconnects wall power, restores your macOS charge
@@ -391,8 +392,8 @@ limit, and removes:
 If the helper is not running, it asks for your password and does the same as an
 administrator.
 
-With Homebrew, `brew uninstall --zap --cask tyldra/tools/chargectl` does the
-same.
+With Homebrew, `brew uninstall --zap --cask tyldra/tools/chargectl` removes the
+same things, except its cached download and the tap.
 
 ## Development
 
@@ -413,7 +414,7 @@ controls how this Mac charges. Run it again after pulling changes. The helper
 notices the new app and restarts into it. If `Chargectl.app` is deleted, the
 helper removes itself.
 How local builds are signed, and what that changes for the helper, is in
-[CONTRIBUTING.md](CONTRIBUTING.md#signing).
+[docs/development.md](docs/development.md#signing).
 
 | Path | Contents |
 | --- | --- |

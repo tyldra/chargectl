@@ -43,8 +43,8 @@ macOS 27 and Xcode 27 only (`scripts/env.sh` refuses any other Xcode).
 
 Release-only commands (packaging and checking a zip, credits, signing
 `app.json`, approving the feed, rolling a release back, README screenshots,
-the release dry run) are in CONTRIBUTING.md, Releasing. Run them only when the
-user asks.
+the release dry run) are in `docs/releasing.md`. Run them only when the user
+asks.
 
 ## Rules
 
