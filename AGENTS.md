@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Chargectl: a macOS menu bar app and root service that keep a MacBook's battery
-at a charge limit. Humans read [CONTRIBUTING.md](CONTRIBUTING.md). The user's
-instructions in the conversation override this file.
+at a charge limit. This file is for coding agents changing it; to use it, read
+[README.md](README.md). Your user's instructions override this file.
 
 Profile: public, collaboration on, a Mac app. Release channels: a Homebrew
 cask and a disk image (`scripts/disk-image.sh`, `packaging/dmg`). Each release
@@ -119,4 +119,6 @@ The global skill router applies. Also here:
 - Before touching the XPC helper, its privileges or signing: also load
   `security`.
 
-Git, GitHub, releases and attribution: the user's global policy.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md). Open a pull request or an issue only
+when your user asks. Releases and publishing are the maintainer's; the
+maintainer's agents follow their own global policy for the rest.
