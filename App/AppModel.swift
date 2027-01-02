@@ -445,12 +445,13 @@ final class AppModel {
 
     func loadHistory() async {
         if isPreview { return }
-        history = (try? await client.history()) ?? []
+        // A helper that does not answer once, as while it restarts, keeps what the page shows.
+        if let samples = try? await client.history() { history = samples }
     }
 
     func loadLogs() async {
         if isPreview { return }
-        logs = (try? await client.logs()) ?? []
+        if let entries = try? await client.logs() { logs = entries }
     }
 
     /// Keeps the helper's trip time in step with the calendar while the smart limit uses it, and
@@ -738,7 +739,12 @@ final class AppModel {
         process.arguments = arguments
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
-        try? process.run()
+        do {
+            try process.run()
+        } catch {
+            // Waiting for a process that never started raises an exception.
+            return
+        }
         process.waitUntilExit()
     }
 }

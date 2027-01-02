@@ -181,6 +181,53 @@ import Testing
         #expect(rig.controller.logEntries().last?.message == "battery read failed: \(BatteryReadError.unreadable)")
     }
 
+    /// Two failures at once would each look new on every tick and push everything else out of the log.
+    @Test func failuresThatLastAreLoggedOnceEach() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 50
+        rig.start()
+        rig.battery.percent = 70
+        rig.macOSLimit.isReadable = false
+        rig.wallPower.isSwitchable = false
+        for _ in 0..<5 { rig.controller.tick() }
+        let messages = rig.controller.logEntries().map(\.message)
+        #expect(messages.count(where: { $0.hasPrefix("reading the macOS charge limit failed") }) == 1)
+        #expect(messages.count(where: { $0.hasPrefix("switching wall power failed") }) == 1)
+    }
+
+    @Test func anErrorGoesOnceItsCauseIsGone() {
+        let rig = Rig(settings: .limit(80, sailing: 5))
+        defer { rig.remove() }
+        rig.start()
+        rig.battery.isReadable = false
+        rig.controller.tick()
+        #expect(rig.controller.status().lastError?.hasPrefix("battery read failed") == true)
+        rig.battery.isReadable = true
+        rig.controller.tick()
+        #expect(rig.controller.status().lastError == nil)
+    }
+
+    /// The policy drops a job while charge control is off; Shortcuts must not say it started.
+    @Test(arguments: [DaemonCommand.topUp, .discharge, .calibrate])
+    func jobsAreRefusedWhileChargeControlIsOff(_ command: DaemonCommand) {
+        var settings = ChargeSettings.limit(60, sailing: 5)
+        settings.isEnabled = false
+        let rig = Rig(settings: settings)
+        defer { rig.remove() }
+        rig.start()
+        #expect(rig.controller.perform(command) != nil)
+        #expect(rig.controller.status().mode == .automatic)
+    }
+
+    @Test func dischargeWaitsForTheFirstReading() {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.isReadable = false
+        rig.start()
+        #expect(rig.controller.perform(.discharge) == "The battery has not been read yet. Try again.")
+    }
+
     /// A switch that cannot be read may be cut: it is set anyway.
     @Test func wallPowerComesBackWhenNeitherTheBatteryNorTheSwitchCanBeRead() {
         let rig = Rig(settings: .limit(60, sailing: 5))
