@@ -73,7 +73,7 @@ main() {
   trap 'exit 143' TERM
   trap '' PIPE
   say "downloading Chargectl $version"
-  curl -fsSL --retry 3 -o "$work/Chargectl.zip" "$base/Chargectl-$version.zip" || die 'The download failed; nothing was changed.'
+  curl -fsSL --retry 3 -o "$work/Chargectl.zip" "$base/Chargectl.zip" || die 'The download failed; nothing was changed.'
   actual=$(shasum -a 256 "$work/Chargectl.zip" | cut -d ' ' -f 1)
   [ "$actual" = "$sha256" ] || die "The download doesn't match this release's checksum; nothing was changed."
   ditto -x -k "$work/Chargectl.zip" "$work/unpacked" || die "The zip doesn't unpack; nothing was changed."

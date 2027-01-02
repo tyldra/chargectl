@@ -2,7 +2,7 @@
 # Prints the Homebrew cask for a Chargectl release. The release workflow writes it to
 # Casks/chargectl.rb in tyldra/homebrew-tools.
 #
-#   ./scripts/cask.sh <version> <sha256 of Chargectl-<version>.zip>
+#   ./scripts/cask.sh <version> <sha256 of Chargectl.zip>
 #
 # The tap's CI runs brew style and brew audit on it; ./scripts/check.sh cask runs
 # the same checks here. Keep arrays such as zap trash in alphabetical order.
@@ -33,7 +33,7 @@ cask "chargectl" do
   version "$version"
   sha256 "$sha256"
 
-  url "https://github.com/tyldra/chargectl/releases/download/v#{version}/Chargectl-#{version}.zip"
+  url "https://github.com/tyldra/chargectl/releases/download/v#{version}/Chargectl.zip"
   name "Chargectl"
   desc "Battery charge limiter for Apple silicon MacBooks"
   homepage "https://github.com/tyldra/chargectl"

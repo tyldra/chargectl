@@ -3,8 +3,9 @@
 #
 #   ./scripts/package.sh [output-dir]    default: dist
 #
-# Writes Chargectl-<version>.zip and Chargectl-<version>.zip.sha256, where <version> is
-# MARKETING_VERSION in project.yml, and prints the zip's path. The app is signed ad hoc
+# Writes Chargectl.zip and Chargectl.zip.sha256 and prints the zip's path. The app's version is
+# MARKETING_VERSION in project.yml; the file name has none, so a releases/latest/download link
+# always gets the newest. The app is signed ad hoc
 # unless CHARGECTL_SIGN_IDENTITY and CHARGECTL_TEAM are set, or with Chargectl's release
 # certificate when CHARGECTL_RELEASE_CERT holds its SHA-1 (CHARGECTL_KEYCHAIN: the keychain
 # it is in, when not the login keychain). See scripts/make-release-certificate.sh.
@@ -40,7 +41,7 @@ fi
 codesign --verify --deep --strict "$app"
 
 mkdir -p "$out"
-zip="$out/Chargectl-$version.zip"
+zip="$out/Chargectl.zip"
 rm -f "$zip" "$zip.sha256"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 (cd "$out" && shasum -a 256 "${zip##*/}" > "${zip##*/}.sha256")

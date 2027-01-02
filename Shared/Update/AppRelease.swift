@@ -3,7 +3,7 @@ import Foundation
 /// The latest published Chargectl release, found where GitHub's releases/latest page redirects.
 nonisolated struct AppRelease: Equatable, Sendable {
     var version: String
-    /// Chargectl-<version>.zip
+    /// The release's Chargectl.zip.
     var archive: URL
 
     /// The changelog at the release's tag.
@@ -35,7 +35,7 @@ nonisolated struct AppRelease: Equatable, Sendable {
         else { return nil }
         let version = String(parts.path.dropFirst(tagPath.count))
         guard components(version) != nil,
-            let archive = URL(string: "\(repository)/releases/download/v\(version)/Chargectl-\(version).zip")
+            let archive = URL(string: "\(repository)/releases/download/v\(version)/\(archiveName)")
         else { return nil }
         return AppRelease(version: version, archive: archive)
     }
@@ -50,7 +50,7 @@ nonisolated struct AppRelease: Equatable, Sendable {
     /// signed this release.
     func signedChecksum(in config: RemoteConfig) -> String? {
         guard let signed = config.release, signed.version == version else { return nil }
-        return signed.sha256["Chargectl-\(version).zip"]
+        return signed.sha256[Self.archiveName]
     }
 
     /// Whether a check offers this release: it must be newer than the installed version and signed
@@ -73,6 +73,7 @@ nonisolated struct AppRelease: Equatable, Sendable {
         return parts.compactMap { $0 }
     }
 
+    private static let archiveName = "Chargectl.zip"
     private static let repository = "https://github.com/tyldra/chargectl"
     private static let tagPath = "/tyldra/chargectl/releases/tag/v"
 }

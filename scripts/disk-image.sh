@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Makes the disk image people drag Chargectl out of, from a packaged zip.
 #
-#   ./scripts/disk-image.sh <Chargectl-<version>.zip>
+#   ./scripts/disk-image.sh <Chargectl.zip>
 #
-# Writes Chargectl-<version>.dmg beside the zip and prints its path. The app inside is the zip's,
+# Writes Chargectl.dmg beside the zip and prints its path. The app inside is the zip's,
 # signature and all; nothing is signed here. packaging/dmg holds how its window looks.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ $# -ne 1 || ! -f "$1" || "$1" != *.zip ]]; then
-  echo 'Usage: disk-image.sh <Chargectl-<version>.zip>' >&2
+  echo 'Usage: disk-image.sh <Chargectl.zip>' >&2
   exit 2
 fi
 zip=$1

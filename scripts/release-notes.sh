@@ -19,7 +19,15 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "release-notes.sh: not MAJOR.MINOR.PATCH: $version" >&2
   exit 2
 fi
-zip="Chargectl-$version.zip"
+# Releases after 0.6.0 have no version in their file names.
+after_0_6_0() {
+  local major minor patch
+  IFS=. read -r major minor patch <<<"$1"
+  ((major > 0 || minor > 6 || (minor == 6 && patch > 0)))
+}
+name=Chargectl
+if ! after_0_6_0 "$version"; then name="Chargectl-$version"; fi
+zip="$name.zip"
 
 # The version's section, with Keep a Changelog's headings renamed for readers.
 section=$(awk -v heading="## [$version]" '
@@ -61,7 +69,7 @@ by_hand="download [\`$zip\`]($repo/releases/download/v$version/$zip), unzip it a
 Applications."
 tested='this zip'
 if after_0_5_1 "$version"; then
-  file="Chargectl-$version.dmg"
+  file="$name.dmg"
   by_hand="download [\`$file\`]($repo/releases/download/v$version/$file), open it and drag Chargectl into
 Applications."
   tested='the zip and the disk image'

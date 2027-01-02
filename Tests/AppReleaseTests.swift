@@ -11,7 +11,7 @@ import Testing
         #expect(release.version == "0.2.0")
         #expect(
             release.archive.absoluteString
-                == "https://github.com/tyldra/chargectl/releases/download/v0.2.0/Chargectl-0.2.0.zip")
+                == "https://github.com/tyldra/chargectl/releases/download/v0.2.0/Chargectl.zip")
     }
 
     @Test func downloadsOnlyFromThisRepository() {
@@ -37,15 +37,15 @@ import Testing
             release.signedChecksum(in: RemoteConfig(items: [], release: signed))
         }
         #expect(checksum(nil) == nil)
-        #expect(checksum(.init(version: "0.1.0", sha256: ["Chargectl-0.2.0.zip": "ab"])) == nil)
+        #expect(checksum(.init(version: "0.1.0", sha256: ["Chargectl.zip": "ab"])) == nil)
         // Keynook's feed is signed with the same key.
         #expect(checksum(.init(version: "0.2.0", sha256: ["keynook-0.2.0-macos.tar.gz": "ab"])) == nil)
-        #expect(checksum(.init(version: "0.2.0", sha256: ["Chargectl-0.2.0.zip": "ab"])) == "ab")
+        #expect(checksum(.init(version: "0.2.0", sha256: ["Chargectl.zip": "ab"])) == "ab")
     }
 
     @Test func offersASkippedVersionOnlyWhenAsked() throws {
         let release = try #require(latest("https://github.com/tyldra/chargectl/releases/tag/v0.2.0"))
-        let signed = RemoteConfig(items: [], release: .init(version: "0.2.0", sha256: ["Chargectl-0.2.0.zip": "ab"]))
+        let signed = RemoteConfig(items: [], release: .init(version: "0.2.0", sha256: ["Chargectl.zip": "ab"]))
         func offer(installed: String = "0.1.0", config: RemoteConfig = signed, skipped: String?, manual: Bool = false)
             -> AppRelease.Offer
         {

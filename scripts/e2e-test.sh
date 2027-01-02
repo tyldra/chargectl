@@ -3,7 +3,7 @@
 # the signed zip and its disk image, in a job with no secrets, before anything is attested or
 # published.
 #
-#   ./scripts/e2e-test.sh <Chargectl-<version>.zip> [Chargectl-<version>.dmg]
+#   ./scripts/e2e-test.sh <Chargectl.zip> [Chargectl.dmg]
 #
 # Unpacked part, safe on any Mac: unpacks the zip as Homebrew and Archive Utility
 # do, then checks the app, its helper and its widgets: signed and sealed, built
@@ -26,7 +26,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [[ $# -lt 1 || $# -gt 2 || ! -f "$1" || ! -f "${2:-$1}" ]]; then
-  echo 'Usage: e2e-test.sh <Chargectl-<version>.zip> [Chargectl-<version>.dmg]' >&2
+  echo 'Usage: e2e-test.sh <Chargectl.zip> [Chargectl.dmg]' >&2
   exit 2
 fi
 zip="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
@@ -181,7 +181,7 @@ check_app() {
 }
 
 echo "Chargectl $version, $zip"
-equal 'the zip is named for the version in project.yml' "Chargectl-$version.zip" "$(basename "$zip")"
+equal 'the zip has the name that links use' Chargectl.zip "$(basename "$zip")"
 if [[ -f "$zip.sha256" ]]; then
   check 'the zip matches its checksum file' matches_checksum "$zip"
 else
@@ -194,7 +194,7 @@ equal 'the zip holds Chargectl.app and nothing else' Chargectl.app "$(ls "$work/
 check_app "$work/unpacked/Chargectl.app" unpacked
 
 if [[ -n "$dmg" ]]; then
-  equal 'the disk image is named for the version' "Chargectl-$version.dmg" "$(basename "$dmg")"
+  equal 'the disk image has the name that links use' Chargectl.dmg "$(basename "$dmg")"
   check 'the disk image is whole' hdiutil verify -quiet "$dmg"
   mkdir "$work/volume"
   check 'the disk image opens' hdiutil attach -quiet -nobrowse -readonly -mountpoint "$work/volume" "$dmg"
@@ -275,7 +275,7 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   # refuses a zip that doesn't match its checksum, installs, opens the app, refuses while the app
   # runs, then installs again over its own copy. curl doesn't quarantine what it downloads.
   mkdir "$work/serve"
-  ln -s "$zip" "$work/serve/Chargectl-$version.zip"
+  ln -s "$zip" "$work/serve/Chargectl.zip"
   zip_sha256=$(shasum -a 256 "$zip" | awk '{ print $1 }')
   "$root/scripts/install-script.sh" "$version" "$zip_sha256" "file://$work/serve" >"$work/install.sh"
   "$root/scripts/install-script.sh" "$version" "$(printf '0%.0s' $(seq 64))" "file://$work/serve" >"$work/install-bad.sh"
@@ -285,8 +285,8 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   mkdir "$work/other" "$work/serve-other"
   ditto -x -k "$zip" "$work/other"
   codesign --force --deep --sign - "$work/other/Chargectl.app"
-  ditto -c -k --keepParent "$work/other/Chargectl.app" "$work/serve-other/Chargectl-$version.zip"
-  other_sha256=$(shasum -a 256 "$work/serve-other/Chargectl-$version.zip" | awk '{ print $1 }')
+  ditto -c -k --keepParent "$work/other/Chargectl.app" "$work/serve-other/Chargectl.zip"
+  other_sha256=$(shasum -a 256 "$work/serve-other/Chargectl.zip" | awk '{ print $1 }')
   "$root/scripts/install-script.sh" "$version" "$other_sha256" "file://$work/serve-other" >"$work/install-other.sh"
   check 'install.sh refuses an app signed with another certificate' not sh "$work/install-other.sh"
   check 'that refusal installed nothing' test ! -e "$installed"

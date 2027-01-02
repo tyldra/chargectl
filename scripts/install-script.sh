@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Prints install.sh for a Chargectl release: packaging/install.sh with the
-# version, the SHA-256 of Chargectl-<version>.zip and the release certificate's
+# version, the SHA-256 of Chargectl.zip and the release certificate's
 # SHA-1 (RELEASE_CERTIFICATE_SHA1, set in release.yml) filled in. The release
 # workflow publishes it, and releases/latest/download/install.sh serves the
 # newest one.
 #
-#   ./scripts/install-script.sh <version> <sha256 of Chargectl-<version>.zip> [base-url]
+#   ./scripts/install-script.sh <version> <sha256 of Chargectl.zip> [base-url]
 #
 # base-url replaces the release's download folder, for the end-to-end test,
 # which serves the zip itself.

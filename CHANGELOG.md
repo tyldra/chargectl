@@ -25,6 +25,11 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+### Changed
+
+- `Chargectl-<version>.dmg` is no longer on a release: download `Chargectl.dmg`, or `Chargectl.zip`. Neither name has a
+  version now, so the same link always gets the newest.
+
 ## [0.6.0] - 2027-01-02
 
 **Chargectl now speaks eight more languages, from Simplified Chinese to Brazilian Portuguese, and comes as a disk image too.**

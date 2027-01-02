@@ -23,7 +23,7 @@ For maintainers. Only they can push a release tag and approve the `feed` job.
 The [release workflow](../.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
 the tag matches `project.yml`, the release notes and credits, and the cask; on
-macOS it runs the tests and builds `Chargectl-<version>.zip` without any secret.
+macOS it runs the tests and builds `Chargectl.zip` without any secret.
 A separate macOS job in the `release` environment checks out
 nothing and signs that zip with the release certificate. Then, in a job with no
 secrets, `scripts/disk-image.sh` makes the disk image from that zip and
@@ -43,7 +43,7 @@ Running the workflow by hand from the Actions tab is a dry run: the same checks,
 build, signing and end-to-end test, without publishing. It signs with a
 certificate made for that run and never uses the `release` or `feed` environment,
 so it runs on any branch. `./scripts/package.sh` builds the same
-zip locally, and `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` runs the
+zip locally, and `./scripts/e2e-test.sh dist/Chargectl.zip` runs the
 unpacked checks on it. The install, open and uninstall part runs only on a
 GitHub Actions runner: on your Mac it would replace your copy of Chargectl and
 delete its settings and history.
@@ -65,9 +65,9 @@ different certificate (the `sign` job in
 Run these only for a release, and only when asked.
 
 - `./scripts/package.sh` builds the release zip;
-  `./scripts/e2e-test.sh dist/Chargectl-<version>.zip` checks its signatures,
+  `./scripts/e2e-test.sh dist/Chargectl.zip` checks its signatures,
   versions and certificate.
-- `./scripts/disk-image.sh dist/Chargectl-<version>.zip` makes the disk image
+- `./scripts/disk-image.sh dist/Chargectl.zip` makes the disk image
   beside the zip. Its window is drawn in `packaging/dmg/background.html`; after a
   change there, `./scripts/dmg-background.sh` (needs Chrome) redraws
   `background.tiff`.

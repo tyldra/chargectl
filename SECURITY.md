@@ -41,8 +41,7 @@ disclosure. Maintainers will agree a disclosure date with you.
 ## Verifying releases
 
 Each release has build provenance attestations, signed by its release
-workflow, and a SHA-256 checksum for each zip (`Chargectl-<version>.zip.sha256`,
-`Chargectl.zip.sha256`). Releases after 0.3.12 also have `SHA256SUMS`, which
+workflow, and a SHA-256 checksum for each zip (`Chargectl.zip.sha256`). Releases after 0.3.12 also have `SHA256SUMS`, which
 lists every file the release publishes, the disk image included. In the folder with the download:
 
 ```sh

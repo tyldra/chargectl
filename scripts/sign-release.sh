@@ -71,15 +71,18 @@ sign_with_openssl() {
   echo >>"$work/app.json.sig"
   rm -f "$work/key.der"
 }
-archive="Chargectl-$version.zip"
+archive=Chargectl.zip
 gh release download "v$version" --repo "$repository" --dir "$work" --pattern "$archive" --pattern "$archive.sha256"
 (cd "$work" && shasum -a 256 --check --quiet "$archive.sha256")
 gh attestation verify "$work/$archive" --repo "$repository" --source-ref "refs/tags/v$version" \
   --signer-workflow "$repository/.github/workflows/release.yml" >/dev/null
 echo "sign-release: $archive was built by the release workflow from v$version"
 sha256=$(cut -d' ' -f1 "$work/$archive.sha256")
+# Copies up to 0.6.0 look for the same zip under its name with the version, which the release
+# also has.
 jq --arg version "$version" --arg archive "$archive" --arg sha256 "$sha256" \
-  '{serial: 0, app: "chargectl"} + . | .release = {version: $version, sha256: {($archive): $sha256}}' "$feed" >"$work/app.json"
+  '{serial: 0, app: "chargectl"} + . | .release = {version: $version,
+    sha256: {($archive): $sha256, "Chargectl-\($version).zip": $sha256}}' "$feed" >"$work/app.json"
 if [[ -n ${FEED_SIGNING_KEY:-} ]]; then
   sign_with_openssl
 else
