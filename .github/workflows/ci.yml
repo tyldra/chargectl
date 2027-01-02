@@ -113,7 +113,7 @@ jobs:
     name: Format, build and test
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    # macOS 27 with Xcode 27 (public preview image).
+    # GitHub's image with macOS 27 and Xcode 27.
     # The maintainer's own Mac comes last (spare-runners.yml): the program on it names the run it takes.
     runs-on: >-
       ${{ vars.TYLDRA_MAC_RUN == github.run_id

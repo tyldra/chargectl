@@ -59,8 +59,9 @@ cask "chargectl" do
         writable_base:  :appdir
   end
 
-  # Chargectl turns Quit into closing its window, so it is stopped with a signal. Its helper
-  # reopens the new version after an upgrade.
+  # Chargectl turns Quit into closing its window, so an uninstall stops it with a signal.
+  # Homebrew skips the signal when it upgrades: the helper sees the new app, stops the old
+  # copy and opens the new one.
   uninstall signal: [["TERM", "com.tyldra.chargectl"]]
 
   zap script: {

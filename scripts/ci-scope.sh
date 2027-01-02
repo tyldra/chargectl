@@ -31,11 +31,20 @@ is_swift() {
     *.swift | project.yml | .swift-format | App/* | Daemon/* | Shared/* | Widgets/* | Tests/*) return 0 ;;
     scripts/build.sh | scripts/test.sh | scripts/generate.sh | scripts/env.sh) return 0 ;;
   esac
+  is_read_by_tests "$1"
+}
+# Scripts UninstallCleanupTests reads, to check that they remove what Uninstall does.
+is_read_by_tests() {
+  case $1 in scripts/cask.sh | scripts/uninstall.sh) return 0 ;; esac
   return 1
 }
-# What the Homebrew cask is made from: brew style and audit.
+# What the Homebrew cask is made from: brew style and audit. cask.sh reads its Dock step out of
+# UninstallCleanup.swift.
 is_cask() {
-  case $1 in scripts/cask.sh | scripts/check-cask.sh | scripts/version.sh | project.yml) return 0 ;; esac
+  case $1 in
+    scripts/cask.sh | scripts/check-cask.sh | scripts/version.sh | project.yml) return 0 ;;
+    Shared/UninstallCleanup.swift) return 0 ;;
+  esac
   return 1
 }
 is_shell() {
@@ -142,6 +151,7 @@ suites() {
       echo all
       return
     fi
+    if is_read_by_tests "$file"; then picked="$picked UninstallCleanupTests"; fi
     case $file in
       Tests/*.swift)
         # A deleted file, or a helper shared by several suites: run them all.
