@@ -29,6 +29,10 @@ section after 0.3.12 without Action needed.
 
 - A disk image, `Chargectl.dmg`: open it and drag Chargectl into Applications. The zip, `install.sh` and Homebrew stay as they are. ([#220](https://github.com/tyldra/chargectl/pull/220))
 
+### Fixed
+
+- Stopping `install.sh` while it replaces your copy, with Ctrl-C or by closing Terminal, no longer leaves the Mac without Chargectl: the copy you had goes back. ([#221](https://github.com/tyldra/chargectl/pull/221))
+
 ## [0.5.1] - 2026-12-27
 
 **Removing Chargectl with Homebrew no longer leaves its icon in the Dock.**
