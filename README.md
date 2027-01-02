@@ -67,7 +67,7 @@ With [Homebrew](https://brew.sh):
 brew install --cask tyldra/tools/chargectl
 ```
 
-Or download the [disk image](https://github.com/tyldra/chargectl/releases/download/v0.6.0/Chargectl-0.6.0.dmg)
+Or download the [disk image](https://github.com/tyldra/chargectl/releases/download/v0.6.1/Chargectl-0.6.1.dmg)
 (`.dmg`), open it and drag Chargectl into Applications. Releases are not
 notarized, so macOS blocks the first launch of a downloaded copy: open it once,
 then choose **Open Anyway** in System Settings › Privacy & Security. A copy from
@@ -79,13 +79,13 @@ However you install it, Chargectl updates itself.
 <summary>Check a download</summary>
 
 Each release lists the SHA-256 checksum of every file in
-[SHA256SUMS](https://github.com/tyldra/chargectl/releases/download/v0.6.0/SHA256SUMS),
+[SHA256SUMS](https://github.com/tyldra/chargectl/releases/download/v0.6.1/SHA256SUMS),
 and each file has a build provenance attestation. In the folder with both
 downloads:
 
 ```sh
 shasum -a 256 --check --ignore-missing SHA256SUMS
-gh attestation verify Chargectl-0.6.0.dmg --repo tyldra/chargectl \
+gh attestation verify Chargectl-0.6.1.dmg --repo tyldra/chargectl \
   --signer-workflow tyldra/chargectl/.github/workflows/release.yml
 ```
 
