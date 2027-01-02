@@ -61,42 +61,35 @@ Chargectl needs an Apple silicon MacBook with macOS 27 or later.
 > Quit any other charge limiter, such as AlDente, before you install. Two of
 > them fight over the same settings.
 
-```sh
-curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.sh | sh
-```
-
-It checks the download, puts Chargectl in Applications and opens it, with no
-**Open Anyway** step. Run it as yourself, without `sudo`. To leave the app
-closed, end the line with `| CHARGECTL_NO_OPEN=1 sh`.
-
-Or with Homebrew:
+With [Homebrew](https://brew.sh):
 
 ```sh
 brew install --cask tyldra/tools/chargectl
 ```
 
-Or download [Chargectl.zip](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.zip),
-always the newest version, unzip it and move Chargectl to Applications. Releases
-are not notarized, so macOS blocks the first launch of a downloaded copy: open it
-once, then choose **Open Anyway** in System Settings › Privacy & Security.
+Or download the [disk image](https://github.com/tyldra/chargectl/releases/latest/download/Chargectl.dmg)
+(`.dmg`), open it and drag Chargectl into Applications. Releases are not
+notarized, so macOS blocks the first launch of a downloaded copy: open it once,
+then choose **Open Anyway** in System Settings › Privacy & Security. A copy from
+Homebrew opens without that step.
 
 However you install it, Chargectl updates itself.
 
 <details>
 <summary>Check a download</summary>
 
-Each [release](https://github.com/tyldra/chargectl/releases) has the zip as
-`Chargectl-<version>.zip` too, each with its SHA-256 checksum and a build
-provenance attestation, and lists every file in `SHA256SUMS`. In the folder
-with the download:
+Each release lists the SHA-256 checksum of every file in
+[SHA256SUMS](https://github.com/tyldra/chargectl/releases/latest/download/SHA256SUMS),
+and each file has a build provenance attestation. In the folder with both
+downloads:
 
 ```sh
-shasum -a 256 -c Chargectl.zip.sha256
-gh attestation verify Chargectl.zip --repo tyldra/chargectl \
+shasum -a 256 --check --ignore-missing SHA256SUMS
+gh attestation verify Chargectl.dmg --repo tyldra/chargectl \
   --signer-workflow tyldra/chargectl/.github/workflows/release.yml
 ```
 
-[Verifying releases](SECURITY.md#verifying-releases) checks every file at once.
+[Verifying releases](SECURITY.md#verifying-releases) covers older versions too.
 
 </details>
 
@@ -375,7 +368,7 @@ With automatic updates on, it downloads that release from GitHub.
   who can talk to it.
 - Releases are signed with Chargectl's own certificate, not an Apple developer
   one, and are not notarized. The Homebrew cask removes the quarantine flag
-  after install so the app opens; a downloaded zip needs **Open Anyway** once.
+  after install so the app opens; a downloaded copy needs **Open Anyway** once.
 - Only Apple silicon MacBooks on macOS 27 are supported and tested.
 
 ## Update and uninstall
