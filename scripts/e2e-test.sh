@@ -151,6 +151,7 @@ check_app() {
   equal "$where: the app's identifier" com.tyldra.chargectl "$(signed_identifier "$app")"
   equal "$where: the helper's identifier" com.tyldra.chargectl.daemon "$(signed_identifier "$helper")"
   equal "$where: the widgets' identifier" com.tyldra.chargectl.widgets "$(signed_identifier "$widgets")"
+  check "$where: the app holds the license" cmp "$root/LICENSE" "$app/Contents/Resources/LICENSE"
   check "$where: the app runs on Apple silicon" is_arm64 "$app/Contents/MacOS/Chargectl"
   check "$where: the widgets are sandboxed" has_entitlement "$widgets" com.apple.security.app-sandbox
 

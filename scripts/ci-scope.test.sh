@@ -38,13 +38,14 @@ nothing=$(areas false false false false false)
 everything=$(areas true true true true true)
 
 # Which jobs a change needs.
-expect "$nothing" classify README.md CHANGELOG.md docs/assets/icon.png LICENSE
+expect "$nothing" classify README.md CHANGELOG.md docs/assets/icon.png
 expect "$nothing" classify .github/PULL_REQUEST_TEMPLATE.md .github/ISSUE_TEMPLATE/bug_report.yml
 expect "$nothing" classify .gitignore docs/assets/screenshots/overview.png
 expect "$nothing" classify .github/MAINTAINERS
 expect "$nothing" classify packaging/dmg/background.html packaging/dmg/background.tiff packaging/dmg/settings.py packaging/dmg/requirements.txt
 expect "$(areas false true false false false)" classify App/Dashboard/OverviewPage.swift
 expect "$(areas false true false false false)" classify App/Resources/AppIcon.icon/icon.json Daemon/Resources/Info.plist
+expect "$(areas false true false false false)" classify LICENSE
 expect "$(areas false true true false false)" classify project.yml
 # UninstallCleanupTests reads both scripts, and cask.sh reads UninstallCleanup.swift.
 expect "$(areas false true true true false)" classify scripts/cask.sh

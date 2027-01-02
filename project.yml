@@ -42,6 +42,9 @@ targets:
       - path: Shared
       # The widgets' views, also drawn by the app for design renders.
       - path: Widgets/Views
+      # Apache-2.0 asks for a copy with every build that is passed on.
+      - path: LICENSE
+        buildPhase: resources
       - path: Daemon/Resources/com.tyldra.chargectl.daemon.plist
         buildPhase:
           copyFiles:
