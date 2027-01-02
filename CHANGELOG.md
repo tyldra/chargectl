@@ -25,11 +25,24 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-02
+
+**The release page lists only the files people use, and the `curl` install command is gone.**
+
+### Action needed
+
+- The `curl` install command no longer works. Use Homebrew or the disk image for
+  a new install. Copies it installed keep updating themselves.
+
 ### Changed
 
-- Each download is on the release once, with the version in its name, such as
-  `Chargectl-0.7.0.dmg`. The copies without it, `Chargectl.dmg` and `Chargectl.zip`, are gone from the next release on, and links to
-  them stop working. ([#241](https://github.com/tyldra/chargectl/pull/241))
+- A release has the disk image, the zip and `SHA256SUMS`, each once, with the
+  version in the downloads' names. `Chargectl.dmg` and `Chargectl.zip` are gone,
+  and links to them no longer work. ([#241](https://github.com/tyldra/chargectl/pull/241), [#243](https://github.com/tyldra/chargectl/pull/243))
+
+### Removed
+
+- `install.sh`, the script behind the `curl` command. ([#243](https://github.com/tyldra/chargectl/pull/243))
 
 ## [0.6.0] - 2027-01-02
 
@@ -816,7 +829,8 @@ MacBooks, from the menu bar.**
   hands charging back to macOS and removes every file Chargectl added.
 - **Homebrew.** `brew install --cask tyldra/tools/chargectl`.
 
-[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/tyldra/chargectl/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/tyldra/chargectl/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/tyldra/chargectl/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/tyldra/chargectl/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/tyldra/chargectl/compare/v0.4.3...v0.5.0
