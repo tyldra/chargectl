@@ -271,7 +271,7 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
     fail "the zap left $(printf '"%s" ' "${left[@]}")"
   fi
 
-  # install.sh, as the README's curl command runs it, with this zip served from a folder. It
+  # install.sh, as `curl | sh` runs it, with this zip served from a folder. It
   # refuses a zip that doesn't match its checksum, installs, opens the app, refuses while the app
   # runs, then installs again over its own copy. curl doesn't quarantine what it downloads.
   mkdir "$work/serve"
