@@ -43,7 +43,7 @@ pictures.
 
 ## Make a change
 
-- Branch from `main` and keep to one purpose.
+- Fork the repository, branch from `main` and keep to one purpose.
 - Add a test that fails without the change. Charging decisions live in
   `Shared/Control/ChargePolicy.swift` and are tested without hardware in `Tests/`.
 - If the change stops using a file, folder, preference key or launchd label that
@@ -71,7 +71,8 @@ change with `!` and explain the migration in the description.
 Fill in the template. For a charging change, say which Mac and macOS version you
 used and what you saw. Link the issue with `Closes #<number>`, or `Refs` when you
 fix part of it. If you continue someone else's pull request, say
-`Based on #<number>`: the release credits people from these links.
+`Based on #<number>` (or `Supersedes` or `Replaces`): the release credits people
+from these links.
 
 Every required check must pass. A maintainer will review, usually within a few
 working days; after a week without an answer, a polite ping is welcome. Answer
@@ -87,7 +88,8 @@ A pull request from anyone not in [`.github/MAINTAINERS`](.github/MAINTAINERS)
 fails the `protected-files` check when it touches one of these. Open an issue
 describing the change instead.
 
-- `.github/`, the license and the policy files, this one included.
+- `.github/`, the license and the policy files, this one included, and the
+  development and release notes in `docs/`.
 - Agent instructions and settings, such as `AGENTS.md`.
 - `project.yml`, the `.entitlements` files, and the scripts that check, build,
   sign and release.
