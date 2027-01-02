@@ -101,7 +101,9 @@ asks.
 - Pin GitHub Actions to full commit SHAs with the tag in a trailing comment.
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes: what a
   user now sees, not how the code changed, ending with the pull request link.
-  The section order is in the comment at the top of the file.
+  The section order is in the comment at the top of the file. On release, that
+  version opens with one bold sentence that sums it up, then Action needed.
+  `scripts/changelog-check.sh` checks both in every pull request.
 
 ## Proving a change
 
