@@ -8,8 +8,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        One problem per report. If it is [already reported](https://github.com/tyldra/chargectl/issues), add what you saw there instead.
-        Report security problems [privately](https://github.com/tyldra/chargectl/security/advisories/new), not here.
+        One problem per report. [Already reported](https://github.com/tyldra/chargectl/issues)? Add what you saw to that issue instead.
+        Security problem? Report it [privately](https://github.com/tyldra/chargectl/security/advisories/new), not here.
         For a charging problem, say what the battery percentage did and when you plugged in or out.
   - type: dropdown
     id: area
@@ -28,18 +28,12 @@ body:
   - type: textarea
     id: description
     attributes:
-      label: What happened
-      placeholder: Plugged in at 67% with a 70% limit; it charged to 74% instead of holding.
+      label: What happened, and what did you expect?
+      placeholder: "Plugged in at 67% with a 70% limit. It charged to 74% and should have stopped at 70%."
     validations:
       required: true
   - type: textarea
-    id: expected
-    attributes:
-      label: What you expected
-    validations:
-      required: true
-  - type: textarea
-    id: reproduction
+    id: steps
     attributes:
       label: How to make it happen again
       description: The steps, in order. If you can't repeat it, say what you were doing.

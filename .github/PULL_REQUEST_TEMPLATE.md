@@ -1,27 +1,20 @@
 <!--
-Title: the commit subject. type(scope): summary, one change, imperative,
-under 64 characters. One problem per pull request; split independent fixes.
-Write in your own words and in prose, not a list of files. Don't hard-wrap
-paragraphs. Report security problems privately (SECURITY.md), not here.
-Before you open it: CHANGELOG.md has an entry under Unreleased if users will
-notice, the docs still match, and a breaking change has ! in the title and the
-migration here. CI asks for that entry on every feat, fix and perf; if users
-will not notice, say so on a line of its own: "No changelog: <reason>".
+Title: type(scope): summary. One change, imperative, at most 64 characters. It becomes the commit.
+Write this yourself and keep it short. Delete what you have nothing for.
+Before you open it: docs still match, and a breaking change has ! in the title and the migration here.
+CI asks for a CHANGELOG.md line on every feat, fix and perf. If users won't notice, write "No changelog: <reason>" on a line here.
+Security problems go to SECURITY.md, never here.
 -->
 
-<!-- The issue this resolves. Delete the line if there is none. -->
 Closes #
 
-<!-- One to three sentences: the problem, and what this change does about it.
-For anything visible, add before and after screenshots or a short video. -->
+<!-- The problem, and what this changes, in a few sentences. Anything visible: before and after. -->
 
 ### Review focus
 
-<!-- Where you want a careful look, and anything you are unsure about.
-Delete this section if there is nothing. -->
+<!-- Where to look hard, or what you're unsure about. Delete if nothing. -->
 
 ### Testing
 
-Regression test: <!-- the test that fails without this change, or why there is none -->
-Tested: <!-- what you ran by hand beyond CI, where, and what you saw -->
-Not tested: <!-- what you could not check, and why -->
+Tested: <!-- what you ran beyond CI and what you saw. For a charging change: which Mac and macOS. -->
+Not tested: <!-- what you couldn't check, and why -->

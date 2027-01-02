@@ -60,6 +60,21 @@ Dependabot is exempt from `protected-files` only while
 every commit is its own signed one; once anyone else pushes to its pull
 request, the exemption ends.
 
+## When you change the app
+
+- **A file, folder, preference key or launchd label it no longer uses:** if a
+  released version created it, add it to `Leftovers.retired` in
+  `Shared/Leftovers.swift` with the version that dropped it. Updates then
+  remove it, and Uninstall and the cask's zap must cover it too.
+- **New text:** it needs every language ([Translations](#translations)).
+- **The dashboard or the menu bar:** [measure the CPU use](#cpu-use) and compare
+  it with `main`.
+- **Formatting:** `xcrun swift-format format --in-place --recursive App Daemon Shared Tests Widgets`
+  fixes it.
+
+`./scripts/check.sh` skips a stage whose tool is missing (`shellcheck`,
+`actionlint`, `zizmor`, `brew`) and names it; in CI it fails.
+
 ## CPU use
 
 Changes to the dashboard or the menu bar panel should not raise the app's CPU
