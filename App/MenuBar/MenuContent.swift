@@ -19,12 +19,13 @@ struct MenuContent: View {
                     macOSLimit: model.macOSLimit, isDraining: model.isDraining
                 ) { limit in
                     model.update { $0.limit = limit }
-                    confirmations.show("Limit set to \(limit)%")
+                    confirmations.show(String(localized: "Limit set to \(limit)%"))
                 }
                 .padding(.top, 18)
                 metrics(battery)
             } else {
-                Text(model.batteryError ?? "Reading the battery…").font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(model.batteryError ?? String(localized: "Reading the battery…")).font(.system(size: 13))
+                    .foregroundStyle(.secondary)
             }
             if let settings = model.settings, model.isControllable {
                 switches(settings).padding(.top, 14)
@@ -84,7 +85,11 @@ struct MenuContent: View {
     private var title: String {
         switch model.service {
         case .notInstalled, .needsApproval, .notResponding:
-            model.battery.map { $0.isCharging ? "Charging" : $0.isPluggedIn ? "Plugged in" : "On battery" }
+            model.battery.map {
+                $0.isCharging
+                    ? String(localized: "Charging")
+                    : $0.isPluggedIn ? String(localized: "Plugged in") : String(localized: "On battery")
+            }
                 ?? "Chargectl"
         default: model.activitySummary.capitalizedFirst
         }
@@ -100,9 +105,11 @@ struct MenuContent: View {
 
     private func subtitle(_ battery: BatterySnapshot) -> String {
         var parts: [String] = []
-        if let limit = model.settings?.limit, model.isControllable { parts.append("Limit \(limit)%") }
+        if let limit = model.settings?.limit, model.isControllable {
+            parts.append(String(localized: "Limit \(limit)%"))
+        }
         parts.append(unit.format(battery.temperature))
-        if let macOSLimit = model.macOSLimit { parts.append("macOS \(macOSLimit)%") }
+        if let macOSLimit = model.macOSLimit { parts.append(String(localized: "macOS \(macOSLimit)%")) }
         return parts.joined(separator: " · ")
     }
 
@@ -111,14 +118,15 @@ struct MenuContent: View {
     private func metrics(_ battery: BatterySnapshot) -> some View {
         let watts = battery.batteryPower
         return HStack(spacing: 0) {
-            Metric(title: "Health", value: Format.percent(battery.health), first: true)
-            Metric(title: "Cycles", value: "\(battery.cycleCount)")
+            Metric(title: String(localized: "Health"), value: Format.percent(battery.health), first: true)
+            Metric(title: String(localized: "Cycles"), value: "\(battery.cycleCount)")
             Metric(
-                title: "Charger", value: (battery.wallPower ?? 0) < 0.05 ? "0 W" : Format.watts(battery.wallPower),
+                title: String(localized: "Charger"),
+                value: (battery.wallPower ?? 0) < 0.05 ? "0 W" : Format.watts(battery.wallPower),
                 isLive: true)
             Metric(title: "Mac", value: Format.watts(battery.systemPower), isLive: true)
             Metric(
-                title: "Battery", value: abs(watts) < 0.05 ? "0 W" : Format.signedWatts(watts),
+                title: String(localized: "Battery"), value: abs(watts) < 0.05 ? "0 W" : Format.signedWatts(watts),
                 tint: watts > 0.05 ? Theme.accent : watts < -0.05 ? Theme.warn : nil, isLive: true)
         }
         .padding(.top, 10)
@@ -130,12 +138,18 @@ struct MenuContent: View {
 
     private func switches(_ settings: ChargeSettings) -> some View {
         HStack(spacing: 8) {
-            tile("Auto discharge", "arrow.down.to.line", settings.autoDischarge) { $0.autoDischarge.toggle() }
-                .help("Plugged in above the limit: discharge down to it instead of holding the charge")
-            tile("Heat guard", "thermometer.medium", settings.heatProtection) { $0.heatProtection.toggle() }
-                .help("Pause charging while the battery is warm")
-            tile("Sleep discharge", "moon", settings.holdAsleep) { $0.holdAsleep.toggle() }
-                .help("Keep discharging while the Mac sleeps")
+            tile(String(localized: "Auto discharge"), "arrow.down.to.line", settings.autoDischarge) {
+                $0.autoDischarge.toggle()
+            }
+            .help("Plugged in above the limit: discharge down to it instead of holding the charge")
+            tile(String(localized: "Heat guard"), "thermometer.medium", settings.heatProtection) {
+                $0.heatProtection.toggle()
+            }
+            .help("Pause charging while the battery is warm")
+            tile(String(localized: "Sleep discharge"), "moon", settings.holdAsleep) {
+                $0.holdAsleep.toggle()
+            }
+            .help("Keep discharging while the Mac sleeps")
         }
     }
 
@@ -144,7 +158,7 @@ struct MenuContent: View {
     ) -> some View {
         Button {
             model.update(change)
-            confirmations.show("\(title) \(isOn ? "off" : "on")")
+            confirmations.show(isOn ? String(localized: "\(title) off") : String(localized: "\(title) on"))
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -187,12 +201,14 @@ struct MenuContent: View {
 
     @ViewBuilder private func jobs(_ settings: ChargeSettings) -> some View {
         let mode = model.status?.mode ?? .automatic
+        // Discharge runs down to the smart limit's level, and the other jobs go back to it.
+        let settings = model.status?.currentSettings ?? settings
         if mode == .automatic {
             let canDischarge = (model.battery?.percent ?? 0) > settings.limit
             HStack(spacing: 8) {
                 Button {
                     model.perform(.discharge)
-                    confirmations.show("Discharging to \(settings.limit)%")
+                    confirmations.show(String(localized: "Discharging to \(settings.limit)%"))
                 } label: {
                     Label("Discharge", systemImage: "battery.25percent")
                 }
@@ -203,7 +219,7 @@ struct MenuContent: View {
                         : "The battery is already at or below \(settings.limit)%")
                 Button {
                     model.perform(.topUp)
-                    confirmations.show("Topping up to 100%")
+                    confirmations.show(String(localized: "Topping up to 100%"))
                 } label: {
                     Label("Top Up", systemImage: "battery.100percent.bolt")
                 }
@@ -216,26 +232,28 @@ struct MenuContent: View {
                 .help("Opens Chargectl to confirm a calibration")
             }
             .buttonStyle(JobButtonStyle())
+            .disabled(!settings.isEnabled)
         } else {
             let percent = model.battery?.percent ?? 0
             let (title, detail, progress, color): (String, String, Double, Color) =
                 switch mode {
                 case .topUp:
                     (
-                        "Topping up to 100%", "Then back to \(settings.limit)%",
+                        String(localized: "Topping up to 100%"), String(localized: "Then back to \(settings.limit)%"),
                         Double(percent - settings.limit) / Double(max(100 - settings.limit, 1)), Theme.accent
                     )
                 case .discharge(let target):
                     (
-                        "Discharging to \(target)%", "On battery until it gets there",
+                        String(localized: "Discharging to \(target)%"),
+                        String(localized: "On battery until it gets there"),
                         Double(100 - percent) / Double(max(100 - target, 1)), Theme.warn
                     )
                 case .calibrate:
-                    ("Calibrating", model.activitySummary.capitalizedFirst, 0, Theme.accent)
+                    (String(localized: "Calibrating"), model.activitySummary.capitalizedFirst, 0, Theme.accent)
                 case .fullBy(let deadline):
                     (
-                        "Full by \(deadline.formatted(date: .omitted, time: .shortened))",
-                        "Charging to 100%, then back to \(settings.limit)%",
+                        String(localized: "Full by \(deadline.formatted(date: .omitted, time: .shortened))"),
+                        String(localized: "Charging to 100%, then back to \(settings.limit)%"),
                         Double(percent - settings.limit) / Double(max(100 - settings.limit, 1)), Theme.accent
                     )
                 case .automatic:
@@ -253,7 +271,7 @@ struct MenuContent: View {
                 Spacer()
                 Button("Stop") {
                     model.perform(.stop)
-                    confirmations.show("\(mode.title.capitalizedFirst) stopped")
+                    confirmations.show(String(localized: "\(mode.title.capitalizedFirst) stopped"))
                 }
                 .buttonStyle(SoftButtonStyle(small: true))
             }
@@ -294,11 +312,15 @@ struct MenuContent: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(Theme.line).frame(height: 1).padding(.bottom, 6)
-            FooterRow(title: "Open Chargectl", symbol: "macwindow", shortcut: "O") { openDashboard(.overview) }
-            FooterRow(title: "Settings…", symbol: "gearshape", shortcut: ",") { openDashboard(.settings) }
+            FooterRow(title: String(localized: "Open Chargectl"), symbol: "macwindow", shortcut: "O") {
+                openDashboard(.overview)
+            }
+            FooterRow(title: String(localized: "Settings…"), symbol: "gearshape", shortcut: ",") {
+                openDashboard(.settings)
+            }
             updateRow
             Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 5)
-            FooterRow(title: "Quit Chargectl", symbol: "power") { Dashboard.quit() }
+            FooterRow(title: String(localized: "Quit Chargectl"), symbol: "power") { Dashboard.quit() }
         }
     }
 
@@ -306,13 +328,24 @@ struct MenuContent: View {
     @ViewBuilder private var updateRow: some View {
         switch updater.phase {
         case .available(let version):
-            FooterRow(title: "Restart to Update", symbol: "arrow.down.circle.fill", detail: version, tint: Theme.accent)
-            {
+            FooterRow(
+                title: String(localized: "Restart to Update"), symbol: "arrow.down.circle.fill", detail: version,
+                tint: Theme.accent
+            ) {
                 Task { await updater.installAvailable() }
             }
+        case .downloading(let version, let percent):
+            FooterRow(
+                title: percent.map { String(localized: "Downloading \(version), \($0)%") }
+                    ?? String(localized: "Downloading \(version)…"),
+                symbol: "arrow.down.circle", detail: nil, tint: nil
+            ) {}
+            .disabled(true)
         case .installing(let version):
-            FooterRow(title: "Installing \(version)…", symbol: "arrow.down.circle", detail: nil, tint: nil) {}
-                .disabled(true)
+            FooterRow(
+                title: String(localized: "Installing \(version)…"), symbol: "arrow.down.circle", detail: nil, tint: nil
+            ) {}
+            .disabled(true)
         default:
             EmptyView()
         }
@@ -336,6 +369,8 @@ private struct MenuLimitBar: View {
     let isDraining: Bool
     let setLimit: (Int) -> Void
     @State private var dragged: Int?
+    /// The panel opens with the focus here, so the ring waits until the keyboard is used.
+    @State private var usesKeyboard = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -363,10 +398,14 @@ private struct MenuLimitBar: View {
                         .fill(Color.primary)
                         .frame(width: dragged != nil || focused ? 5 : 4, height: 20)
                         .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                        .overlay { FocusRing(shape: RoundedRectangle(cornerRadius: 6), isFocused: focused) }
+                        .overlay {
+                            FocusRing(shape: RoundedRectangle(cornerRadius: 6), isFocused: focused && usesKeyboard)
+                        }
                         .offset(x: x(shown) - 2)
                 }
-                if let label = shown.map({ "Limit \($0)%" }) ?? macOSLimit.map({ "macOS limit \($0)%" }) {
+                if let label = shown.map({ String(localized: "Limit \($0)%") })
+                    ?? macOSLimit.map({ String(localized: "macOS limit \($0)%") })
+                {
                     Text(label)
                         .font(.system(size: 10.5, weight: dragged != nil ? .semibold : .regular))
                         .monospacedDigit()
@@ -395,9 +434,12 @@ private struct MenuLimitBar: View {
         .frame(height: 38)
         .focusable(limit != nil)
         .focused($focused)
+        .onAppear { usesKeyboard = false }
+        .onChange(of: focused) { if !focused { usesKeyboard = true } }
         .focusEffectDisabled()
         .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
             guard let limit else { return .ignored }
+            usesKeyboard = true
             let step = press.modifiers.contains(.shift) ? 5 : 1
             let value = limit + (press.key == .rightArrow ? step : -step)
             setLimit(min(max(value, ChargeSettings.limitRange.lowerBound), ChargeSettings.limitRange.upperBound))

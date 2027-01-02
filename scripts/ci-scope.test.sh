@@ -38,15 +38,19 @@ nothing=$(areas false false false false false)
 everything=$(areas true true true true true)
 
 # Which jobs a change needs.
-expect "$nothing" classify README.md CHANGELOG.md docs/assets/icon.png LICENSE
+expect "$nothing" classify README.md CHANGELOG.md docs/assets/icon.png
 expect "$nothing" classify .github/PULL_REQUEST_TEMPLATE.md .github/ISSUE_TEMPLATE/bug_report.yml
 expect "$nothing" classify .gitignore docs/assets/screenshots/overview.png
 expect "$nothing" classify .github/MAINTAINERS
 expect "$nothing" classify packaging/dmg/background.html packaging/dmg/background.tiff packaging/dmg/settings.py packaging/dmg/requirements.txt
 expect "$(areas false true false false false)" classify App/Dashboard/OverviewPage.swift
 expect "$(areas false true false false false)" classify App/Resources/AppIcon.icon/icon.json Daemon/Resources/Info.plist
+expect "$(areas false true false false false)" classify LICENSE
 expect "$(areas false true true false false)" classify project.yml
-expect "$(areas false false true true false)" classify scripts/cask.sh
+# UninstallCleanupTests reads both scripts, and cask.sh reads UninstallCleanup.swift.
+expect "$(areas false true true true false)" classify scripts/cask.sh
+expect "$(areas false true false true false)" classify scripts/uninstall.sh
+expect "$(areas false true true false false)" classify Shared/UninstallCleanup.swift
 expect "$(areas false true false true false)" classify scripts/test.sh
 expect "$(areas false true false true false)" classify scripts/build.sh
 expect "$(areas false true false true false)" classify scripts/generate.sh
@@ -92,10 +96,12 @@ expect 'tests=all' suites Shared/Deleted.swift
 expect 'tests=all' suites Shared/SMC/SMCBridge.h
 expect 'tests=all' suites Daemon/Resources/Info.plist
 expect 'tests=all' suites Tests/Fixtures/sample.json
-expect 'tests=none' suites README.md scripts/cask.sh
+expect 'tests=UninstallCleanupTests' suites README.md scripts/cask.sh
+expect 'tests=UninstallCleanupTests' suites scripts/uninstall.sh
 expect 'tests=all' suites Assets/new-thing.json
 # App and Widgets are not in the test target.
 expect 'tests=none' suites App/Updater.swift Widgets/Views/WidgetViews.swift Daemon/main.swift
+expect 'tests=TranslationTests' suites App/Resources/Localizable.xcstrings App/Updater.swift
 includes AppReleaseTests Shared/Update/AppRelease.swift
 # DaemonIdentity compares helper versions with AppRelease, so its tests run too.
 includes FeatureTests Shared/Update/AppRelease.swift

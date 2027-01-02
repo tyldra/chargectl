@@ -29,6 +29,24 @@ import Testing
         #expect(try Coding.decode(DaemonStatus.self, from: Coding.encode(status)) == status)
     }
 
+    /// Discharge runs down to this, so it is also what the app and Shortcuts name.
+    @Test func theCurrentLimitFollowsTheSmartLimit() {
+        var status = DaemonStatus(
+            version: "0.3.0", settings: .limit(80, sailing: 0), mode: .automatic, activity: .holding(80),
+            adapterEnabled: true, adapterKey: "CHIE", lastError: nil,
+            smartLimit: SmartLimit.Status(target: 55, usual: 34, sessions: 23))
+        #expect(status.currentSettings.limit == 80)
+        status.settings.smartLimit = true
+        #expect(status.currentSettings.limit == 55)
+        status.settings.limit = 50
+        #expect(status.currentSettings.limit == 50)
+    }
+
+    /// Shortcuts shows the localized description, which would only say that an operation failed.
+    @Test func batteryErrorsSayWhatWentWrong() {
+        #expect((BatteryReadError.noBattery as any Error).localizedDescription == "this Mac has no battery")
+    }
+
     /// A skipped Full by time travels with the status; a helper that does not send it decodes as none.
     @Test func statusCarriesTheSkippedFullBy() throws {
         var status = DaemonStatus(

@@ -8,7 +8,15 @@ enum DashboardPage: String, CaseIterable, Identifiable {
     case settings
 
     var id: Self { self }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .overview: String(localized: "Overview")
+        case .control: String(localized: "Control")
+        case .history: String(localized: "History")
+        case .logs: String(localized: "Logs")
+        case .settings: String(localized: "Settings")
+        }
+    }
     var symbol: String {
         switch self {
         case .overview: "battery.75percent"
@@ -38,7 +46,6 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     toolbar
                     NoticeStack(model: model, includeService: page == .overview)
-                    UpdatedBanner()
                     RemoteBanners()
                     content
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -47,8 +54,12 @@ struct DashboardView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             // A prompt is modal: Tab and the page shortcuts must not reach what it covers.
-            .blocked(Updater.shared.promptVersion != nil || RemoteContent.shared.prompt != nil)
+            .blocked(
+                Updater.shared.promptVersion != nil || Updater.shared.updated != nil
+                    || RemoteContent.shared.prompt != nil
+            )
             .overlay { RemotePrompt() }
+            .overlay { WhatsNewPrompt() }
             .overlay { UpdatePrompt() }
             .transformEnvironment(\.appearsActive) { if Setup.appearsActive { $0 = true } }
         }
@@ -120,15 +131,23 @@ struct DashboardView: View {
 
     private var islandDetails: [(String, String)] {
         guard let settings = model.settings else {
-            return [("Helper", model.service == .running ? "running" : "not running")]
+            return [
+                (
+                    String(localized: "Helper"),
+                    model.service == .running ? String(localized: "running") : String(localized: "not running")
+                )
+            ]
         }
         var items: [(String, String)] = [
-            ("Limit", "\(settings.limit)%"),
-            ("Sails", settings.sailing == 0 ? "off" : "\(settings.lowerBound)–\(settings.limit)%"),
-            ("Helper", "running"),
+            (String(localized: "Limit"), "\(settings.limit)%"),
+            (
+                String(localized: "Sails"),
+                settings.sailing == 0 ? String(localized: "off") : "\(settings.lowerBound)–\(settings.limit)%"
+            ),
+            (String(localized: "Helper"), String(localized: "running")),
         ]
         if let estimate = model.estimate, let minutes = estimate.minutes {
-            items.append(("Est.", TimeText.minutes(minutes)))
+            items.append((String(localized: "Est."), TimeText.minutes(minutes)))
         } else {
             items.append(("macOS", model.macOSLimit.map { "\($0)%" } ?? "off"))
         }
@@ -228,15 +247,20 @@ private struct HelperFooter: View {
             switch model.service {
             case .running:
                 (
-                    "Helper running",
-                    model.settings.map { $0.isEnabled ? "Charge control on" : "Charge control off" }
-                        ?? "Reading settings",
+                    String(localized: "Helper running"),
+                    model.settings.map {
+                        $0.isEnabled ? String(localized: "Charge control on") : String(localized: "Charge control off")
+                    }
+                        ?? String(localized: "Reading settings"),
                     model.settings?.isEnabled != false
                 )
-            case .checking: ("Checking…", "Asking the helper", true)
-            case .notInstalled: ("Helper not installed", "Charge limit unavailable", false)
-            case .needsApproval: ("Helper needs approval", "Turn it on in Login Items", false)
-            case .notResponding: ("Helper not responding", "Charge limit unavailable", false)
+            case .checking: (String(localized: "Checking…"), String(localized: "Asking the helper"), true)
+            case .notInstalled:
+                (String(localized: "Helper not installed"), String(localized: "Charge limit unavailable"), false)
+            case .needsApproval:
+                (String(localized: "Helper needs approval"), String(localized: "Turn it on in Login Items"), false)
+            case .notResponding:
+                (String(localized: "Helper not responding"), String(localized: "Charge limit unavailable"), false)
             }
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {

@@ -3,6 +3,10 @@ Title: the commit subject. type(scope): summary, one change, imperative,
 under 64 characters. One problem per pull request; split independent fixes.
 Write in your own words and in prose, not a list of files. Don't hard-wrap
 paragraphs. Report security problems privately (SECURITY.md), not here.
+Before you open it: CHANGELOG.md has an entry under Unreleased if users will
+notice, the docs still match, and a breaking change has ! in the title and the
+migration here. CI asks for that entry on every feat, fix and perf; if users
+will not notice, say so on a line of its own: "No changelog: <reason>".
 -->
 
 <!-- The issue this resolves. Delete the line if there is none. -->
@@ -21,7 +25,3 @@ Delete this section if there is nothing. -->
 Regression test: <!-- the test that fails without this change, or why there is none -->
 Tested: <!-- what you ran by hand beyond CI, where, and what you saw -->
 Not tested: <!-- what you could not check, and why -->
-
-- [ ] `CHANGELOG.md` has an entry under Unreleased saying what a user now sees, or nothing user-visible changed.
-- [ ] Docs are updated, or the change needs none.
-- [ ] A breaking change has `!` in the title and the migration above.

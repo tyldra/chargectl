@@ -29,13 +29,23 @@ is_full() {
 is_swift() {
   case $1 in
     *.swift | project.yml | .swift-format | App/* | Daemon/* | Shared/* | Widgets/* | Tests/*) return 0 ;;
+    LICENSE) return 0 ;; # Bundled in the app.
     scripts/build.sh | scripts/test.sh | scripts/generate.sh | scripts/env.sh) return 0 ;;
   esac
+  is_read_by_tests "$1"
+}
+# Scripts UninstallCleanupTests reads, to check that they remove what Uninstall does.
+is_read_by_tests() {
+  case $1 in scripts/cask.sh | scripts/uninstall.sh) return 0 ;; esac
   return 1
 }
-# What the Homebrew cask is made from: brew style and audit.
+# What the Homebrew cask is made from: brew style and audit. cask.sh reads its Dock step out of
+# UninstallCleanup.swift.
 is_cask() {
-  case $1 in scripts/cask.sh | scripts/check-cask.sh | scripts/version.sh | project.yml) return 0 ;; esac
+  case $1 in
+    scripts/cask.sh | scripts/check-cask.sh | scripts/version.sh | project.yml) return 0 ;;
+    Shared/UninstallCleanup.swift) return 0 ;;
+  esac
   return 1
 }
 is_shell() {
@@ -49,7 +59,7 @@ is_workflow() {
 # Files no check reads. A Markdown file the app bundles goes in is_swift instead.
 is_docs() {
   case $1 in
-    *.md | docs/* | LICENSE | .gitignore) return 0 ;;
+    *.md | docs/* | .gitignore) return 0 ;;
     .github/ISSUE_TEMPLATE/* | .github/CODEOWNERS) return 0 ;;
     .github/MAINTAINERS) return 0 ;;
     # How the disk image looks: only the release reads it.
@@ -134,7 +144,7 @@ reached() {
 # suites <path>...: "all", "none", or the test suites the paths reach. A test file
 # reaches its own suite. A Shared or Daemon file reaches every suite that names a type
 # it declares or extends, directly or through other files that use it. App and Widgets
-# are not in the test target, so they reach none.
+# are not in the test target, so they reach none, apart from the String Catalogs.
 suites() {
   local picked='' sources=() file test name pattern
   for file in "$@"; do
@@ -142,6 +152,7 @@ suites() {
       echo all
       return
     fi
+    if is_read_by_tests "$file"; then picked="$picked UninstallCleanupTests"; fi
     case $file in
       Tests/*.swift)
         # A deleted file, or a helper shared by several suites: run them all.
@@ -153,6 +164,8 @@ suites() {
         fi
         picked="$picked $name"
         ;;
+      # The translations are read from the source tree.
+      App/Resources/*.xcstrings) picked="$picked TranslationTests" ;;
       # The helper's entry point is left out of the test target.
       Daemon/main.swift) ;;
       Shared/*.swift | Daemon/*.swift)

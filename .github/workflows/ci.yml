@@ -90,6 +90,34 @@ jobs:
             echo tests=all | tee -a "$GITHUB_OUTPUT"
           fi
 
+  changelog:
+    # On its own, so a missing line hides no test result. The title and description are read
+    # now, so after editing them a rerun is enough.
+    name: Check the changelog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the title and description
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # On a pull request, the merge commit and its first parent, the base branch.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$NUMBER" ]; then exec ./scripts/changelog-check.sh; fi
+          pull=$(gh api "repos/$REPO/pulls/$NUMBER")
+          PR_TITLE=$(jq -r .title <<<"$pull")
+          PR_BODY=$(jq -r '.body // ""' <<<"$pull")
+          export PR_TITLE PR_BODY
+          ./scripts/changelog-check.sh "$(git rev-parse HEAD^1)"
+
   static:
     name: Check scripts and workflows
     needs: changes
@@ -113,7 +141,7 @@ jobs:
     name: Format, build and test
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    # macOS 27 with Xcode 27 (public preview image).
+    # GitHub's image with macOS 27 and Xcode 27.
     # The maintainer's own Mac comes last (spare-runners.yml): the program on it names the run it takes.
     runs-on: >-
       ${{ vars.TYLDRA_MAC_RUN == github.run_id
@@ -262,7 +290,7 @@ jobs:
     # succeeded or was skipped because the change did not need it.
     name: ci
     if: always()
-    needs: [changes, static, macos, cask]
+    needs: [changes, changelog, static, macos, cask]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

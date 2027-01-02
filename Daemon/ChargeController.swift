@@ -51,7 +51,9 @@ final class ChargeController {
     private var historyLines: Int
     private var logLines: Int
     private var lastBattery: BatterySnapshot?
-    private var lastError: String?
+    /// What keeps failing, the latest last. One entry per operation, so two that fail at the same time
+    /// do not take turns and fill the log; an entry goes once its operation works again.
+    private var failures: [(operation: Operation, message: String)] = []
     /// Optimized Battery Charging, read once per tick rather than for every status request.
     private var optimizedCharging: Bool?
     /// Battery reads that failed in a row.
@@ -214,8 +216,9 @@ final class ChargeController {
         do {
             battery = try reader.read(now: now)
             failedReads = 0
+            resolve(.battery)
         } catch {
-            report("battery read failed: \(error)")
+            report("battery read failed: \(error)", for: .battery)
             failedReads += 1
             // Nothing can be decided without a reading; never leave the Mac running down its
             // battery because of it.
@@ -236,8 +239,9 @@ final class ChargeController {
         if let macOSLimit {
             do {
                 macOSSetting = try macOSLimit.current()
+                resolve(.macOSLimitRead)
             } catch {
-                report("reading the macOS charge limit failed: \(error)")
+                report("reading the macOS charge limit failed: \(error)", for: .macOSLimitRead)
             }
         }
         optimizedCharging = macOSLimit?.isOptimizedChargingEnabled()
@@ -353,7 +357,9 @@ final class ChargeController {
             // Deleting the app is an uninstall: hand charging back to macOS and remove the helper's
             // plist, data and caches, and what the app left in each user's Library. A helper
             // registered through SMAppService has no plist of its own; without the app, launchd
-            // would keep trying to start a missing program.
+            // would keep trying to start a missing program. Goes ahead even when wall power could
+            // not be reconnected: with the app gone, nobody is left to try again.
+            restoreSystemDefaults()
             _ = removeEverything()
             UserCleanup.removeForEveryUser()
             bootOutSoon()
@@ -598,7 +604,7 @@ final class ChargeController {
     func status() -> DaemonStatus {
         DaemonStatus(
             version: DaemonIdentity.version, settings: settings, mode: state.mode, activity: activity,
-            adapterEnabled: state.adapterEnabled, adapterKey: adapter?.key, lastError: lastError,
+            adapterEnabled: state.adapterEnabled, adapterKey: adapter?.key, lastError: failures.last?.message,
             optimizedChargingEnabled: optimizedCharging, controlProblem: controlCheck.problem,
             skippedFullBy: state.skippedDeadline.flatMap { $0 > .now ? $0 : nil }, smartLimit: smartLimit)
     }
@@ -637,20 +643,24 @@ final class ChargeController {
     /// Returns a message for the user when the command cannot run.
     func perform(_ command: DaemonCommand) -> String? {
         switch command {
-        case .uninstall: return removeEverything()
-        case .removeService: return removeService()
+        case .uninstall: return restoreBeforeRemoval() ?? removeEverything()
+        case .removeService: return restoreBeforeRemoval() ?? removeService()
         case .handBack: return handBack()
         case .resume: return resume()
         default: break
         }
         guard adapter != nil else { return "This Mac has no wall-power key, so charging cannot be controlled." }
-        let percent = lastBattery?.percent ?? 0
+        // The policy drops every job while charge control is off.
+        if [.topUp, .discharge, .calibrate].contains(command), !settings.isEnabled {
+            return "Charge control is off. Turn it on first."
+        }
         switch command {
         case .topUp:
             state.mode = .topUp
             log("top up to 100% started", source: .chargectl)
         case .discharge:
             let limit = effectiveSettings.limit
+            guard let percent = lastBattery?.percent else { return "The battery has not been read yet. Try again." }
             guard percent > limit else { return "The battery is already at or below \(limit)%." }
             state.mode = .discharge(to: limit)
             log("discharge to \(limit)% started", source: .chargectl)
@@ -732,10 +742,18 @@ final class ChargeController {
         return nil
     }
 
-    /// Hands charging back to macOS and deletes every file the daemon wrote. The app then
+    /// Hands charging back to macOS before the helper is removed. Returns a message when wall power
+    /// may still be cut: without the helper nothing would reconnect it, so nothing is removed and the
+    /// control loop goes on.
+    private func restoreBeforeRemoval() -> String? {
+        if restoreSystemDefaults() { return nil }
+        if let timer, !timer.isValid { startTimer() }
+        return HelperInstall.stillCutMessage
+    }
+
+    /// Deletes every file the daemon wrote, once charging is back with macOS. The app then
     /// unregisters the daemon, so launchd stops it.
     private func removeEverything() -> String? {
-        restoreSystemDefaults()
         isRemoved = true
         unloadIfInstalledByScript()
         DarwinDirectories.removeEntries(withPrefix: "com.tyldra.chargectl")
@@ -751,7 +769,7 @@ final class ChargeController {
 
     /// Stops enforcing and removes the service but keeps settings, history and logs.
     private func removeService() -> String? {
-        if restoreSystemDefaults() { log("control service removed; wall power restored", source: .chargectl) }
+        log("control service removed; wall power restored", source: .chargectl)
         unloadIfInstalledByScript()
         return nil
     }
@@ -802,10 +820,11 @@ final class ChargeController {
 
     /// `Chargectl Service --restore`, run as root by Uninstall when the helper is not running:
     /// reconnects wall power, gives the MagSafe LED back to macOS and restores the user's macOS
-    /// charge limit, without starting the control loop. Returns false when wall power may still
-    /// be cut.
+    /// charge limit, without starting the control loop, which is what loads `macOSLimit` otherwise.
+    /// Returns false when wall power may still be cut.
     @discardableResult
-    func restoreForUninstall() -> Bool {
+    func restoreForUninstall(macOSLimit limit: (any MacOSLimitControl)?) -> Bool {
+        macOSLimit = limit
         appliedLED = .off
         return restoreSystemDefaults()
     }
@@ -868,14 +887,16 @@ final class ChargeController {
             }
             guard !MacOSLimitTarget.isMet(by: current.isEnabled, at: current.limit, for: limit) else {
                 appliedMacOSLimit = current
+                resolve(.macOSLimit)
                 return true
             }
             try macOSLimit.set(limit: limit)
             appliedMacOSLimit = try macOSLimit.current()
+            resolve(.macOSLimit)
         } catch {
             // Whatever macOS kept is Chargectl's doing, not a change made in System Settings.
             appliedMacOSLimit = try? macOSLimit.current()
-            report("setting the macOS charge limit to \(limit)% failed: \(error)")
+            report("setting the macOS charge limit to \(limit)% failed: \(error)", for: .macOSLimit)
             if limit < ChargePolicy.macOSLimitAPIFloor, macOSLimitFloor < ChargePolicy.macOSLimitAPIFloor {
                 macOSLimitFloor = ChargePolicy.macOSLimitAPIFloor
                 log("limits below 80% will be held by switching wall power", level: .warning)
@@ -893,22 +914,28 @@ final class ChargeController {
             savedMacOSLimit = nil
             appliedMacOSLimit = nil
             store.remove(.macOSLimit)
+            resolve(.macOSLimit)
             log(
                 saved.isEnabled
                     ? "macOS charge limit restored to \(saved.limit)%" : "macOS charge limit turned off again")
         } catch {
-            report("restoring the macOS charge limit failed: \(error)")
+            report("restoring the macOS charge limit failed: \(error)", for: .macOSLimit)
         }
     }
 
     private func connectWallPower(_ connected: Bool) {
         guard let adapter else { return }
         do {
-            guard try adapter.isConnected() != connected else { return }
+            guard try adapter.isConnected() != connected else {
+                resolve(.wallPower)
+                return
+            }
             try adapter.set(connected: connected)
-            lastError = nil
+            resolve(.wallPower)
+            // A failure of something done once, such as installing an update, shows until now.
+            resolve(.other)
         } catch {
-            report("switching wall power failed: \(error)")
+            report("switching wall power failed: \(error)", for: .wallPower)
         }
     }
 
@@ -918,12 +945,16 @@ final class ChargeController {
     private func reconnectWallPower() -> Bool {
         guard let adapter else { return true }
         // nil, an unreadable switch, counts as cut.
-        if (try? adapter.isConnected()) == true { return true }
+        if (try? adapter.isConnected()) == true {
+            resolve(.wallPower)
+            return true
+        }
         do {
             try adapter.set(connected: true)
+            resolve(.wallPower)
             return true
         } catch {
-            report("reconnecting wall power failed: \(error)")
+            report("reconnecting wall power failed: \(error)", for: .wallPower)
             return false
         }
     }
@@ -957,12 +988,18 @@ final class ChargeController {
     }
 
     private func applyLED() {
-        guard appliedLED != settings.magSafeLED, let smc, smc.hasKey(SMCKey.magSafeLED) else { return }
+        guard appliedLED != settings.magSafeLED else {
+            // Also when the setting went back to what the light already shows.
+            resolve(.led)
+            return
+        }
+        guard let smc, smc.hasKey(SMCKey.magSafeLED) else { return }
         do {
             try smc.write(SMCKey.magSafeLED, bytes: [settings.magSafeLED == .off ? 1 : 0])
             appliedLED = settings.magSafeLED
+            resolve(.led)
         } catch {
-            report("setting the MagSafe LED failed: \(error)")
+            report("setting the MagSafe LED failed: \(error)", for: .led)
         }
     }
 
@@ -1027,11 +1064,26 @@ final class ChargeController {
         if logLines > logs.count + Self.staleLogLines { compactStoredLines() }
     }
 
+    private enum Operation {
+        case battery
+        case macOSLimitRead
+        case macOSLimit
+        case wallPower
+        case led
+        /// Something done once, not on every tick.
+        case other
+    }
+
     /// Logs a failure once, not on every tick.
-    private func report(_ message: String) {
-        guard message != lastError else { return }
-        lastError = message
+    private func report(_ message: String, for operation: Operation = .other) {
+        guard !failures.contains(where: { $0.operation == operation && $0.message == message }) else { return }
+        resolve(operation)
+        failures.append((operation, message))
         log(message, level: .warning)
+    }
+
+    private func resolve(_ operation: Operation) {
+        failures.removeAll { $0.operation == operation }
     }
 }
 

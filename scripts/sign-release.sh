@@ -5,7 +5,7 @@
 #   ./scripts/sign-release.sh <version> [app.json]
 #
 # The release workflow's feed job runs it once the maintainer approves the run,
-# with the key from the release environment (FEED_SIGNING_KEY), and pushes the
+# with the key from the feed environment (FEED_SIGNING_KEY), and pushes the
 # result to the feed branch, where apps read it. Until then no app offers or
 # installs the release. On the maintainer's Mac it signs with the key in the
 # login Keychain (scripts/remote-config.swift): to take a bad release back, run
@@ -49,7 +49,7 @@ if [[ -z "$key" ]]; then
   echo 'sign-release: no publicKey in Shared/Remote/RemoteConfig.swift' >&2
   exit 1
 fi
-# On the release workflow's Linux runner FEED_SIGNING_KEY comes from the release
+# On the release workflow's Linux runner FEED_SIGNING_KEY comes from the feed
 # environment, and OpenSSL signs exactly as remote-config.swift does: "serial"
 # one higher, then an Ed25519 signature over the exact bytes, base64 in .sig.
 sign_with_openssl() {

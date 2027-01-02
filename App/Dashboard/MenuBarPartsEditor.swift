@@ -4,21 +4,21 @@ import UniformTypeIdentifiers
 extension MenuBarPart {
     var title: String {
         switch self {
-        case .ring: "Charge ring"
-        case .percent: "Percentage"
-        case .power: "Power"
-        case .time: "Time left"
-        case .temperature: "Temperature"
+        case .ring: String(localized: "Charge ring")
+        case .percent: String(localized: "Percentage")
+        case .power: String(localized: "Power")
+        case .time: String(localized: "Time left")
+        case .temperature: String(localized: "Temperature")
         }
     }
 
     var detail: String {
         switch self {
-        case .ring: "Fills to the charge; a glyph says what is happening."
-        case .percent: "The charge."
-        case .power: "Charger watts, or what the Mac uses on battery."
-        case .time: "Until the limit, full or empty; hidden while holding."
-        case .temperature: "The battery’s, in your temperature unit."
+        case .ring: String(localized: "Fills to the charge; a glyph says what is happening.")
+        case .percent: String(localized: "The charge.")
+        case .power: String(localized: "Charger watts, or what the Mac uses on battery.")
+        case .time: String(localized: "Until the limit, full or empty; hidden while holding.")
+        case .temperature: String(localized: "The battery’s, in your temperature unit.")
         }
     }
 
@@ -58,7 +58,10 @@ struct MenuBarPartsEditor: View {
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
                                 model.menuBarLayout.set(entry.part, on: on)
                             }
-                            Confirmations.shared.show("\(entry.part.title) \(on ? "shown" : "hidden")")
+                            Confirmations.shared.show(
+                                on
+                                    ? String(localized: "\(entry.part.title) shown")
+                                    : String(localized: "\(entry.part.title) hidden"))
                         },
                         move: { offset in
                             withAnimation(.snappy(duration: 0.25)) { model.menuBarLayout.move(entry.part, by: offset) }

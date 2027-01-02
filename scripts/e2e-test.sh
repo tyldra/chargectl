@@ -151,6 +151,7 @@ check_app() {
   equal "$where: the app's identifier" com.tyldra.chargectl "$(signed_identifier "$app")"
   equal "$where: the helper's identifier" com.tyldra.chargectl.daemon "$(signed_identifier "$helper")"
   equal "$where: the widgets' identifier" com.tyldra.chargectl.widgets "$(signed_identifier "$widgets")"
+  check "$where: the app holds the license" cmp "$root/LICENSE" "$app/Contents/Resources/LICENSE"
   check "$where: the app runs on Apple silicon" is_arm64 "$app/Contents/MacOS/Chargectl"
   check "$where: the widgets are sandboxed" has_entitlement "$widgets" com.apple.security.app-sandbox
 
@@ -298,6 +299,7 @@ if [[ "${CI:-}" == true && "${GITHUB_ACTIONS:-}" == true && "${CHARGECTL_E2E_INS
   pkill -x Chargectl || true
   if wait_until 10 not pgrep -xq Chargectl; then pass 'the app quits'; else fail 'the app quits'; fi
   check 'install.sh installs again over its own copy' env CHARGECTL_NO_OPEN=1 sh "$work/install.sh"
+  check 'install.sh left no folder of its own in /Applications' not compgen -G '/Applications/.chargectl-install.*'
   check 'install.sh left the app closed with CHARGECTL_NO_OPEN=1' not pgrep -xq Chargectl
   /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 999.0.0' "$installed/Contents/Info.plist"
   check 'install.sh refuses to replace a newer copy' not env CHARGECTL_NO_OPEN=1 sh "$work/install.sh"

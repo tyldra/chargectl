@@ -147,13 +147,14 @@ struct MenuBarItem: Equatable {
 
     var accessibilityLabel: String {
         guard let percent else { return "Chargectl" }
-        var words = ["Battery \(percent) percent, \(summary)"]
+        var words = [String(localized: "Battery \(percent) percent, \(summary)")]
         for case .text(let part, let text) in segments {
             switch part {
             case .power:
-                words.append(text.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "W", with: " watts"))
-            case .time: words.append("\(text) left")
-            case .temperature: words.append(text.replacingOccurrences(of: "°", with: " degrees"))
+                let watts = text.filter { $0 != " " && $0 != "W" }
+                words.append(String(localized: "\(watts) watts"))
+            case .time: words.append(String(localized: "\(text) left"))
+            case .temperature: words.append(String(localized: "\(text.filter { $0 != "°" }) degrees"))
             case .ring, .percent: break
             }
         }

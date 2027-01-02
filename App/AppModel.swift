@@ -221,12 +221,12 @@ final class AppModel {
     var activitySummary: String {
         // With the service running, Chargectl sets macOS's limit itself.
         if service != .running, macOSIsDischarging, let macOSLimit {
-            return "macOS is discharging to its \(macOSLimit)% limit"
+            return String(localized: "macOS is discharging to its \(macOSLimit)% limit")
         }
         if let status { return status.activity.summary }
-        guard let battery else { return "reading the battery" }
-        if !battery.isPluggedIn { return "on battery" }
-        return battery.isCharging ? "charging" : "plugged in, not charging"
+        guard let battery else { return String(localized: "reading the battery") }
+        if !battery.isPluggedIn { return String(localized: "on battery") }
+        return battery.isCharging ? String(localized: "charging") : String(localized: "plugged in, not charging")
     }
 
     var isDraining: Bool {
@@ -244,19 +244,25 @@ final class AppModel {
             notices.append(
                 Notice(
                     text: ServiceInstaller.method == .launchdPlist
-                        ? "Charge control needs its helper. Install it once; macOS asks for your password."
-                        : "Charge control needs its helper. Install it once, then turn it on in Login Items.",
-                    isService: true, action: .installService, actionTitle: "Install Helper"))
+                        ? String(
+                            localized: "Charge control needs its helper. Install it once; macOS asks for your password."
+                        )
+                        : String(
+                            localized:
+                                "Charge control needs its helper. Install it once, then turn it on in Login Items."),
+                    isService: true, action: .installService, actionTitle: String(localized: "Install Helper")))
         case .needsApproval:
             notices.append(
                 Notice(
-                    text: "Turn on Chargectl in System Settings › Login Items to start charge control.",
-                    isService: true, action: .openLoginItems, actionTitle: "Open Login Items"))
+                    text: String(
+                        localized: "Turn on Chargectl in System Settings › Login Items to start charge control."),
+                    isService: true, action: .openLoginItems, actionTitle: String(localized: "Open Login Items")))
         case .notResponding:
             notices.append(
                 Notice(
-                    text: "The helper stopped. Install it again to restart charge control.", isService: true,
-                    action: .installService, actionTitle: "Install Again"))
+                    text: String(localized: "The helper stopped. Install it again to restart charge control."),
+                    isService: true,
+                    action: .installService, actionTitle: String(localized: "Install Again")))
         }
         if service == .running, let helperVersion = status?.version, helperVersion != DaemonIdentity.version,
             let since = versionMismatchSince, Date.now.timeIntervalSince(since) > Self.helperStartGrace
@@ -264,43 +270,59 @@ final class AppModel {
             notices.append(
                 Notice(
                     text:
-                        "The helper is still version \(helperVersion). Install it again to update it to \(DaemonIdentity.version).",
-                    isService: true, action: .installService, actionTitle: "Install Again"))
+                        String(
+                            localized:
+                                "The helper is still version \(helperVersion). Install it again to update it to \(DaemonIdentity.version)."
+                        ),
+                    isService: true, action: .installService, actionTitle: String(localized: "Install Again")))
         }
         if service == .running, status?.adapterKey == nil {
-            notices.append(Notice(text: "This Mac exposes no wall-power key, so charging cannot be controlled."))
+            notices.append(
+                Notice(text: String(localized: "This Mac exposes no wall-power key, so charging cannot be controlled."))
+            )
         }
         if let conflictingApp {
-            notices.append(Notice(text: "\(conflictingApp) is also running. Quit it so the two don't fight."))
+            notices.append(
+                Notice(text: String(localized: "\(conflictingApp) is also running. Quit it so the two don't fight.")))
         }
         if macOSIsDischarging, let macOSLimit {
             notices.append(
                 Notice(
                     text:
-                        "macOS's own \(macOSLimit)% charge limit is running the Mac on battery. Turn it off in Battery settings so Chargectl can keep you on the charger.",
-                    action: .openBatterySettings, actionTitle: "Open Battery"))
+                        String(
+                            localized:
+                                "macOS's own \(macOSLimit)% charge limit is running the Mac on battery. Turn it off in Battery settings so Chargectl can keep you on the charger."
+                        ),
+                    action: .openBatterySettings, actionTitle: String(localized: "Open Battery")))
         } else if service != .running, let macOSLimit, let settings, settings.isEnabled, settings.limit > macOSLimit {
             notices.append(
                 Notice(
-                    text: "macOS stops charging at \(macOSLimit)%. Turn its limit off in Battery settings."))
+                    text: String(
+                        localized: "macOS stops charging at \(macOSLimit)%. Turn its limit off in Battery settings.")))
         }
         if status?.optimizedChargingEnabled == true {
             notices.append(
                 Notice(
                     text:
-                        "Optimized Battery Charging is on. It can hold or delay charging by itself; turn it off so Chargectl decides.",
-                    action: .openBatterySettings, actionTitle: "Open Battery"))
+                        String(
+                            localized:
+                                "Optimized Battery Charging is on. It can hold or delay charging by itself; turn it off so Chargectl decides."
+                        ),
+                    action: .openBatterySettings, actionTitle: String(localized: "Open Battery")))
         }
-        if let problem = status?.controlProblem { notices.append(Notice(text: problem)) }
+        if let problem = status?.controlProblem { notices.append(Notice(text: HelperText.localized(problem))) }
         if isChargerWeak { notices.append(Notice(text: StatusEvent.weakCharger(battery?.adapterWatts).body)) }
         if cellsDrifted, let spread = CellBalance.spread(battery?.cellVoltages) {
             notices.append(
                 Notice(
                     text:
-                        "The battery's cells are \(spread) mV apart at rest. Healthy cells stay within a few millivolts; a gap that stays this wide can mean a cell is wearing out. If it grows, have the battery checked."
+                        String(
+                            localized:
+                                "The battery's cells are \(spread) mV apart at rest. Healthy cells stay within a few millivolts; a gap that stays this wide can mean a cell is wearing out. If it grows, have the battery checked."
+                        )
                 ))
         }
-        if let error = status?.lastError { notices.append(Notice(text: error)) }
+        if let error = status?.lastError { notices.append(Notice(text: HelperText.localized(error))) }
         if let message { notices.append(Notice(text: message)) }
         return notices
     }
@@ -399,7 +421,10 @@ final class AppModel {
         var helperProblem: String?
         if case .notResponding = service {
             helperProblem =
-                "The helper stopped answering, so charging is not controlled. Open Chargectl to install it again."
+                String(
+                    localized:
+                        "The helper stopped answering, so charging is not controlled. Open Chargectl to install it again."
+                )
         }
         let snapshot = StatusSnapshot(
             activity: status?.activity, mode: status?.mode, helperProblem: helperProblem, weakCharger: isChargerWeak,
@@ -445,12 +470,13 @@ final class AppModel {
 
     func loadHistory() async {
         if isPreview { return }
-        history = (try? await client.history()) ?? []
+        // A helper that does not answer once, as while it restarts, keeps what the page shows.
+        if let samples = try? await client.history() { history = samples }
     }
 
     func loadLogs() async {
         if isPreview { return }
-        logs = (try? await client.logs()) ?? []
+        if let entries = try? await client.logs() { logs = entries }
     }
 
     /// Keeps the helper's trip time in step with the calendar while the smart limit uses it, and
@@ -493,7 +519,8 @@ final class AppModel {
                 await refresh()
                 message =
                     status?.settings == settings
-                    ? nil : "The helper did not confirm the new settings in time. They may still apply."
+                    ? nil
+                    : String(localized: "The helper did not confirm the new settings in time. They may still apply.")
                 return
             } catch {
                 message = error.localizedDescription
@@ -510,7 +537,7 @@ final class AppModel {
                 message = nil
             } catch DaemonClientError.timedOut {
                 // Not a failure: the command may have run. The refresh shows what the helper is doing.
-                message = "The helper did not answer in time. The command may still have run."
+                message = String(localized: "The helper did not answer in time. The command may still have run.")
             } catch {
                 message = error.localizedDescription
             }
@@ -590,7 +617,7 @@ final class AppModel {
             } catch ServiceInstallError.cancelled {
                 message = nil
             } catch {
-                message = "The helper could not be installed: \(error.localizedDescription)"
+                message = String(localized: "The helper could not be installed: \(error.localizedDescription)")
             }
             isInstallingService = false
             // launchd needs a moment to start the service.
@@ -604,14 +631,21 @@ final class AppModel {
     func uninstallService() {
         Task {
             do {
-                // The running helper reconnects wall power and restores the macOS limit first.
-                if service == .running { try? await client.perform(.removeService) }
+                // The running helper reconnects wall power and restores the macOS limit first. When it
+                // says it could not, it stays; when it does not answer, an administrator does both.
+                if service == .running {
+                    do {
+                        try await client.perform(.removeService)
+                    } catch DaemonClientError.rejected(let reason) {
+                        throw ServiceInstallError.failed(reason)
+                    } catch {}
+                }
                 try await installer.remove()
                 message = nil
             } catch ServiceInstallError.cancelled {
                 message = nil
             } catch {
-                message = "The helper could not be removed: \(error.localizedDescription)"
+                message = String(localized: "The helper could not be removed: \(error.localizedDescription)")
             }
             try? await Task.sleep(for: .seconds(1))
             await refresh()
@@ -633,10 +667,10 @@ final class AppModel {
             do {
                 try await installer.removeAll()
             } catch ServiceInstallError.cancelled {
-                message = "Uninstall stopped. The helper's files are still installed."
+                message = String(localized: "Uninstall stopped. The helper's files are still installed.")
                 return
             } catch {
-                message = "Uninstall stopped: \(error.localizedDescription)"
+                message = String(localized: "Uninstall stopped: \(error.localizedDescription)")
                 return
             }
         }
@@ -717,12 +751,14 @@ final class AppModel {
         let home = files.homeDirectoryForCurrentUser.path
         let alert = NSAlert()
         alert.messageText =
-            "macOS kept Chargectl from removing \(left.count == 1 ? "a folder" : "\(left.count) folders")"
+            String(
+                localized:
+                    "macOS kept Chargectl from removing \(left.count) folders")
         alert.informativeText =
-            left.map { "~" + $0.path.dropFirst(home.count) }.joined(separator: "\n")
-            + "\n\nEverything else is removed. Drag these to the Trash in Finder to finish."
-        alert.addButton(withTitle: "Show in Finder")
-        alert.addButton(withTitle: "Done")
+            left.map { "~" + $0.path.dropFirst(home.count) }.joined(separator: "\n") + "\n\n"
+            + String(localized: "Everything else is removed. Drag these to the Trash in Finder to finish.")
+        alert.addButton(withTitle: String(localized: "Show in Finder"))
+        alert.addButton(withTitle: String(localized: "Done"))
         NSApp.activate()
         if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.activateFileViewerSelecting(left) }
     }
@@ -738,7 +774,12 @@ final class AppModel {
         process.arguments = arguments
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
-        try? process.run()
+        do {
+            try process.run()
+        } catch {
+            // Waiting for a process that never started raises an exception.
+            return
+        }
         process.waitUntilExit()
     }
 }

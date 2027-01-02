@@ -68,7 +68,7 @@ stage_command() {
     lint) printf '%s' "$LINT_CMD" ;;
     build) printf '%s' "$BUILD_CMD" ;;
     test) printf '%s' "$TEST_CMD" ;;
-    shell) printf '%s' 'scripts/ci-scope.test.sh, shellcheck <tracked *.sh files>' ;;
+    shell) printf '%s' 'scripts/*.test.sh, shellcheck <tracked *.sh files>' ;;
     workflows) printf '%s' 'actionlint, zizmor --offline' ;;
     cask) printf '%s' 'scripts/check-cask.sh (brew style and audit, as the tap CI runs)' ;;
   esac
@@ -150,10 +150,17 @@ shell_files() {
   fi
 }
 
-# The CI scope tests, then shellcheck, which still runs when the tests fail.
+# The scripts' own tests: each runs, whatever the one before it did.
+script_tests() {
+  local rc=0 test
+  for test in scripts/*.test.sh; do "$test" || rc=$?; done
+  return "$rc"
+}
+
+# The script tests, then shellcheck, which still runs when the tests fail.
 shell_checks() {
   local rc=0
-  scripts/ci-scope.test.sh || rc=$?
+  script_tests || rc=$?
   shellcheck --severity=warning "$@" || rc=$?
   return "$rc"
 }
@@ -163,13 +170,13 @@ run_shell_stage() {
   while IFS= read -r f; do
     [ -n "$f" ] && files+=("$f")
   done < <(shell_files)
-  # The CI scope tests need only bash and git, so they run even without shellcheck.
+  # The script tests need only bash and git, so they run even without shellcheck.
   if ! command -v shellcheck >/dev/null 2>&1; then
-    run_timed shell "CI scope tests" scripts/ci-scope.test.sh
+    run_timed shell "script tests" script_tests
     skip_or_fail shell "missing tool: shellcheck"
     return
   fi
-  run_timed shell "CI scope tests, shellcheck (${#files[@]} files)" shell_checks "${files[@]}"
+  run_timed shell "script tests, shellcheck (${#files[@]} files)" shell_checks "${files[@]}"
 }
 
 run_workflows_stage() {

@@ -7,7 +7,7 @@ enum ServiceInstallError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .cancelled: "Installation was cancelled."
+        case .cancelled: String(localized: "Installation was cancelled.")
         case .failed(let reason): reason
         }
     }
@@ -67,11 +67,12 @@ struct ServiceInstaller {
             await Self.unregisterAppService()
             try await Self.runAsAdministrator(
                 HelperInstall.installCommand(app: Bundle.main.bundleURL.path),
-                prompt: "Chargectl needs to install its helper.")
+                prompt: String(localized: "Chargectl needs to install its helper."))
         case .appService:
             if FileManager.default.fileExists(atPath: Self.plistPath) {
                 try await Self.runAsAdministrator(
-                    HelperInstall.removeCommand, prompt: "Chargectl needs to replace its old helper.")
+                    HelperInstall.removeCommand, prompt: String(localized: "Chargectl needs to replace its old helper.")
+                )
             }
             // Registering an enabled service again changes nothing; a fresh registration makes
             // launchd take the helper inside this copy of the app.
@@ -93,7 +94,7 @@ struct ServiceInstaller {
         await Self.unregisterAppService()
         if FileManager.default.fileExists(atPath: Self.plistPath) || HelperInstall.programExists {
             try await Self.runAsAdministrator(
-                HelperInstall.removeCommand, prompt: "Chargectl needs to remove its helper.")
+                HelperInstall.removeCommand, prompt: String(localized: "Chargectl needs to remove its helper."))
         }
     }
 
@@ -174,19 +175,19 @@ struct ServiceInstaller {
     func removeAll() async throws {
         let rootFolders =
             "for d in \"$(/usr/bin/getconf DARWIN_USER_CACHE_DIR)\" \"$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)\"; do /bin/rm -rf \"$d\"com.tyldra.chargectl*; done"
-        let helper = HelperInstall.bundledProgram(app: Bundle.main.bundleURL.path)
+        let helpers = HelperInstall.restorePrograms(app: Bundle.main.bundleURL.path)
         try await Self.runAsAdministrator(
             [
                 "/bin/launchctl bootout system/\(Self.label) 2>/dev/null",
                 // Reconnect wall power and restore the macOS charge limit before the files go.
-                "\(HelperInstall.quote(helper)) --restore 2>/dev/null",
+                HelperInstall.restoreCommand(programs: helpers),
                 "/bin/rm -f \(Self.plistPath) \(HelperStartRule.path) \(HelperInstall.programFiles.map(HelperInstall.quote).joined(separator: " "))",
                 "/bin/rm -rf \(Leftovers.rootPaths.map(HelperInstall.quote).joined(separator: " "))",
                 "/bin/rm -rf '\(Self.dataPath)'",
                 rootFolders,
                 "/bin/rm -f /Library/Logs/DiagnosticReports/Chargectl* /Library/Logs/DiagnosticReports/Retired/Chargectl* /Library/Logs/DiagnosticReports/chargectld* /Library/Logs/DiagnosticReports/Retired/chargectld*",
                 "true",
-            ].joined(separator: "; "), prompt: "Chargectl needs to remove its helper.")
+            ].joined(separator: "; "), prompt: String(localized: "Chargectl needs to remove its helper."))
     }
 
     /// Whether anything of the helper is still on disk.
@@ -210,8 +211,11 @@ struct ServiceInstaller {
 
     /// Runs a shell command as root after macOS's administrator password dialog.
     private static func runAsAdministrator(_ command: String, prompt: String) async throws {
-        let escaped = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let script = "do shell script \"\(escaped)\" with prompt \"\(prompt)\" with administrator privileges"
+        func quoted(_ text: String) -> String {
+            text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        }
+        let script =
+            "do shell script \"\(quoted(command))\" with prompt \"\(quoted(prompt))\" with administrator privileges"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         process.arguments = ["-e", script]
@@ -225,6 +229,10 @@ struct ServiceInstaller {
                     continuation.resume()
                 } else if output.contains("-128") {
                     continuation.resume(throwing: ServiceInstallError.cancelled)
+                } else if output.contains(HelperInstall.stillCutMessage) {
+                    // osascript puts its own words around what the command said.
+                    continuation.resume(
+                        throwing: ServiceInstallError.failed(HelperText.localized(HelperInstall.stillCutMessage)))
                 } else {
                     continuation.resume(
                         throwing: ServiceInstallError.failed(output.trimmingCharacters(in: .whitespacesAndNewlines)))

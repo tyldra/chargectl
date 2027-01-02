@@ -43,8 +43,8 @@ macOS 27 and Xcode 27 only (`scripts/env.sh` refuses any other Xcode).
 
 Release-only commands (packaging and checking a zip, credits, signing
 `app.json`, approving the feed, rolling a release back, README screenshots,
-the release dry run) are in CONTRIBUTING.md, Releasing. Run them only when the
-user asks.
+the release dry run) are in `docs/releasing.md`. Run them only when the user
+asks.
 
 ## Rules
 
@@ -101,7 +101,9 @@ user asks.
 - Pin GitHub Actions to full commit SHAs with the tag in a trailing comment.
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes: what a
   user now sees, not how the code changed, ending with the pull request link.
-  The section order is in the comment at the top of the file.
+  The section order is in the comment at the top of the file. On release, that
+  version opens with one bold sentence that sums it up, then Action needed.
+  `scripts/changelog-check.sh` checks both in every pull request.
 
 ## Proving a change
 

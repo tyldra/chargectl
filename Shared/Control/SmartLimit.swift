@@ -71,8 +71,19 @@ nonisolated enum SmartLimit {
 
 /// Words in a calendar event that suggest the Mac will be away from a charger.
 nonisolated enum TripWords {
-    static let pattern =
-        #"(?i)(\b(flight|flights|fly|flying|trip|travel|travelling|traveling|airport|train|offsite|off-site|conference|vacation)\b|✈)"#
+    /// Whole words in the languages Chargectl speaks; Chinese, Japanese and Korean write no spaces
+    /// around theirs.
+    private static let words = [
+        "flights?|fly|flying|trip|travel|travell?ing|airport|train|off-?site|conference|vacation",
+        "Flug|Flüge|Flughafen|Reise|Dienstreise|Geschäftsreise|Zug|Bahnfahrt|Konferenz|Urlaub",
+        "vols?|avion|aéroport|voyages?|déplacement|conférence|vacances|TGV",
+        "vuelos?|avión|aeropuerto|viajes?|viajar|tren|conferencia|vacaciones",
+        "voos?|avião|aeroporto|viagem|viagens|viajar|trem|conferência|férias",
+    ].joined(separator: "|")
+    private static let unspaced =
+        "✈|航班|飞机|飛機|机场|機場|火车|火車|高铁|高鐵|动车|出差|旅行|旅游|旅遊|度假"
+        + "|フライト|飛行機|空港|新幹線|出張|비행기|항공편|공항|기차|KTX|출장|여행|휴가"
+    static let pattern = "(?i)(\\b(\(words))\\b|\(unspaced))"
 
     static func matches(title: String?, location: String?) -> Bool {
         [title, location].compactMap { $0 }.contains { $0.range(of: pattern, options: .regularExpression) != nil }

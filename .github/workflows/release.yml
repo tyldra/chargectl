@@ -5,7 +5,7 @@
 # The tag must be signed and point at the release commit on main, "chore: release
 # <version> (#N)", after the required ci check passed on it. It must match
 # MARKETING_VERSION in project.yml, and CHANGELOG.md must have a section for that
-# version. Nine jobs:
+# version. Ten jobs:
 #   verify    (Linux) checks the tag and its commit, the tag against project.yml,
 #             the release notes and the credits in CHANGELOG.md, the shell
 #             scripts and the workflows
@@ -39,6 +39,8 @@
 #   feed      (Linux) in the feed environment, after the maintainer approves
 #             it: signs the release into app.json on the feed branch
 #             (scripts/sign-release.sh), the moment apps start offering it
+#   waiting   (Linux) beside them, for a run the maintainer started: starts
+#             spare-runners.yml when a job has had no runner for a minute
 # Only build, sign and e2e need macOS; the checking jobs run beside them on Linux.
 # A failed homebrew or feed job can be rerun on its own; the release stays published.
 #

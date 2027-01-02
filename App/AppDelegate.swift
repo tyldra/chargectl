@@ -31,8 +31,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         false
     }
 
-    /// Opening the app again from Finder or the Dock shows the dashboard, which matters when the
-    /// menu bar item is hidden.
     /// Opening the app again from Finder or the Dock shows setup until it is finished, then the
     /// dashboard. That matters when the menu bar item is hidden.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

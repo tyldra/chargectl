@@ -10,18 +10,40 @@ app=/Applications/Chargectl.app
 sudo -v
 pkill -x Chargectl 2>/dev/null || true
 
+# Hand charging back to macOS before anything goes: a helper that was not running could not do it
+# when it stopped. Root's own copies of the helper come first; the one in the app belongs to the
+# user, so root runs it only when there is no other. Status 1 means wall power may still be cut:
+# the helper starts again and nothing is removed. A helper that cannot run does not block the
+# removal. The same steps as HelperInstall.restoreCommand and restartCommand. One root shell runs
+# them, because sudo itself also ends with 1 when it cannot start a program.
+# shellcheck disable=SC2016 # The root shell expands these.
+sudo sh -c '
+  label=$1 plist=$2 message=$3
+  shift 3
+  launchctl bootout "system/$label" 2>/dev/null
+  for helper in "$@"; do
+    [ -x "$helper" ] || continue
+    "$helper" --restore 2>/dev/null
+    [ $? -eq 1 ] || break
+    printf "%s\n" "$message" >&2
+    if [ -f "$plist" ]; then
+      launchctl enable "system/$label"
+      # launchd refuses for a moment after bootout.
+      for attempt in 1 2 3 4 5; do launchctl bootstrap system "$plist" 2>/dev/null && break; sleep 1; done
+    fi
+    exit 1
+  done
+  exit 0
+' chargectl-restore "$label" "/Library/LaunchDaemons/$label.plist" \
+  'Wall power could not be reconnected, so nothing was removed. Try again. If it keeps failing, move Chargectl to the Trash, and the helper removes everything within a few minutes.' \
+  "/Library/PrivilegedHelperTools/Chargectl Service" "/Library/PrivilegedHelperTools/$label" \
+  "$app/Contents/MacOS/Chargectl Service"
+
 # Login Items entries can only be removed by the app itself.
 for binary in "$app/Contents/MacOS/Chargectl" "$HOME"/.Trash/Chargectl*.app/Contents/MacOS/Chargectl; do
   [[ -x "$binary" ]] && "$binary" --unregister-services 2>/dev/null || true
 done
 
-sudo launchctl bootout "system/$label" 2>/dev/null || true
-# A helper that was not running could not reconnect wall power or restore the macOS charge
-# limit when it stopped; do it now, before its files go.
-helper="$app/Contents/MacOS/Chargectl Service"
-if [[ -x "$helper" ]]; then
-  sudo "$helper" --restore 2>/dev/null || true
-fi
 # The helper's root-owned copy; 0.2.0 to 0.2.4 named it after the label.
 sudo rm -f "/Library/LaunchDaemons/$label.plist" /private/etc/sudoers.d/chargectl \
   "/Library/PrivilegedHelperTools/Chargectl Service" "/Library/PrivilegedHelperTools/Chargectl Service.new" \

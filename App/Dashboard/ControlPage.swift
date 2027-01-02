@@ -35,9 +35,12 @@ struct ControlPage: View {
         } else {
             HelperEmptyState(
                 model: model, symbols: ["battery.75percent", "gauge.with.dots.needle.50percent", "checkmark.shield"],
-                title: "Install the helper to set a charge limit",
+                title: String(localized: "Install the helper to set a charge limit"),
                 message:
-                    "It runs in the background and keeps the limit while Chargectl is closed. macOS asks for your password once."
+                    String(
+                        localized:
+                            "It runs in the background and keeps the limit while Chargectl is closed. macOS asks for your password once."
+                    )
             )
             .padding(.horizontal, 24)
             .padding(.top, 4)
@@ -52,7 +55,7 @@ struct ControlPage: View {
         let lower = max(limit - settings.sailing, ChargeSettings.limitRange.lowerBound)
         return Panel(padding: 24, spotlight: true) {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Charging", symbol: "gauge.with.dots.needle.50percent") {
+                PanelHeader(title: String(localized: "Charging"), symbol: "gauge.with.dots.needle.50percent") {
                     Label("Applied", systemImage: "checkmark.circle").foregroundStyle(.tertiary)
                         .labelStyle(TightLabelStyle(tint: Theme.accent))
                 }
@@ -92,12 +95,12 @@ struct ControlPage: View {
                     draft: $draftLimit
                 ) { value in
                     model.update { $0.limit = value }
-                    Confirmations.shared.show("Limit set to \(value)%")
+                    Confirmations.shared.show(String(localized: "Limit set to \(value)%"))
                 }
                 .padding(.top, 16)
                 VStack(spacing: 0) {
                     SettingRow(
-                        title: "Sailing range",
+                        title: String(localized: "Sailing range"),
                         detail: settings.sailing > 0
                             ? Text(
                                 "Tops up again only below \(Text("\(lower)%").foregroundStyle(.primary)), so the battery isn’t charged in short bursts."
@@ -108,11 +111,11 @@ struct ControlPage: View {
                             value: "\(settings.sailing)%",
                             canDecrement: settings.sailing > ChargeSettings.sailingRange.lowerBound,
                             canIncrement: settings.sailing < ChargeSettings.sailingRange.upperBound,
-                            accessibilityLabel: "Sailing range",
+                            accessibilityLabel: String(localized: "Sailing range"),
                             decrement: { changeSailing(-1) }, increment: { changeSailing(1) })
                     }
                     SettingRow(
-                        title: "Discharge to the limit when plugged in",
+                        title: String(localized: "Discharge to the limit when plugged in"),
                         detail: settings.autoDischarge
                             ? Text(
                                 "On: above \(Text("\(limit)%").foregroundStyle(.primary)) on the charger, the battery runs down to the limit."
@@ -121,14 +124,18 @@ struct ControlPage: View {
                                 "Off: above \(Text("\(limit)%").foregroundStyle(.primary)) on the charger, the battery stays where it is."
                             )
                     ) {
-                        switchFor(\.autoDischarge, on: "Discharge to limit on", off: "Discharge to limit off")
+                        switchFor(
+                            \.autoDischarge, on: String(localized: "Discharge to limit on"),
+                            off: String(localized: "Discharge to limit off"))
                     }
-                    SettingRow(title: "Smart limit", detail: smartLimitDetail(settings)) {
-                        switchFor(\.smartLimit, on: "Smart limit on", off: "Smart limit off")
+                    SettingRow(title: String(localized: "Smart limit"), detail: smartLimitDetail(settings)) {
+                        switchFor(
+                            \.smartLimit, on: String(localized: "Smart limit on"),
+                            off: String(localized: "Smart limit off"))
                     }
                     if settings.smartLimit {
                         SettingRow(
-                            title: "Charge to your limit before trips",
+                            title: String(localized: "Charge to your limit before trips"),
                             detail: Text(
                                 "Looks in your calendar for flights, trains and trips in the next day, and holds \(Text("\(settings.limit)%").foregroundStyle(.primary)) until they start."
                             ), indented: true
@@ -186,25 +193,32 @@ struct ControlPage: View {
         }
         let held = Text("\(target)%").foregroundStyle(.primary)
         if smart.boosted {
-            return Text("\(settings.smartLimit ? "Holding" : "Would hold") \(held) for a trip in your calendar.")
+            return settings.smartLimit
+                ? Text("Holding \(held) for a trip in your calendar.")
+                : Text("Would hold \(held) for a trip in your calendar.")
         }
-        return Text(
-            "\(settings.smartLimit ? "Holding" : "Would hold") \(held) now: off the charger you use up to \(usual)%, plus \(SmartLimit.reserve)% in reserve. Never above \(limit)."
-        )
+        return settings.smartLimit
+            ? Text(
+                "Holding \(held) now: off the charger you use up to \(usual)%, plus \(SmartLimit.reserve)% in reserve. Never above \(limit)."
+            )
+            : Text(
+                "Would hold \(held) now: off the charger you use up to \(usual)%, plus \(SmartLimit.reserve)% in reserve. Never above \(limit)."
+            )
     }
 
     private func setCalendarTrips(_ on: Bool) {
         guard on else {
             calendarTrips = false
             model.checkCalendarTrips()
-            Confirmations.shared.show("Calendar trips off")
+            Confirmations.shared.show(String(localized: "Calendar trips off"))
             return
         }
         Task {
             let granted = await CalendarTrips.shared.requestAccess()
             calendarTrips = granted
             model.checkCalendarTrips()
-            Confirmations.shared.show(granted ? "Calendar trips on" : "Calendar access not allowed")
+            Confirmations.shared.show(
+                granted ? String(localized: "Calendar trips on") : String(localized: "Calendar access not allowed"))
         }
     }
 
@@ -215,7 +229,8 @@ struct ControlPage: View {
             ChargeSettings.sailingRange.upperBound)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { model.update { $0.sailing = sailing } }
         let lower = max(settings.limit - sailing, ChargeSettings.limitRange.lowerBound)
-        Confirmations.shared.show(sailing == 0 ? "Sailing off" : "Sailing \(lower)–\(settings.limit)%")
+        Confirmations.shared.show(
+            sailing == 0 ? String(localized: "Sailing off") : String(localized: "Sailing \(lower)–\(settings.limit)%"))
     }
 
     // MARK: Heat, MagSafe, sleep
@@ -223,13 +238,15 @@ struct ControlPage: View {
     private func heat(_ settings: ChargeSettings) -> some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Heat", symbol: "thermometer.medium")
+                PanelHeader(title: String(localized: "Heat"), symbol: "thermometer.medium")
                 SettingRow(
-                    title: "Pause charging when warm",
+                    title: String(localized: "Pause charging when warm"),
                     detail: Text("Charging resumes once the battery cools by \(unit == .celsius ? "2 °C" : "4 °F")."),
                     divider: false
                 ) {
-                    switchFor(\.heatProtection, on: "Heat guard on", off: "Heat guard off")
+                    switchFor(
+                        \.heatProtection, on: String(localized: "Heat guard on"),
+                        off: String(localized: "Heat guard off"))
                 }
                 .padding(.top, 6)
                 if settings.heatProtection {
@@ -241,7 +258,7 @@ struct ControlPage: View {
                                 value: unit.format(settings.heatThreshold, decimals: 0),
                                 canDecrement: settings.heatThreshold > ChargeSettings.heatThresholdRange.lowerBound,
                                 canIncrement: settings.heatThreshold < ChargeSettings.heatThresholdRange.upperBound,
-                                accessibilityLabel: "Pause charging above",
+                                accessibilityLabel: String(localized: "Pause charging above"),
                                 decrement: { changeHeat(-1) }, increment: { changeHeat(1) })
                         }
                         TemperatureStrip(
@@ -261,13 +278,13 @@ struct ControlPage: View {
         let range = ChargeSettings.heatThresholdRange
         let value = min(max(settings.heatThreshold + delta, range.lowerBound), range.upperBound)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { model.update { $0.heatThreshold = value } }
-        Confirmations.shared.show("Pause above \(unit.format(value, decimals: 0))")
+        Confirmations.shared.show(String(localized: "Pause above \(unit.format(value, decimals: 0))"))
     }
 
     private func magSafe(_ settings: ChargeSettings) -> some View {
         Panel {
             VStack(alignment: .leading, spacing: 14) {
-                PanelHeader(title: "MagSafe light", symbol: "bolt")
+                PanelHeader(title: String(localized: "MagSafe light"), symbol: "bolt")
                 HStack {
                     MagSafePlug(
                         isOff: settings.magSafeLED == .off,
@@ -278,13 +295,17 @@ struct ControlPage: View {
                     .frame(width: 132, height: 40)
                     Spacer()
                     SlidingSegments(
-                        options: [(MagSafeLEDMode.system, "Automatic"), (.off, "Off")],
+                        options: [
+                            (MagSafeLEDMode.system, String(localized: "Automatic")), (.off, String(localized: "Off")),
+                        ],
                         selection: Binding(
                             get: { model.settings?.magSafeLED ?? .system },
                             set: { mode in
                                 model.update { $0.magSafeLED = mode }
                                 Confirmations.shared.show(
-                                    mode == .off ? "MagSafe light off" : "MagSafe light automatic")
+                                    mode == .off
+                                        ? String(localized: "MagSafe light off")
+                                        : String(localized: "MagSafe light automatic"))
                             }))
                 }
                 Text(
@@ -302,14 +323,16 @@ struct ControlPage: View {
     private func sleep(_ settings: ChargeSettings) -> some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Sleep", symbol: "moon")
+                PanelHeader(title: String(localized: "Sleep"), symbol: "moon")
                 SettingRow(
-                    title: "Keep discharging while asleep",
+                    title: String(localized: "Keep discharging while asleep"),
                     detail: Text(
                         "Before the Mac sleeps, Chargectl reconnects wall power if it had cut it to discharge. Turn this on to keep discharging while asleep. macOS holds the limit itself during sleep; where it can’t hold yours, wall power stays cut while asleep so the battery only drifts down a little."
                     ), divider: false
                 ) {
-                    switchFor(\.holdAsleep, on: "Discharge while asleep on", off: "Discharge while asleep off")
+                    switchFor(
+                        \.holdAsleep, on: String(localized: "Discharge while asleep on"),
+                        off: String(localized: "Discharge while asleep off"))
                 }
                 .padding(.top, 6)
             }
@@ -322,9 +345,9 @@ struct ControlPage: View {
         let months = settings.calibrateEveryMonths
         return Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Calibration", symbol: "arrow.clockwise")
+                PanelHeader(title: String(localized: "Calibration"), symbol: "arrow.clockwise")
                 SettingRow(
-                    title: "Calibrate automatically",
+                    title: String(localized: "Calibrate automatically"),
                     detail: Text(
                         "Keeps the battery percentage accurate. The first time the Mac is on the charger once it’s due, the battery runs down to \(ChargePolicy.calibrationFloor)%, charges to 100%, rests for an hour, then goes back to \(Text("\(settings.limit)%").foregroundStyle(.primary)). Takes several hours."
                     ), divider: false
@@ -345,7 +368,9 @@ struct ControlPage: View {
                         Text("Every").font(.system(size: 13, weight: .medium))
                         Spacer()
                         SlidingSegments(
-                            options: ChargeSettings.calibrationMonthsRange.map { ($0, "\($0) months") },
+                            options: ChargeSettings.calibrationMonthsRange.map {
+                                ($0, String(localized: "\($0) months"))
+                            },
                             selection: Binding(get: { months }, set: { setCalibration($0) }))
                     }
                     .padding(.vertical, 12)
@@ -361,7 +386,9 @@ struct ControlPage: View {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
             model.update { $0.calibrateEveryMonths = months }
         }
-        Confirmations.shared.show(months.map { "Calibration every \($0) months" } ?? "Automatic calibration off")
+        Confirmations.shared.show(
+            months.map { String(localized: "Calibration every \($0) months") }
+                ?? String(localized: "Automatic calibration off"))
     }
 
     // MARK: Full by
@@ -370,7 +397,7 @@ struct ControlPage: View {
         let schedule = settings.fullBy
         return Panel {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: "Full by", symbol: "clock") {
+                PanelHeader(title: String(localized: "Full by"), symbol: "clock") {
                     if case .fullBy(let deadline) = model.status?.mode {
                         Label(
                             "Charging for \(deadline.formatted(date: .omitted, time: .shortened))",
@@ -385,7 +412,7 @@ struct ControlPage: View {
                     }
                 }
                 SettingRow(
-                    title: "Charge to 100% by a set time",
+                    title: String(localized: "Charge to 100% by a set time"),
                     detail: Text(
                         "Starts just long enough before, so the battery isn’t kept full for hours, then goes back to \(Text("\(settings.limit)%").foregroundStyle(.primary))."
                     ), divider: false
@@ -403,7 +430,10 @@ struct ControlPage: View {
                                             : nil
                                     }
                                 }
-                                Confirmations.shared.show(on ? "Full by weekdays at 8:00" : "Full by off")
+                                Confirmations.shared.show(
+                                    on
+                                        ? String(localized: "Full by weekdays at 8:00")
+                                        : String(localized: "Full by off"))
                             })
                     )
                     .toggleStyle(GlowSwitchStyle())
@@ -414,7 +444,7 @@ struct ControlPage: View {
                 if let schedule {
                     FullByEditor(schedule: schedule, percent: model.battery?.percent ?? settings.limit) { changed in
                         model.update { $0.fullBy = changed }
-                        Confirmations.shared.show("Full by \(changed.summary)")
+                        Confirmations.shared.show(String(localized: "Full by \(changed.summary)"))
                     }
                     .padding(.top, 12)
                     .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -430,9 +460,10 @@ struct ControlPage: View {
         let calendar = Calendar.current
         let day =
             calendar.isDateInToday(date)
-            ? "Today" : calendar.isDateInTomorrow(date) ? "Tomorrow" : date.formatted(.dateTime.weekday(.wide))
+            ? String(localized: "Today")
+            : calendar.isDateInTomorrow(date) ? String(localized: "Tomorrow") : date.formatted(.dateTime.weekday(.wide))
         let time = date.formatted(date: .omitted, time: .shortened)
-        return once ? "\(day) only, \(time)" : "Next: \(day), \(time)"
+        return once ? String(localized: "\(day) only, \(time)") : String(localized: "Next: \(day), \(time)")
     }
 
     // MARK: Master switch
@@ -440,7 +471,7 @@ struct ControlPage: View {
     private func master(_ settings: ChargeSettings) -> some View {
         Panel(tint: settings.isEnabled ? nil : Theme.warn) {
             VStack(alignment: .leading, spacing: 10) {
-                PanelHeader(title: "Charge control", symbol: "shield")
+                PanelHeader(title: String(localized: "Charge control"), symbol: "shield")
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(settings.isEnabled ? "On" : "Off").font(.system(size: 15, weight: .semibold))
@@ -463,7 +494,7 @@ struct ControlPage: View {
                                     withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
                                         model.update { $0.isEnabled = true }
                                     }
-                                    Confirmations.shared.show("Charge control on")
+                                    Confirmations.shared.show(String(localized: "Charge control on"))
                                 } else {
                                     confirmingOff = true
                                 }
@@ -488,7 +519,7 @@ struct ControlPage: View {
                                     withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
                                         model.update { $0.isEnabled = false }
                                     }
-                                    Confirmations.shared.show("Charge control off")
+                                    Confirmations.shared.show(String(localized: "Charge control off"))
                                 }
                                 .buttonStyle(SoftButtonStyle(kind: .danger, small: true))
                             }
@@ -512,7 +543,7 @@ struct ControlPage: View {
             Spacer()
             Button("Turn On") {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { model.update { $0.isEnabled = true } }
-                Confirmations.shared.show("Charge control on")
+                Confirmations.shared.show(String(localized: "Charge control on"))
             }
             .buttonStyle(SoftButtonStyle(small: true))
         }
@@ -610,7 +641,7 @@ struct SettingRow<Control: View>: View {
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13, weight: .medium))
+                Text(title).font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     detail
                         .font(.system(size: 12))
@@ -703,7 +734,10 @@ private struct FullByEditor: View {
 
     private var repeatSegments: some View {
         SlidingSegments(
-            options: [(Repeat.weekdays, "Weekdays"), (.everyDay, "Every day"), (.once, "Once")],
+            options: [
+                (Repeat.weekdays, String(localized: "Weekdays")), (.everyDay, String(localized: "Every day")),
+                (.once, String(localized: "Once")),
+            ],
             selection: Binding(get: { repeating }, set: setRepeat), compact: true
         )
         .fixedSize()
@@ -780,14 +814,9 @@ enum ClockTime {
         date(minutes).formatted(date: .omitted, time: .shortened)
     }
 
-    /// The time split into its digits and its AM or PM, which is empty on a 24-hour clock.
-    static func parts(_ minutes: Int) -> (digits: String, period: String) {
-        let full = text(minutes)
-        for symbol in [Calendar.current.amSymbol, Calendar.current.pmSymbol] where full.hasSuffix(symbol) {
-            return (String(full.dropLast(symbol.count)).trimmingCharacters(in: .whitespaces), symbol)
-        }
-        return (full, "")
-    }
+    /// The time split into its digits and its AM or PM, which is empty on a 24-hour clock and comes
+    /// first in Chinese, Japanese and Korean.
+    static func parts(_ minutes: Int) -> TimeParts { TimeParts(date(minutes)) }
 
     /// "12 AM", "6 PM", or "00", "18" on a 24-hour clock.
     static func hour(_ hour: Int) -> String {
@@ -802,19 +831,20 @@ private struct TimeDigits: View {
     var body: some View {
         let parts = ClockTime.parts(minutes)
         HStack(alignment: .firstTextBaseline, spacing: 3) {
+            if parts.periodFirst { period(parts.period) }
             Text(parts.digits)
                 .font(.system(size: 44, weight: .ultraLight))
                 .monospacedDigit()
                 .tracking(-1.5)
                 .contentTransition(.numericText(value: Double(minutes)))
                 .animation(.smooth(duration: 0.35), value: minutes)
-            if !parts.period.isEmpty {
-                Text(parts.period)
-                    .font(.system(size: 14))
-                    .foregroundStyle(.tertiary)
-            }
+            if !parts.periodFirst, !parts.period.isEmpty { period(parts.period) }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func period(_ text: String) -> some View {
+        Text(text).font(.system(size: 14)).foregroundStyle(.tertiary)
     }
 }
 
@@ -1214,25 +1244,40 @@ private struct RuleSentence: View {
     }
 
     private func sentence(lower: Int) -> AttributedString {
-        if limit >= 100 { return plain("The battery charges ") + mark("fully") + plain(".") }
-        var text = plain("Charging stops at ") + mark("\(limit)%") + plain(" and the Mac keeps running on the charger.")
+        if limit >= 100 { return marked(String(localized: "The battery charges **fully**.")) }
+        var sentences = [
+            String(localized: "Charging stops at **\(limit)%** and the Mac keeps running on the charger.")
+        ]
         if settings.sailing > 0 {
-            text +=
-                plain(" If the charge drifts down, it is not topped up until it reaches ") + mark("\(lower)%")
-                + plain(".")
+            sentences.append(
+                String(
+                    localized: "If the charge drifts down, it is not topped up until it reaches **\(lower)%**."))
         }
-        text +=
+        sentences.append(
             settings.autoDischarge
-            ? plain(" Plugged in above the limit, the battery discharges down to ") + mark("\(limit)%") + plain(".")
-            : plain(" Plugged in above the limit, the Mac runs on the charger and the battery stays where it is.")
+                ? String(
+                    localized: "Plugged in above the limit, the battery discharges down to **\(limit)%**.")
+                : String(
+                    localized:
+                        "Plugged in above the limit, the Mac runs on the charger and the battery stays where it is."
+                ))
         if settings.heatProtection {
-            text +=
-                plain(" Charging pauses above ") + mark(unit.format(settings.heatThreshold, decimals: 0)) + plain(".")
+            sentences.append(
+                String(
+                    localized: "Charging pauses above **\(unit.format(settings.heatThreshold, decimals: 0))**."))
         }
-        return text
+        // Chinese and Japanese put no space between sentences.
+        let space = AttributedString(localized: " ", comment: "Between two sentences; empty in Chinese and Japanese.")
+        return sentences.dropFirst().reduce(marked(sentences[0])) { $0 + space + marked($1) }
     }
 
-    private func plain(_ text: String) -> AttributedString { AttributedString(text) }
+    /// Draws the **marked** figures of a sentence as chips. Markdown would leave the asterisks in
+    /// Japanese and Korean, where a word follows the figure without a space.
+    private func marked(_ sentence: String) -> AttributedString {
+        sentence.components(separatedBy: "**").enumerated().reduce(into: AttributedString()) { text, part in
+            text += part.offset.isMultiple(of: 2) ? AttributedString(part.element) : mark(part.element)
+        }
+    }
 
     private func mark(_ text: String) -> AttributedString {
         var value = AttributedString(" \(text) ")

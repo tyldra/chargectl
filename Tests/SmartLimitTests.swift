@@ -80,6 +80,19 @@ import Testing
         #expect(SmartLimit.percentile([], 0.9) == 0)
     }
 
+    @Test(arguments: [
+        "飞往上海的航班", "高鐵 台北", "大阪出張", "제주도 여행", "Flug nach Rom", "Voyage à Lyon", "Vuelo a Madrid",
+        "Viagem para Recife",
+    ])
+    func tripWordsMatchOtherLanguages(_ title: String) {
+        #expect(TripWords.matches(title: title, location: nil))
+    }
+
+    @Test(arguments: ["周会", "定例会議", "Zugang prüfen", "Volume review", "Revisar el informe"])
+    func tripWordsIgnoreOtherWords(_ title: String) {
+        #expect(!TripWords.matches(title: title, location: nil))
+    }
+
     @Test func tripWordsMatchTravelOnly() {
         #expect(TripWords.matches(title: "Flight to SFO", location: nil))
         #expect(TripWords.matches(title: "Dinner", location: "San Francisco International Airport"))

@@ -347,6 +347,8 @@ struct SlidingSegments<Value: Hashable>: View {
                 } label: {
                     Text(title)
                         .font(.system(size: compact ? 11 : 12, weight: selected ? .medium : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(selected ? .primary : .tertiary)
                         .padding(.horizontal, compact ? 9 : 12)
                         .padding(.vertical, compact ? 2 : 4)
@@ -579,9 +581,9 @@ struct StatusIsland: View {
     private var title: String {
         switch model.service {
         case .running, .checking: model.activitySummary.capitalizedFirst
-        case .notInstalled: "Helper not installed"
-        case .needsApproval: "Helper needs approval"
-        case .notResponding: "Helper not responding"
+        case .notInstalled: String(localized: "Helper not installed")
+        case .needsApproval: String(localized: "Helper needs approval")
+        case .notResponding: String(localized: "Helper not responding")
         }
     }
 

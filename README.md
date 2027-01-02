@@ -5,7 +5,7 @@
 <h1 align="center">Chargectl</h1>
 
 <p align="center">
-  <strong>Battery charge limiter for MacBooks with limits below 80%, an AlDente alternative</strong>
+  <strong>Battery management for MacBooks with charge limits below 80%, alternative to AlDente</strong>
 </p>
 
 <p align="center">
@@ -32,13 +32,18 @@
 
 ---
 
-Chargectl is a free, open-source battery charge limiter for Apple silicon
-MacBooks, including MacBook Air and MacBook Pro, on macOS 27. macOS's own Charge
-Limit goes no lower than 80% and still charges to 100% now and then. Chargectl
-takes any limit from 20% to 100%, brings the battery back when macOS charges past
-it, and keeps the Mac running on the charger while the battery rests. It shows
-what the charger, the Mac and the battery are doing each second, and keeps
-working while the app is closed.
+Chargectl manages your MacBook's battery better than macOS does. macOS can hold the
+charge at 80%, no lower, and still goes to 100% now and then. Chargectl holds any
+limit from 20% to 100% and brings the battery back down when macOS charges past it.
+Leave the charger plugged in, and the Mac runs from it while the battery rests.
+
+It's free and open source, and includes what AlDente charges for, such as pausing
+when the battery gets hot and calibrating it. It can have the battery full by the
+time you need to leave, shows what the charger, the Mac and the battery are doing
+each second, and keeps working while the app is closed.
+
+If all you want is a stop at 80%, you don't need it: that setting is already in
+System Settings › Battery.
 
 > [!NOTE]
 > Chargectl is before 1.0, so features and settings can still change between
@@ -61,7 +66,8 @@ curl -fsSL https://github.com/tyldra/chargectl/releases/latest/download/install.
 ```
 
 It checks the download, puts Chargectl in Applications and opens it, with no
-**Open Anyway** step. Run it as yourself, without `sudo`.
+**Open Anyway** step. Run it as yourself, without `sudo`. To leave the app
+closed, end the line with `| CHARGECTL_NO_OPEN=1 sh`.
 
 Or with Homebrew:
 
@@ -119,6 +125,8 @@ switch options and drag the white marker to change the limit.
   limit (beta) that learns how much charge you use.
 - **See what's happening.** Live power for the charger, the Mac and the battery,
   24 hours of history, health over years, widgets and Control Center controls.
+- **In your language.** English, Simplified and Traditional Chinese, Japanese,
+  Korean, German, French, Spanish and Brazilian Portuguese.
 - **Updates and removal that leave nothing behind.** Signed automatic updates,
   and Uninstall restores normal charging and removes every file Chargectl added.
 
@@ -324,9 +332,14 @@ and charge cycles.
 
 ### Is Chargectl an alternative to AlDente?
 
-Yes. Both stop a MacBook from charging to 100%. Chargectl is free and open source
-under the Apache 2.0 license. Run one or the other, not both. Two charge limiters
-fight over the same settings.
+Yes. Both stop a MacBook from charging to 100% and can discharge it to the limit.
+AlDente's heat protection, sailing, calibration, top up, MagSafe light control and
+Shortcuts need its paid Pro version, and its source is closed. In Chargectl they
+are free and the source is open. AlDente runs on macOS 12 and later, so it is the
+one to use on a Mac without macOS 27. (Checked against AlDente's website and
+GitHub page in January 2027.)
+
+Run one or the other, not both. Two charge limiters fight over the same settings.
 
 ### Can it calibrate the battery or charge on a schedule?
 
@@ -374,9 +387,9 @@ copy from Homebrew updates there too:
 brew update && brew upgrade --cask tyldra/tools/chargectl
 ```
 
-`brew upgrade` without a name skips Chargectl, because it updates itself. Use the
-full name `tyldra/tools/chargectl`: Homebrew only loads casks from other taps
-when you name them, or after `brew trust tyldra/tools`.
+Plain `brew upgrade` updates it as well, when the app on your Mac is older than
+the cask. Homebrew loads casks from other taps only once you trust them. Installing
+or upgrading by the full name, `tyldra/tools/chargectl`, does that.
 
 **Settings › Uninstall Chargectl** works for every install method and does the
 same as `uninstall.sh`. It reconnects wall power, restores your macOS charge
@@ -391,8 +404,8 @@ limit, and removes:
 If the helper is not running, it asks for your password and does the same as an
 administrator.
 
-With Homebrew, `brew uninstall --zap --cask tyldra/tools/chargectl` does the
-same.
+With Homebrew, `brew uninstall --zap --cask tyldra/tools/chargectl` removes the
+same things, except its cached download and the tap.
 
 ## Development
 
@@ -413,7 +426,7 @@ controls how this Mac charges. Run it again after pulling changes. The helper
 notices the new app and restarts into it. If `Chargectl.app` is deleted, the
 helper removes itself.
 How local builds are signed, and what that changes for the helper, is in
-[CONTRIBUTING.md](CONTRIBUTING.md#signing).
+[docs/development.md](docs/development.md#signing).
 
 | Path | Contents |
 | --- | --- |

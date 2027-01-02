@@ -42,6 +42,34 @@ import Testing
         #expect(try shell(["-n", "-c", HelperInstall.removeCommand]).status == 0)
     }
 
+    /// Root runs its own copy of the helper before the one in the app, which the user can replace.
+    @Test func theRootOwnedHelperRestoresChargingFirst() {
+        let programs = HelperInstall.restorePrograms(app: "/Applications/Chargectl.app")
+        #expect(programs.first == HelperInstall.programPath)
+        #expect(programs.last == HelperInstall.bundledProgram(app: "/Applications/Chargectl.app"))
+        #expect(HelperInstall.removeCommand.contains("--restore"))
+    }
+
+    /// Status 1 is the helper saying wall power may still be cut. Any other failure means it could
+    /// not run, which must not make Chargectl impossible to remove. A removal that stops starts the
+    /// helper again, or nothing would reconnect wall power or notice that the app was deleted.
+    @Test(arguments: [(Int32(0), true), (1, false), (126, true)])
+    func removalStopsOnlyWhileWallPowerIsCut(_ status: Int32, _ goesOn: Bool) throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let helper = folder.appendingPathComponent("It's the helper").path
+        try Data("#!/bin/sh\n[ \"$1\" = --restore ] || exit 1\nexit \(status)\n".utf8)
+            .write(to: URL(fileURLWithPath: helper))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper)
+        let missing = folder.appendingPathComponent("missing").path
+        let command =
+            HelperInstall.restoreCommand(programs: [missing, helper], restart: "printf restarted")
+            + "; printf removed"
+        let result = try shell(["-c", command])
+        #expect(result.status == (goesOn ? 0 : 1))
+        #expect(result.output == (goesOn ? "removed" : "restarted"))
+    }
+
     @Test func quotingKeepsAnyPathIntact() throws {
         for path in ["/Applications/Chargectl.app", "/Volumes/My Disk/It's here; rm -rf $HOME $(id)"] {
             #expect(try shell(["-c", "printf %s " + HelperInstall.quote(path)]).output == path)

@@ -10,7 +10,7 @@ struct RemotePrompt: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let item = updater.promptVersion == nil ? remote.prompt : nil
+        let item = updater.promptVersion == nil && updater.updated == nil ? remote.prompt : nil
         ZStack {
             if let item {
                 Color.black.opacity(scheme == .dark ? 0.42 : 0.2)
@@ -94,7 +94,7 @@ struct RemotePrompt: View {
             .buttonStyle(SoftButtonStyle(kind: .primary))
             .keyboardShortcut(.defaultAction)
         } else if let link = item.webLink {
-            Button(item.linkTitle ?? "Open") {
+            Button(item.linkTitle ?? String(localized: "Open")) {
                 NSWorkspace.shared.open(link)
                 dismiss(item)
             }
@@ -133,7 +133,7 @@ struct RemoteBanners: View {
                             Button("Copy Commands") { RemoteActions.copy(commands) }
                                 .buttonStyle(SoftButtonStyle(small: true))
                         } else if let link = item.webLink {
-                            Button(item.linkTitle ?? "Open") { NSWorkspace.shared.open(link) }
+                            Button(item.linkTitle ?? String(localized: "Open")) { NSWorkspace.shared.open(link) }
                                 .buttonStyle(SoftButtonStyle(small: true))
                         }
                         Button {
@@ -169,6 +169,6 @@ enum RemoteActions {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(commands.joined(separator: "\n"), forType: .string)
-        Confirmations.shared.show("Copied")
+        Confirmations.shared.show(String(localized: "Copied"))
     }
 }
