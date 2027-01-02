@@ -77,6 +77,13 @@ import Testing
         }
     }
 
+    /// scripts/uninstall.sh stops for the same reason as Uninstall, and says the same.
+    @Test func uninstallScriptStopsWithTheSameMessage() throws {
+        let script = try String(
+            contentsOf: Self.root.appendingPathComponent("scripts/uninstall.sh"), encoding: .utf8)
+        #expect(script.contains(HelperInstall.quote(HelperInstall.stillCutMessage)))
+    }
+
     /// Homebrew cleanup covers the tap under its current name and the one from before the
     /// organization was renamed, and scripts/uninstall.sh fills in both.
     @Test func homebrewCleanupCoversBothTapNames() throws {

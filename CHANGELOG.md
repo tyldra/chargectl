@@ -32,6 +32,10 @@ section after 0.3.12 without Action needed.
 ### Fixed
 
 - Stopping `install.sh` while it replaces your copy, with Ctrl-C or by closing Terminal, no longer leaves the Mac without Chargectl: the copy you had goes back. ([#221](https://github.com/tyldra/chargectl/pull/221))
+- Removing the helper or uninstalling stops when wall power cannot be reconnected, and says what to do. Before, both went on and left the Mac running on its battery with nothing to reconnect it. `scripts/uninstall.sh` does the same. ([#224](https://github.com/tyldra/chargectl/pull/224), [#227](https://github.com/tyldra/chargectl/pull/227))
+- Uninstalling puts your own macOS charge limit back even when the helper is not running. ([#224](https://github.com/tyldra/chargectl/pull/224))
+- Top Up, Discharge and Calibrate no longer appear to start while charge control is off: their buttons are unavailable, and Shortcuts tells you to turn charge control on first. ([#225](https://github.com/tyldra/chargectl/pull/225))
+- Two problems that last at the same time no longer fill the log with the same two lines every five seconds, and the notice about a problem goes away once it is solved. ([#225](https://github.com/tyldra/chargectl/pull/225))
 
 ## [0.5.1] - 2026-12-27
 
