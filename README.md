@@ -5,7 +5,7 @@
 <h1 align="center">Chargectl</h1>
 
 <p align="center">
-  <strong>Battery charge limiter for MacBooks with limits below 80%, an AlDente alternative</strong>
+  <strong>Battery management for MacBooks with charge limits below 80%, alternative to AlDente</strong>
 </p>
 
 <p align="center">
@@ -32,13 +32,18 @@
 
 ---
 
-Chargectl is a free, open-source battery charge limiter for Apple silicon
-MacBooks, including MacBook Air and MacBook Pro, on macOS 27. macOS's own Charge
-Limit goes no lower than 80% and still charges to 100% now and then. Chargectl
-takes any limit from 20% to 100%, brings the battery back when macOS charges past
-it, and keeps the Mac running on the charger while the battery rests. It shows
-what the charger, the Mac and the battery are doing each second, and keeps
-working while the app is closed.
+Chargectl is a free, open-source battery manager for MacBooks that does what macOS
+doesn't: it holds any limit from 20% to 100%, and brings the battery back down when
+macOS charges past it. Leave the charger plugged in, and the Mac runs from it while
+the battery rests.
+
+It also does for free what AlDente charges for, such as pausing when the battery
+gets hot and calibrating it. It can have the battery full by the time you need to
+leave, shows what the charger, the Mac and the battery are doing each second, and
+keeps working while the app is closed.
+
+If all you want is a stop at 80%, you don't need it: that setting is already in
+System Settings › Battery.
 
 > [!NOTE]
 > Chargectl is before 1.0, so features and settings can still change between
@@ -325,9 +330,14 @@ and charge cycles.
 
 ### Is Chargectl an alternative to AlDente?
 
-Yes. Both stop a MacBook from charging to 100%. Chargectl is free and open source
-under the Apache 2.0 license. Run one or the other, not both. Two charge limiters
-fight over the same settings.
+Yes. Both stop a MacBook from charging to 100% and can discharge it to the limit.
+AlDente's heat protection, sailing, calibration, top up, MagSafe light control and
+Shortcuts need its paid Pro version, and its source is closed. In Chargectl they
+are free and the source is open. AlDente runs on macOS 12 and later, so it is the
+one to use on a Mac without macOS 27. (Checked against AlDente's website and
+GitHub page in January 2027.)
+
+Run one or the other, not both. Two charge limiters fight over the same settings.
 
 ### Can it calibrate the battery or charge on a schedule?
 
