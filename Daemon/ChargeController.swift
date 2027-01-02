@@ -977,7 +977,12 @@ final class ChargeController {
     }
 
     private func applyLED() {
-        guard appliedLED != settings.magSafeLED, let smc, smc.hasKey(SMCKey.magSafeLED) else { return }
+        guard appliedLED != settings.magSafeLED else {
+            // Also when the setting went back to what the light already shows.
+            resolve(.led)
+            return
+        }
+        guard let smc, smc.hasKey(SMCKey.magSafeLED) else { return }
         do {
             try smc.write(SMCKey.magSafeLED, bytes: [settings.magSafeLED == .off ? 1 : 0])
             appliedLED = settings.magSafeLED
