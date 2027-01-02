@@ -51,7 +51,8 @@ import Testing
     }
 
     /// Status 1 is the helper saying wall power may still be cut. Any other failure means it could
-    /// not run, which must not make Chargectl impossible to remove.
+    /// not run, which must not make Chargectl impossible to remove. A removal that stops starts the
+    /// helper again, or nothing would reconnect wall power or notice that the app was deleted.
     @Test(arguments: [(Int32(0), true), (1, false), (126, true)])
     func removalStopsOnlyWhileWallPowerIsCut(_ status: Int32, _ goesOn: Bool) throws {
         let folder = try temporaryFolder()
@@ -61,10 +62,12 @@ import Testing
             .write(to: URL(fileURLWithPath: helper))
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper)
         let missing = folder.appendingPathComponent("missing").path
-        let command = HelperInstall.restoreCommand(programs: [missing, helper]) + "; printf removed"
+        let command =
+            HelperInstall.restoreCommand(programs: [missing, helper], restart: "printf restarted")
+            + "; printf removed"
         let result = try shell(["-c", command])
         #expect(result.status == (goesOn ? 0 : 1))
-        #expect(result.output == (goesOn ? "removed" : ""))
+        #expect(result.output == (goesOn ? "removed" : "restarted"))
     }
 
     @Test func quotingKeepsAnyPathIntact() throws {
