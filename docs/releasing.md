@@ -2,10 +2,12 @@
 
 For maintainers. Only they can push a release tag and approve the `feed` job.
 
-1. Set `MARKETING_VERSION` in [`project.yml`](../project.yml) and move the
-   `Unreleased` entries in [`CHANGELOG.md`](../CHANGELOG.md) under the new version.
-   Add a one-sentence summary in bold, and keep `### Action needed` ("None.
-   This release needs no changes from you." when there is nothing to do).
+1. Set `MARKETING_VERSION` in [`project.yml`](../project.yml) and run
+   `./scripts/changelog.sh release <version>`, which moves the files in
+   `changelog.d/` into [`CHANGELOG.md`](../CHANGELOG.md) with their pull request
+   links. Add a one-sentence summary in bold at the top of the section, and keep
+   `### Action needed` ("None. This release needs no changes from you." when
+   there is nothing to do).
 2. Open that as a pull request titled `chore: release <version>`, merge it, and
    once `ci` passes on `main`, run the release workflow by hand on `main` (a
    dry run).

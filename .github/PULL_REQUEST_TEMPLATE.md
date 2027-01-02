@@ -3,9 +3,9 @@ Title: the commit subject. type(scope): summary, one change, imperative,
 under 64 characters. One problem per pull request; split independent fixes.
 Write in your own words and in prose, not a list of files. Don't hard-wrap
 paragraphs. Report security problems privately (SECURITY.md), not here.
-Before you open it: CHANGELOG.md has an entry under Unreleased if users will
+Before you open it: changelog.d/ has a file for it if users will
 notice, the docs still match, and a breaking change has ! in the title and the
-migration here. CI asks for that entry on every feat, fix and perf; if users
+migration here. CI asks for that file on every feat, fix and perf; if users
 will not notice, say so on a line of its own: "No changelog: <reason>".
 -->
 

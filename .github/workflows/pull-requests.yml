@@ -89,7 +89,7 @@ jobs:
               scripts/package.sh | scripts/signing.sh | scripts/version.sh) return 0 ;;
               scripts/make-release-certificate.sh) return 0 ;;
               scripts/cask.sh | scripts/check-cask.sh | scripts/release-notes.sh) return 0 ;;
-              scripts/credits.sh | scripts/changelog-check.* | scripts/e2e-test.sh | scripts/disk-image.sh) return 0 ;;
+              scripts/credits.sh | scripts/changelog* | scripts/e2e-test.sh | scripts/disk-image.sh) return 0 ;;
               scripts/sign-release.sh | scripts/remote-config.swift | feed/*) return 0 ;;
               # The installer every curl install runs, and the script that fills it in.
               packaging/* | scripts/install-script.*) return 0 ;;

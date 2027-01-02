@@ -99,11 +99,10 @@ asks.
   only that way.
 - Keep changes focused; do not reformat or refactor unrelated code.
 - Pin GitHub Actions to full commit SHAs with the tag in a trailing comment.
-- Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes: what a
-  user now sees, not how the code changed, ending with the pull request link.
-  The section order is in the comment at the top of the file. On release, that
-  version opens with one bold sentence that sums it up, then Action needed.
-  `scripts/changelog-check.sh` checks both in every pull request.
+- A user-visible change adds a file to `changelog.d/` (its README has the form):
+  what a user now sees, not how the code changed. Leave `CHANGELOG.md` alone;
+  the release fills it (`docs/releasing.md`). `scripts/changelog-check.sh`
+  checks this in every pull request.
 
 ## Proving a change
 
