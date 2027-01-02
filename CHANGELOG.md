@@ -25,6 +25,12 @@ section after 0.3.12 without Action needed.
 
 ## [Unreleased]
 
+### Changed
+
+- Each download is on the release once, with the version in its name, such as
+  `Chargectl-0.7.0.dmg`. The copies without it, `Chargectl.dmg` and `Chargectl.zip`, are gone from the next release on, and links to
+  them stop working. ([#241](https://github.com/tyldra/chargectl/pull/241))
+
 ## [0.6.0] - 2027-01-02
 
 **Chargectl now speaks eight more languages, from Simplified Chinese to Brazilian Portuguese, and comes as a disk image too.**
