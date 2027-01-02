@@ -5,7 +5,8 @@ Write in your own words and in prose, not a list of files. Don't hard-wrap
 paragraphs. Report security problems privately (SECURITY.md), not here.
 Before you open it: CHANGELOG.md has an entry under Unreleased if users will
 notice, the docs still match, and a breaking change has ! in the title and the
-migration here.
+migration here. CI asks for that entry on every feat, fix and perf; if users
+will not notice, say so on a line of its own: "No changelog: <reason>".
 -->
 
 <!-- The issue this resolves. Delete the line if there is none. -->

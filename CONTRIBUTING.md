@@ -58,7 +58,8 @@ pictures.
   `CHANGELOG.md` under `Unreleased` that says what they now see: "Widgets no
   longer go blank after an update", not "kill the stale extension process". End
   it with your pull request link and `by @your-handle`, so the release credits
-  you.
+  you. CI asks for the line on every `feat`, `fix` and `perf`; if users will not
+  notice, put `No changelog:` and the reason on a line of the description instead.
 
 ## Open a pull request
 
