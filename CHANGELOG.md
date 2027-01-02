@@ -29,11 +29,11 @@ section after 0.3.12 without Action needed.
 
 - A disk image, `Chargectl.dmg`: open it and drag Chargectl into Applications. The zip, `install.sh` and Homebrew stay as they are. ([#220](https://github.com/tyldra/chargectl/pull/220))
 - Chargectl speaks Simplified and Traditional Chinese, Japanese, Korean, German, French, Spanish and Brazilian Portuguese. It follows your Mac's language, or the one you pick in **Settings › Appearance › Language**. ([#231](https://github.com/tyldra/chargectl/pull/231), reported by @JohnnyCccF in #218)
-- What’s New: the first time Chargectl opens after an update, it says what the new version brings. ([#PR](https://github.com/tyldra/chargectl/pull/PR))
+- What’s New: the first time Chargectl opens after an update, it says what the new version brings. ([#232](https://github.com/tyldra/chargectl/pull/232))
 
 ### Changed
 
-- The update prompt lists what the new version brings and shows how much of it is downloaded, also in Settings and the menu bar panel. **Cancel** stops the download. ([#PR](https://github.com/tyldra/chargectl/pull/PR))
+- The update prompt lists what the new version brings and shows how much of it is downloaded, also in Settings and the menu bar panel. **Cancel** stops the download. ([#232](https://github.com/tyldra/chargectl/pull/232))
 - The smart limit recognizes travel words in calendar events in these languages too. ([#231](https://github.com/tyldra/chargectl/pull/231))
 
 ### Fixed
