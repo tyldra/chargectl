@@ -29,6 +29,7 @@ is_full() {
 is_swift() {
   case $1 in
     *.swift | project.yml | .swift-format | App/* | Daemon/* | Shared/* | Widgets/* | Tests/*) return 0 ;;
+    LICENSE) return 0 ;; # Bundled in the app.
     scripts/build.sh | scripts/test.sh | scripts/generate.sh | scripts/env.sh) return 0 ;;
   esac
   is_read_by_tests "$1"
@@ -58,7 +59,7 @@ is_workflow() {
 # Files no check reads. A Markdown file the app bundles goes in is_swift instead.
 is_docs() {
   case $1 in
-    *.md | docs/* | LICENSE | .gitignore) return 0 ;;
+    *.md | docs/* | .gitignore) return 0 ;;
     .github/ISSUE_TEMPLATE/* | .github/CODEOWNERS) return 0 ;;
     .github/MAINTAINERS) return 0 ;;
     # How the disk image looks: only the release reads it.
