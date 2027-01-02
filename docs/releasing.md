@@ -19,6 +19,9 @@ For maintainers. Only they can push a release tag and approve the `feed` job.
 4. Approve the release run's `feed` job (Review deployments on the run's page
    or in GitHub Mobile), the only step that waits. It signs the release into
    `app.json` on the `feed` branch; until then apps don't offer it.
+5. Point the README's download links at the new version, in a pull request
+   titled `docs: link the <version> downloads`. Not earlier: the files don't
+   exist until the release is out.
 
 The [release workflow](../.github/workflows/release.yml) runs on GitHub's
 runners, Linux for everything that doesn't need a Mac. On Linux it checks that
