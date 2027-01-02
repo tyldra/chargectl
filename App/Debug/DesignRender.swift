@@ -110,6 +110,7 @@
             let prompts: [(String, DashboardPage, Updater.Phase)] = [
                 ("update-prompt", .overview, .available(update)),
                 ("update-prompt-settings", .settings, .available(update)),
+                ("update-downloading", .settings, .downloading(update, 62)),
                 ("update-installing", .logs, .installing(update)),
                 ("update-failed", .overview, .failed("The update to \(update) failed")),
             ]
@@ -125,6 +126,11 @@
                         return AnyView(DashboardView(model: Sample.model(), initialPage: page))
                     })
             }
+            shots.append(
+                Shot(name: "update-whats-new", size: dashboard) {
+                    Updater.shared.previewUpdated()
+                    return AnyView(DashboardView(model: Sample.model(), initialPage: .overview))
+                })
             let tapMoved = RemoteConfig.Item(
                 id: "tap-moved", placement: .prompt, tone: .info, symbol: "shippingbox",
                 title: "Chargectl's Homebrew tap moved",

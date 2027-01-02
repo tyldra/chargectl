@@ -15,6 +15,8 @@ final class Updater {
         case checking
         case upToDate
         case available(String)
+        /// The download, and how much of it is here in percent once GitHub has said how large it is.
+        case downloading(String, Int?)
         /// A new version put away with Skip This Version.
         case skipped(String)
         case installing(String)
@@ -37,12 +39,16 @@ final class Updater {
     private(set) var postponed: String?
     /// The version whose install failed, and why, for the update prompt to say so.
     private(set) var failure: (version: String, reason: String)?
+    /// What the version on offer brings. nil when GitHub did not give its changelog.
+    private(set) var notes: ReleaseNotes?
     @ObservationIgnored private var release: AppRelease?
+    @ObservationIgnored private var download: URLSessionTask?
     /// The version Skip This Version put away. Scheduled checks don't offer it; Check for Updates
     /// does, and choosing Later or Restart to Update for it forgets the skip.
     private(set) var skipped = UserDefaults.standard.string(forKey: PreferenceKey.skippedUpdate)
-    /// "Updated from A to B", shown at the top of the dashboard until put away.
-    private(set) var updated: (from: String, to: String)?
+    /// The version this one replaced and what this one brings, for What's New in the dashboard until
+    /// it is put away.
+    private(set) var updated: (from: String, notes: ReleaseNotes?)?
     /// Held while a check or an install runs, so scheduled, wake and manual ones never overlap. An
     /// install keeps it until the app quits into the new version.
     @ObservationIgnored private var lock: UpdateLock?
@@ -58,7 +64,7 @@ final class Updater {
     var promptVersion: String? {
         let version: String? =
             switch phase {
-            case .available(let version), .installing(let version): version
+            case .available(let version), .downloading(let version, _), .installing(let version): version
             case .failed: failure?.version
             default: nil
             }
@@ -68,7 +74,7 @@ final class Updater {
 
     var isBusy: Bool {
         switch phase {
-        case .checking, .installing: true
+        case .checking, .downloading, .installing: true
         default: false
         }
     }
@@ -137,18 +143,27 @@ final class Updater {
         await installAvailable()
     }
 
-    /// Says "Updated from … to …" at the top of the dashboard the first time it opens on a newer
-    /// version, after an update from here or from Homebrew, with a link to that version's notes.
+    /// Shows What's New the first time the dashboard opens on a newer version, after an update from
+    /// here or from Homebrew.
     func announceNewVersion() {
         guard !Setup.isDemo else { return }
         let defaults = UserDefaults.standard
         let current = DaemonIdentity.version
         let last = defaults.string(forKey: PreferenceKey.lastDashboardVersion)
         defaults.set(current, forKey: PreferenceKey.lastDashboardVersion)
-        if let last, AppRelease.isNewer(current, than: last) { updated = (last, current) }
+        if let last, AppRelease.isNewer(current, than: last) { updated = (last, Self.installedNotes) }
     }
 
-    /// Puts away "Updated from … to …".
+    /// What this version brings, from the changelog inside the app.
+    private static var installedNotes: ReleaseNotes? { notes(of: DaemonIdentity.version) }
+
+    private static func notes(of version: String) -> ReleaseNotes? {
+        Bundle.main.url(forResource: "CHANGELOG", withExtension: "md")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+            .flatMap { ReleaseNotes(changelog: $0, version: version) }
+    }
+
+    /// Puts What's New away.
     func dismissUpdated() {
         updated = nil
     }
@@ -196,6 +211,11 @@ final class Updater {
                 installed: DaemonIdentity.version, config: RemoteContent.shared.config, skipped: skipped,
                 manual: manual)
             release = offer == .available ? latest : nil
+            if offer != .available {
+                notes = nil
+            } else if notes?.version != latest.version {
+                notes = await Self.notes(of: latest)
+            }
             phase =
                 switch offer {
                 case .available: .available(latest.version)
@@ -205,6 +225,20 @@ final class Updater {
         } catch {
             phase = .failed(String(localized: "Could not check for updates: \(error.localizedDescription)"))
         }
+    }
+
+    /// What a release brings, from the changelog at its tag. An update works without it.
+    nonisolated private static func notes(of release: AppRelease) async -> ReleaseNotes? {
+        let request = URLRequest(url: release.changelog, timeoutInterval: 10)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+            (response as? HTTPURLResponse)?.statusCode == 200
+        else { return nil }
+        return ReleaseNotes(changelog: String(decoding: data, as: UTF8.self), version: release.version)
+    }
+
+    /// Stops the download. The version stays on offer.
+    func cancelDownload() {
+        download?.cancel()
     }
 
     func installAvailable() async {
@@ -225,12 +259,19 @@ final class Updater {
             lock = nil
             return
         }
-        phase = .installing(release.version)
+        phase = .downloading(release.version, nil)
         do {
             guard let checksum = release.signedChecksum(in: RemoteContent.shared.config) else {
                 throw UpdateError.unsigned
             }
-            try await Self.replace(app, with: release, checksum: checksum)
+            let zip = try await downloadArchive(of: release)
+            defer { try? FileManager.default.removeItem(at: zip) }
+            phase = .installing(release.version)
+            try await Self.replace(app, with: zip, of: release, checksum: checksum)
+        } catch let error as URLError where error.code == .cancelled {
+            phase = .available(release.version)
+            lock = nil
+            return
         } catch {
             failure = (release.version, error.localizedDescription)
             phase = .failed(String(localized: "The update to \(release.version) failed: \(error.localizedDescription)"))
@@ -252,18 +293,41 @@ final class Updater {
         return app
     }
 
-    /// Downloads the release, checks it against its signed SHA-256, its code signature, bundle
-    /// identifier and version, then swaps it in for the installed app in one step.
-    nonisolated private static func replace(_ app: URL, with release: AppRelease, checksum: String) async throws {
+    /// Downloads the release's zip to a temporary file and keeps `phase` at how far it is.
+    private func downloadArchive(of release: AppRelease) async throws -> URL {
+        let progress = Task { [weak self] in
+            while !Task.isCancelled {
+                if let self, let download, download.countOfBytesExpectedToReceive > 0 {
+                    let percent = Int(download.countOfBytesReceived * 100 / download.countOfBytesExpectedToReceive)
+                    let now = Phase.downloading(release.version, min(percent, 100))
+                    if phase != now { phase = now }
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+        defer {
+            progress.cancel()
+            download = nil
+        }
+        let start = DownloadStart { [weak self] task in self?.download = task }
+        let (file, response) = try await URLSession.shared.download(from: release.archive, delegate: start)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            try? FileManager.default.removeItem(at: file)
+            throw UpdateError.download
+        }
+        return file
+    }
+
+    /// Checks a download against the release's signed SHA-256, its code signature, bundle identifier
+    /// and version, then swaps it in for the installed app in one step.
+    nonisolated private static func replace(
+        _ app: URL, with zip: URL, of release: AppRelease, checksum: String
+    ) async throws {
         let files = FileManager.default
         let staging = try files.url(
             for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
         defer { try? files.removeItem(at: staging) }
 
-        let (download, response) = try await URLSession.shared.download(from: release.archive)
-        let zip = staging.appendingPathComponent("Chargectl.zip")
-        try files.moveItem(at: download, to: zip)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.download }
         let actual = SHA256.hash(data: try Data(contentsOf: zip)).map { String(format: "%02x", $0) }.joined()
         guard actual == checksum.lowercased() else { throw UpdateError.checksum }
 
@@ -309,6 +373,19 @@ final class Updater {
     }
 }
 
+/// Hands over a download's task as soon as it starts, to follow it and to stop it.
+private nonisolated final class DownloadStart: NSObject, URLSessionTaskDelegate {
+    private let started: @MainActor @Sendable (URLSessionTask) -> Void
+
+    init(_ started: @escaping @MainActor @Sendable (URLSessionTask) -> Void) {
+        self.started = started
+    }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        Task { @MainActor in started(task) }
+    }
+}
+
 #if DEBUG
     extension Updater {
         /// The version after this one, for sample prompts.
@@ -323,8 +400,18 @@ final class Updater {
         func preview(_ phase: Phase, failure: (version: String, reason: String)? = nil) {
             self.phase = phase
             self.failure = failure
+            notes = Self.sampleNotes
             postponed = nil
+            updated = nil
         }
+
+        /// Shows What's New as after an update, for design renders and --whats-new.
+        func previewUpdated() {
+            updated = ("0.5.0", Self.sampleNotes)
+        }
+
+        /// What the next release brings so far.
+        private static var sampleNotes: ReleaseNotes? { notes(of: "Unreleased") ?? installedNotes }
     }
 #endif
 

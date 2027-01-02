@@ -21,6 +21,7 @@ struct ChargectlApp: App {
                 if CommandLine.arguments.contains("--update-available") {
                     Updater.shared.preview(.available(Updater.sampleVersion))
                 }
+                if CommandLine.arguments.contains("--whats-new") { Updater.shared.previewUpdated() }
                 _model = State(initialValue: model)
                 return
             }

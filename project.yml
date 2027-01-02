@@ -48,6 +48,9 @@ targets:
       # Apache-2.0 asks for a copy with every build that is passed on.
       - path: LICENSE
         buildPhase: resources
+      # What's New after an update reads this version's section.
+      - path: CHANGELOG.md
+        buildPhase: resources
       - path: Daemon/Resources/com.tyldra.chargectl.daemon.plist
         buildPhase:
           copyFiles:
