@@ -156,13 +156,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每月 %@"
+            "value" : "每月 %@ 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每月 %@"
+            "value" : "每月 %@ 次"
           }
         }
       }
@@ -10487,6 +10487,65 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "充電中"
+          }
+        }
+      }
+    },
+    "Charging (title)" : {
+      "comment" : "Title of the card with the charge limit: the subject, also while the battery is not charging.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充電"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregamento"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充电"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充電"
           }
         }
       }
@@ -36612,7 +36671,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电池正在充电，电量 %@"
+            "value" : "电池正在充电，电流 %@"
           }
         },
         "zh-Hant" : {
@@ -36665,7 +36724,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电池正在放电，电量 %@"
+            "value" : "电池正在放电，电流 %@"
           }
         },
         "zh-Hant" : {
@@ -36718,7 +36777,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已接充电器，电池仍在放电，电量 %@"
+            "value" : "已接充电器，电池仍在放电，电流 %@"
           }
         },
         "zh-Hant" : {
@@ -42899,7 +42958,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法读取电池的注册表条目"
+            "value" : "无法读取电池硬件信息"
           }
         },
         "zh-Hant" : {
@@ -43110,7 +43169,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充至 %lld%%"
+            "value" : "至 %lld%%"
           }
         },
         "zh-Hant" : {
