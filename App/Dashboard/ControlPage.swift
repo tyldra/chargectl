@@ -55,7 +55,10 @@ struct ControlPage: View {
         let lower = max(limit - settings.sailing, ChargeSettings.limitRange.lowerBound)
         return Panel(padding: 24, spotlight: true) {
             VStack(alignment: .leading, spacing: 0) {
-                PanelHeader(title: String(localized: "Charging"), symbol: "gauge.with.dots.needle.50percent") {
+                PanelHeader(
+                    title: String(localized: "Charging (title)", defaultValue: "Charging"),
+                    symbol: "gauge.with.dots.needle.50percent"
+                ) {
                     Label("Applied", systemImage: "checkmark.circle").foregroundStyle(.tertiary)
                         .labelStyle(TightLabelStyle(tint: Theme.accent))
                 }

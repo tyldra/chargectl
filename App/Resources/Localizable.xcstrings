@@ -156,13 +156,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每月 %@"
+            "value" : "每月 %@ 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每月 %@"
+            "value" : "每月 %@ 次"
           }
         }
       }
@@ -2897,7 +2897,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接着充电器且高于 %@ 时，电池放电至上限，然后保持。"
+            "value" : "接通电源且高于 %@ 时，电池放电至上限，然后保持。"
           }
         },
         "zh-Hant" : {
@@ -2949,7 +2949,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接着充电器且高于 %@ 时，电量保持不变。"
+            "value" : "接通电源且高于 %@ 时，电量保持不变。"
           }
         },
         "zh-Hant" : {
@@ -3417,7 +3417,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "减少的老化"
+            "value" : "延缓老化"
           }
         },
         "zh-Hant" : {
@@ -4199,7 +4199,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "90% 以上"
+            "value" : "≥ 90% 时长"
           }
         },
         "zh-Hant" : {
@@ -5187,7 +5187,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电池健康和循环计数，以及三个月来的变化。"
+            "value" : "电池健康和循环次数，以及三个月来的变化。"
           }
         },
         "zh-Hant" : {
@@ -6940,7 +6940,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充电控制不起作用"
+            "value" : "充电控制未生效"
           }
         },
         "zh-Hant" : {
@@ -7460,7 +7460,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充电上限 %lld%%。充到这里停止，Mac 由充电器供电。"
+            "value" : "充电上限 %lld%%。到达此电量即停止充电，Mac 由充电器供电。"
           }
         },
         "zh-Hant" : {
@@ -7512,7 +7512,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充电上限 %lld%%。充到这里停止，Mac 由充电器供电。电量降到 %lld%% 以下时会重新充电。"
+            "value" : "充电上限 %lld%%。到达此电量即停止充电，Mac 由充电器供电。电量降到 %lld%% 以下时会重新充电。"
           }
         },
         "zh-Hant" : {
@@ -8288,7 +8288,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电量，过去 %lld 小时"
+            "value" : "过去 %lld 小时电量"
           }
         },
         "zh-Hant" : {
@@ -8340,7 +8340,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "过去 24 小时的电量"
+            "value" : "过去 24 小时电量"
           }
         },
         "zh-Hant" : {
@@ -10168,7 +10168,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充电器，已切断"
+            "value" : "充电器（已切断）"
           }
         },
         "zh-Hant" : {
@@ -10487,6 +10487,65 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "充電中"
+          }
+        }
+      }
+    },
+    "Charging (title)" : {
+      "comment" : "Title of the card with the charge limit: the subject, also while the battery is not charging.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充電"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregamento"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充电"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充電"
           }
         }
       }
@@ -11104,7 +11163,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充到这里停止，Mac 继续由充电器供电。"
+            "value" : "到达此电量即停止充电，Mac 继续由充电器供电。"
           }
         },
         "zh-Hant" : {
@@ -11156,7 +11215,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充到这里停止。"
+            "value" : "到达此电量即停止充电。"
           }
         },
         "zh-Hant" : {
@@ -13354,7 +13413,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接通电源时放电至上限"
+            "value" : "接通电源且高于上限时放电"
           }
         },
         "zh-Hant" : {
@@ -15645,7 +15704,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "健康"
+            "value" : "健康度"
           }
         },
         "zh-Hant" : {
@@ -15749,7 +15808,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "温度"
+            "value" : "高温保护"
           }
         },
         "zh-Hant" : {
@@ -17361,7 +17420,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "闲置"
+            "value" : "空闲"
           }
         },
         "zh-Hant" : {
@@ -20118,7 +20177,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MagSafe LED %@ → %@"
+            "value" : "MagSafe 指示灯 %@ → %@"
           }
         },
         "zh-Hant" : {
@@ -20950,7 +21009,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有 App 正在消耗大量电能。"
+            "value" : "没有 App 能耗显著。"
           }
         },
         "zh-Hant" : {
@@ -22146,7 +22205,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭：接着充电器且高于 %@ 时，电量保持不变。"
+            "value" : "关闭：接通电源且高于 %@ 时，电量保持不变。"
           }
         },
         "zh-Hant" : {
@@ -22562,7 +22621,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开：接着充电器且高于 %@ 时，电池放电至上限。"
+            "value" : "打开：接通电源且高于 %@ 时，电池放电至上限。"
           }
         },
         "zh-Hant" : {
@@ -29532,7 +29591,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "静置时，电池的电芯电压相差 %lld mV。健康的电芯差距只有几毫伏；如果差距一直这么大，可能有电芯正在老化。如果差距继续扩大，请送检电池。"
+            "value" : "静置时，电池的电芯电压相差 %lld mV。健康的电芯差距只有几毫伏；如果差距一直这么大，可能有电芯正在老化。如果差距继续扩大，建议检修电池。"
           }
         },
         "zh-Hant" : {
@@ -34111,7 +34170,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用电 %lld%%"
+            "value" : "已消耗 %lld%%"
           }
         },
         "zh-Hant" : {
@@ -34163,7 +34222,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用电 %lld%% · 每小时约 %lld%%"
+            "value" : "已消耗 %lld%% · 每小时约 %lld%%"
           }
         },
         "zh-Hant" : {
@@ -34215,7 +34274,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在消耗大量电能"
+            "value" : "能耗显著"
           }
         },
         "zh-Hant" : {
@@ -36612,7 +36671,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电池正在充电，电量 %@"
+            "value" : "电池正在充电，电流 %@"
           }
         },
         "zh-Hant" : {
@@ -36665,7 +36724,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电池正在放电，电量 %@"
+            "value" : "电池正在放电，电流 %@"
           }
         },
         "zh-Hant" : {
@@ -36718,7 +36777,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已接充电器，电池仍在放电，电量 %@"
+            "value" : "已接充电器，电池仍在放电，电流 %@"
           }
         },
         "zh-Hant" : {
@@ -36771,7 +36830,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电池闲置"
+            "value" : "电池空闲"
           }
         },
         "zh-Hant" : {
@@ -36824,7 +36883,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电池闲置；Mac 由充电器供电"
+            "value" : "电池空闲；Mac 由充电器供电"
           }
         },
         "zh-Hant" : {
@@ -39121,7 +39180,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已跳过 %@ 的充满电计划"
+            "value" : "已跳过 %@ 的定时充满"
           }
         },
         "zh-Hant" : {
@@ -40851,7 +40910,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无可估算的时间"
+            "value" : "暂无时间估算"
           }
         },
         "zh-Hant" : {
@@ -42264,7 +42323,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 MagSafe LED 失败：%@"
+            "value" : "设置 MagSafe 指示灯失败：%@"
           }
         },
         "zh-Hant" : {
@@ -42899,7 +42958,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法读取电池的注册表条目"
+            "value" : "无法读取电池硬件信息"
           }
         },
         "zh-Hant" : {
@@ -43110,7 +43169,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充至 %lld%%"
+            "value" : "至 %lld%%"
           }
         },
         "zh-Hant" : {
@@ -43633,7 +43692,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "直到 %lld%%"
+            "value" : "后达 %lld%%"
           }
         },
         "zh-Hant" : {
@@ -43685,7 +43744,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按当前速度直到耗尽"
+            "value" : "后耗尽（按当前功耗）"
           }
         },
         "zh-Hant" : {
@@ -43737,7 +43796,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "直到充满"
+            "value" : "后充满"
           }
         },
         "zh-Hant" : {
@@ -44130,6 +44189,377 @@
     },
     "⌘F" : {
       "shouldTranslate" : false
+    },
+    "15m" : {
+      "comment" : "A button for the last 15 minutes; short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 min"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15分"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15분"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 分钟"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 分鐘"
+          }
+        }
+      }
+    },
+    "1h" : {
+      "comment" : "A button for the last hours; short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 小時"
+          }
+        }
+      }
+    },
+    "1H" : {
+      "comment" : "A button for the last hours; short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 小時"
+          }
+        }
+      }
+    },
+    "6h" : {
+      "comment" : "A button for the last hours; short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 小時"
+          }
+        }
+      }
+    },
+    "6H" : {
+      "comment" : "A button for the last hours; short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 小時"
+          }
+        }
+      }
+    },
+    "24h" : {
+      "comment" : "A button for the last hours; short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小時"
+          }
+        }
+      }
+    },
+    "24H" : {
+      "comment" : "A button for the last hours; short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 小時"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

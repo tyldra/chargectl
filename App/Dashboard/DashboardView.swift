@@ -113,7 +113,7 @@ struct DashboardView: View {
     @ViewBuilder private var trailing: some View {
         switch page {
         case .history:
-            SlidingSegments(options: HistoryRange.allCases.map { ($0, $0.rawValue) }, selection: $historyRange)
+            SlidingSegments(options: HistoryRange.allCases.map { ($0, $0.title) }, selection: $historyRange)
                 .opacity(model.service == .running ? 1 : 0)
         case .logs:
             LivePill(isLive: model.service == .running)
