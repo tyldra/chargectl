@@ -5,10 +5,9 @@ at a charge limit. Humans read [CONTRIBUTING.md](CONTRIBUTING.md). The user's
 instructions in the conversation override this file.
 
 Profile: public, collaboration on, a Mac app. Release channels: a Homebrew
-cask, `install.sh` for `curl | sh` (`packaging/install.sh`, filled in by
-`scripts/install-script.sh`), and a disk image (`scripts/disk-image.sh`,
-`packaging/dmg`) and the zip on each release, each once, with the version in
-its name. The app updates itself from the zip.
+cask and a disk image (`scripts/disk-image.sh`, `packaging/dmg`). Each release
+has the disk image, the zip and `SHA256SUMS`, nothing else. Homebrew installs
+from the zip and the app updates itself from it.
 
 Stack: Swift 5 language mode, SwiftUI and AppKit, XcodeGen, Swift Testing.
 Default actor isolation is `MainActor` with complete strict concurrency.

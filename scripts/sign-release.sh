@@ -72,12 +72,16 @@ sign_with_openssl() {
   rm -f "$work/key.der"
 }
 archive="Chargectl-$version.zip"
-gh release download "v$version" --repo "$repository" --dir "$work" --pattern "$archive" --pattern "$archive.sha256"
-(cd "$work" && shasum -a 256 --check --quiet "$archive.sha256")
+# One SHA256SUMS for the whole release; up to 0.3.12 the zip has a .sha256 beside it instead.
+gh release download "v$version" --repo "$repository" --dir "$work" \
+  --pattern "$archive" --pattern "$archive.sha256" --pattern SHA256SUMS
+sums=SHA256SUMS
+[[ -f $work/$sums ]] || sums="$archive.sha256"
+(cd "$work" && awk -v name="$archive" '$2 == name' "$sums" | shasum -a 256 --check --quiet -)
 gh attestation verify "$work/$archive" --repo "$repository" --source-ref "refs/tags/v$version" \
   --signer-workflow "$repository/.github/workflows/release.yml" >/dev/null
 echo "sign-release: $archive was built by the release workflow from v$version"
-sha256=$(cut -d' ' -f1 "$work/$archive.sha256")
+sha256=$(shasum -a 256 "$work/$archive" | cut -d' ' -f1)
 jq --arg version "$version" --arg archive "$archive" --arg sha256 "$sha256" \
   '{serial: 0, app: "chargectl"} + . | .release = {version: $version, sha256: {($archive): $sha256}}' "$feed" >"$work/app.json"
 if [[ -n ${FEED_SIGNING_KEY:-} ]]; then
