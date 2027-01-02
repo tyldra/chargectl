@@ -75,6 +75,8 @@ jobs:
               SECURITY.md | CODE_OF_CONDUCT.md | CONTRIBUTING.md | GOVERNANCE.md | SUPPORT.md) return 0 ;;
               docs/SECURITY.md | docs/CODE_OF_CONDUCT.md | docs/CONTRIBUTING.md) return 0 ;;
               docs/GOVERNANCE.md | docs/SUPPORT.md) return 0 ;;
+              # Parts of CONTRIBUTING.md: the release and signing commands maintainers run.
+              docs/development.md | docs/releasing.md) return 0 ;;
               MAINTAINERS | MAINTAINERS.md | CODEOWNERS | docs/CODEOWNERS) return 0 ;;
               # Agent instructions and settings steer maintainers' tools.
               AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md | GEMINI.md | */GEMINI.md) return 0 ;;

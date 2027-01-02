@@ -8,7 +8,7 @@
 # The app defaults to the Debug build from `./scripts/build.sh Debug`, the folder to
 # docs/assets/screenshots. Windows open on the sharpest screen, so a Retina display gives
 # 2x images. The terminal needs the Screen Recording permission. The menu bar panel and
-# the widgets are not covered here; see CONTRIBUTING.md.
+# the widgets are not covered here; see docs/development.md.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app=${1:-"${CHARGECTL_DERIVED_DATA:-${TMPDIR:-/tmp}/Chargectl-DerivedData}/Build/Products/Debug/Chargectl.app"}

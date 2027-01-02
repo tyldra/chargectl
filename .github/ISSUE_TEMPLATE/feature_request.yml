@@ -1,15 +1,13 @@
 name: Feature request
 description: Something Chargectl should do, or do differently.
-title: "feat: "
 labels:
   - enhancement
   - needs-triage
+type: Feature
 body:
   - type: markdown
     attributes:
-      value: |
-        Describe the problem first. A clear problem statement is more useful
-        than a specific solution.
+      value: If you want to build it yourself, say so and wait for an answer before you write code.
   - type: dropdown
     id: area
     attributes:
@@ -28,37 +26,11 @@ body:
     id: problem
     attributes:
       label: Problem
-      description: What are you trying to do with your battery or charger, and what gets in the way?
+      description: What are you trying to do with your battery or charger, what gets in the way, and what do you do today instead?
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
       label: Proposed solution
-      description: How you would like Chargectl to behave.
-    validations:
-      required: true
-  - type: textarea
-    id: alternatives
-    attributes:
-      label: Alternatives considered
-      description: Workarounds or other approaches, and why they fall short.
-  - type: dropdown
-    id: contribute
-    attributes:
-      label: Would you like to implement this?
-      options:
-        - "Yes"
-        - "Maybe, with guidance"
-        - "No"
-    validations:
-      required: true
-  - type: checkboxes
-    id: checks
-    attributes:
-      label: Checks
-      options:
-        - label: I searched existing issues.
-          required: true
-        - label: I agree to follow the Code of Conduct.
-          required: true
+      description: How you would like Chargectl to behave. Leave it empty if you only know the problem.

@@ -13,7 +13,6 @@ What it can change without a release:
   `RemoteContent.shared.flag("name", default: false)`.
 - **values:** `{"name": {"number": 30}}`, read with
   `RemoteContent.shared.value("name", default: 5)`.
-
 - **release:** the version, and its zip's SHA-256, that the app offers and
   installs; it ignores any other. The release workflow's `feed` job writes and
   signs it once the maintainer approves the run; don't edit it by hand.
@@ -42,9 +41,8 @@ git -C ../chargectl-feed commit -m "feed: <what changed>"
 git -C ../chargectl-feed push origin feed
 ```
 
-This folder on `main` is the copy versions up to 0.4.0 read. The release that
-moves them to the `feed` branch is signed into it once by hand
-(`./scripts/sign-release.sh <version>`); after that it stays as it is.
+This folder on `main` is the copy versions up to 0.4.0 read. It offers them
+0.4.1, which reads the `feed` branch, and stays as it is.
 
 The test `theRepositorysFileIsSigned` fails when this folder's two files don't match. The
 private key lives in the maintainer's login Keychain (service
