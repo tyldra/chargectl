@@ -6,7 +6,7 @@ import Foundation
 let controller = ChargeController(store: .system)
 if CommandLine.arguments.contains("--restore") {
     // The reason is in the helper's log; the status tells a script that charging may still be off.
-    exit(controller.restoreForUninstall() ? 0 : 1)
+    exit(controller.restoreForUninstall(macOSLimit: MacOSChargeLimit()) ? 0 : 1)
 }
 let service = DaemonService(controller: controller)
 let listener = NSXPCListener(machServiceName: DaemonIdentity.machService)

@@ -75,10 +75,30 @@ nonisolated enum HelperInstall {
         ].joined(separator: "; ")
     }
 
-    /// Stops the job and deletes its plist and program, and what older versions left (Leftovers).
-    /// Run as root.
+    /// Stops the job, hands charging back to macOS, and deletes the job's plist and program, and what
+    /// older versions left (Leftovers). Run as root.
     static var removeCommand: String {
-        "/bin/launchctl bootout system/\(DaemonIdentity.machService) 2>/dev/null; /bin/rm -f \(plistPath) \(programFiles.map(quote).joined(separator: " ")); /bin/rm -rf \(Leftovers.rootPaths.map(quote).joined(separator: " "))"
+        "/bin/launchctl bootout system/\(DaemonIdentity.machService) 2>/dev/null; \(restoreCommand(programs: installedPrograms)); /bin/rm -f \(plistPath) \(programFiles.map(quote).joined(separator: " ")); /bin/rm -rf \(Leftovers.rootPaths.map(quote).joined(separator: " "))"
+    }
+
+    /// Shown when removing the helper stops because wall power may still be cut.
+    static let stillCutMessage = "Wall power could not be reconnected, so nothing was removed. Try again."
+
+    /// The root-owned copies of the helper a plist install runs, the current one first.
+    static let installedPrograms = [programPath, legacyProgramPath]
+
+    /// The copies of the helper that can hand charging back. The one in the app belongs to the user,
+    /// so root runs it only when there is no other, as with an SMAppService helper.
+    static func restorePrograms(app: String) -> [String] {
+        installedPrograms + [bundledProgram(app: app)]
+    }
+
+    /// Runs the first of `programs` that is there with --restore, as root, for a helper that is not
+    /// running or did not answer. Ends the whole command when that helper says wall power may still be
+    /// cut (status 1), so its files stay. A helper that cannot run at all does not block the removal.
+    static func restoreCommand(programs: [String]) -> String {
+        "for helper in \(programs.map(quote).joined(separator: " ")); do [ -x \"$helper\" ] || continue; \"$helper\" --restore 2>/dev/null;"
+            + " [ $? -ne 1 ] || { echo '\(stillCutMessage)' >&2; exit 1; }; break; done"
     }
 
     /// Whether any copy of the helper, or anything an older version left, is still there.
