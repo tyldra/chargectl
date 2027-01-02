@@ -174,12 +174,12 @@ struct ServiceInstaller {
     func removeAll() async throws {
         let rootFolders =
             "for d in \"$(/usr/bin/getconf DARWIN_USER_CACHE_DIR)\" \"$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)\"; do /bin/rm -rf \"$d\"com.tyldra.chargectl*; done"
-        let helper = HelperInstall.bundledProgram(app: Bundle.main.bundleURL.path)
+        let helpers = HelperInstall.restorePrograms(app: Bundle.main.bundleURL.path)
         try await Self.runAsAdministrator(
             [
                 "/bin/launchctl bootout system/\(Self.label) 2>/dev/null",
                 // Reconnect wall power and restore the macOS charge limit before the files go.
-                "\(HelperInstall.quote(helper)) --restore 2>/dev/null",
+                HelperInstall.restoreCommand(programs: helpers),
                 "/bin/rm -f \(Self.plistPath) \(HelperStartRule.path) \(HelperInstall.programFiles.map(HelperInstall.quote).joined(separator: " "))",
                 "/bin/rm -rf \(Leftovers.rootPaths.map(HelperInstall.quote).joined(separator: " "))",
                 "/bin/rm -rf '\(Self.dataPath)'",

@@ -604,8 +604,15 @@ final class AppModel {
     func uninstallService() {
         Task {
             do {
-                // The running helper reconnects wall power and restores the macOS limit first.
-                if service == .running { try? await client.perform(.removeService) }
+                // The running helper reconnects wall power and restores the macOS limit first. When it
+                // says it could not, it stays; when it does not answer, an administrator does both.
+                if service == .running {
+                    do {
+                        try await client.perform(.removeService)
+                    } catch DaemonClientError.rejected(let reason) {
+                        throw ServiceInstallError.failed(reason)
+                    } catch {}
+                }
                 try await installer.remove()
                 message = nil
             } catch ServiceInstallError.cancelled {

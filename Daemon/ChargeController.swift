@@ -353,7 +353,9 @@ final class ChargeController {
             // Deleting the app is an uninstall: hand charging back to macOS and remove the helper's
             // plist, data and caches, and what the app left in each user's Library. A helper
             // registered through SMAppService has no plist of its own; without the app, launchd
-            // would keep trying to start a missing program.
+            // would keep trying to start a missing program. Goes ahead even when wall power could
+            // not be reconnected: with the app gone, nobody is left to try again.
+            restoreSystemDefaults()
             _ = removeEverything()
             UserCleanup.removeForEveryUser()
             bootOutSoon()
@@ -637,8 +639,8 @@ final class ChargeController {
     /// Returns a message for the user when the command cannot run.
     func perform(_ command: DaemonCommand) -> String? {
         switch command {
-        case .uninstall: return removeEverything()
-        case .removeService: return removeService()
+        case .uninstall: return restoreBeforeRemoval() ?? removeEverything()
+        case .removeService: return restoreBeforeRemoval() ?? removeService()
         case .handBack: return handBack()
         case .resume: return resume()
         default: break
@@ -732,10 +734,18 @@ final class ChargeController {
         return nil
     }
 
-    /// Hands charging back to macOS and deletes every file the daemon wrote. The app then
+    /// Hands charging back to macOS before the helper is removed. Returns a message when wall power
+    /// may still be cut: without the helper nothing would reconnect it, so nothing is removed and the
+    /// control loop goes on.
+    private func restoreBeforeRemoval() -> String? {
+        if restoreSystemDefaults() { return nil }
+        if let timer, !timer.isValid { startTimer() }
+        return HelperInstall.stillCutMessage
+    }
+
+    /// Deletes every file the daemon wrote, once charging is back with macOS. The app then
     /// unregisters the daemon, so launchd stops it.
     private func removeEverything() -> String? {
-        restoreSystemDefaults()
         isRemoved = true
         unloadIfInstalledByScript()
         DarwinDirectories.removeEntries(withPrefix: "com.tyldra.chargectl")
@@ -751,7 +761,7 @@ final class ChargeController {
 
     /// Stops enforcing and removes the service but keeps settings, history and logs.
     private func removeService() -> String? {
-        if restoreSystemDefaults() { log("control service removed; wall power restored", source: .chargectl) }
+        log("control service removed; wall power restored", source: .chargectl)
         unloadIfInstalledByScript()
         return nil
     }
@@ -802,10 +812,11 @@ final class ChargeController {
 
     /// `Chargectl Service --restore`, run as root by Uninstall when the helper is not running:
     /// reconnects wall power, gives the MagSafe LED back to macOS and restores the user's macOS
-    /// charge limit, without starting the control loop. Returns false when wall power may still
-    /// be cut.
+    /// charge limit, without starting the control loop, which is what loads `macOSLimit` otherwise.
+    /// Returns false when wall power may still be cut.
     @discardableResult
-    func restoreForUninstall() -> Bool {
+    func restoreForUninstall(macOSLimit limit: (any MacOSLimitControl)?) -> Bool {
+        macOSLimit = limit
         appliedLED = .off
         return restoreSystemDefaults()
     }

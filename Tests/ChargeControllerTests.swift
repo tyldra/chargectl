@@ -211,8 +211,33 @@ import Testing
         rig.battery.percent = 70
         rig.start()
         rig.wallPower.isReadable = false
-        rig.controller.restoreForUninstall()
+        rig.controller.restoreForUninstall(macOSLimit: rig.macOSLimit)
         #expect(rig.wallPower.connected)
+    }
+
+    /// Uninstall runs a second copy of the helper with --restore, which never starts the control loop.
+    @Test func restoringForUninstallGivesBackTheUsersMacOSLimit() {
+        let rig = Rig(settings: .limit(90, sailing: 5))
+        defer { rig.remove() }
+        rig.start()
+        #expect(rig.macOSLimit.setting.limit == 90)
+        let second = ChargeController(store: rig.store, smc: nil, battery: rig.battery, wallPower: rig.wallPower)
+        second.restoreForUninstall(macOSLimit: rig.macOSLimit)
+        #expect(rig.macOSLimit.setting == .default)
+    }
+
+    /// Without the helper nothing would reconnect wall power, so it stays until that worked.
+    @Test(arguments: [DaemonCommand.uninstall, .removeService])
+    func theHelperStaysWhenWallPowerCannotBeReconnected(_ command: DaemonCommand) {
+        let rig = Rig(settings: .limit(60, sailing: 5))
+        defer { rig.remove() }
+        rig.battery.percent = 70
+        rig.start()
+        #expect(rig.wallPower.connected == false)
+        rig.wallPower.isSwitchable = false
+        #expect(rig.controller.perform(command) == HelperInstall.stillCutMessage)
+        #expect(rig.store.load(ChargeSettings.self, from: .settings)?.limit == 60)
+        #expect(rig.controller.logEntries().contains { $0.message.hasPrefix("control service removed") } == false)
     }
 
     @Test func sleepReconnectsWallPowerWhoseStateCannotBeRead() {
