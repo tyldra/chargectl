@@ -23,9 +23,6 @@
 #             installs it through the cask, opens it, uninstalls it with --zap
 #             and again as Settings › Uninstall does, and installs it with
 #             install.sh), then writes the cask, install.sh and SHA256SUMS.
-#             The zip, its checksum and the disk image are also copied to
-#             Chargectl.zip, Chargectl.zip.sha256 and Chargectl.dmg, so one link
-#             always gets the newest release.
 #             It reads no secret
 #   attest    (Linux) once the checks and the end-to-end test passed: checks
 #             SHA256SUMS and attests every file in it. It runs no project code
@@ -466,7 +463,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Chargectl.zip, its checksum and Chargectl.dmg are what the latest-download links get.
       # SHA256SUMS lists every file the release publishes; attest signs each one.
       - name: Write the cask and the checksums
         id: files
@@ -479,12 +475,8 @@ jobs:
           sha256=$(awk '{ print $1 }' "Chargectl-$VERSION.zip.sha256")
           "$GITHUB_WORKSPACE/scripts/cask.sh" "$VERSION" "$sha256" > chargectl.rb
           "$GITHUB_WORKSPACE/scripts/install-script.sh" "$VERSION" "$sha256" > install.sh
-          cp "Chargectl-$VERSION.zip" Chargectl.zip
-          cp "Chargectl-$VERSION.dmg" Chargectl.dmg
-          shasum -a 256 Chargectl.zip > Chargectl.zip.sha256
           shasum -a 256 "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 "Chargectl-$VERSION.dmg" Chargectl.dmg \
-            chargectl.rb install.sh > SHA256SUMS
+            "Chargectl-$VERSION.dmg" chargectl.rb install.sh > SHA256SUMS
           cat SHA256SUMS
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
@@ -583,9 +575,8 @@ jobs:
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Chargectl $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            "Chargectl-$VERSION.dmg" Chargectl.dmg \
-            "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh SHA256SUMS
+            "Chargectl-$VERSION.dmg" "Chargectl-$VERSION.zip" \
+            "Chargectl-$VERSION.zip.sha256" chargectl.rb install.sh SHA256SUMS
 
       # What users download: every file arrived whole, and each one is attested
       # by this workflow on this tag.
@@ -599,10 +590,9 @@ jobs:
           cd "$RUNNER_TEMP/published"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
           sha256sum --check --strict SHA256SUMS
-          sha256sum --check "Chargectl-$VERSION.zip.sha256" Chargectl.zip.sha256
-          files=("Chargectl-$VERSION.dmg" Chargectl.dmg \
-            "Chargectl-$VERSION.zip" "Chargectl-$VERSION.zip.sha256" \
-            Chargectl.zip Chargectl.zip.sha256 chargectl.rb install.sh)
+          sha256sum --check "Chargectl-$VERSION.zip.sha256"
+          files=("Chargectl-$VERSION.dmg" "Chargectl-$VERSION.zip" \
+            "Chargectl-$VERSION.zip.sha256" chargectl.rb install.sh)
           for file in "${files[@]}" SHA256SUMS; do
             cmp "$file" "$RUNNER_TEMP/dist/$file"
           done
