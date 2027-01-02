@@ -28,7 +28,7 @@ section after 0.3.12 without Action needed.
 ### Changed
 
 - `Chargectl-<version>.dmg` is no longer on a release: download `Chargectl.dmg`, or `Chargectl.zip`. Neither name has a
-  version now, so the same link always gets the newest.
+  version now, so the same link always gets the newest ([#240](https://github.com/tyldra/chargectl/pull/240)).
 
 ## [0.6.0] - 2027-01-02
 
