@@ -410,8 +410,8 @@ private nonisolated final class DownloadStart: NSObject, URLSessionTaskDelegate 
             updated = ("0.5.0", Self.sampleNotes)
         }
 
-        /// What the next release brings so far.
-        private static var sampleNotes: ReleaseNotes? { notes(of: "Unreleased") ?? installedNotes }
+        /// The last release's notes: what the next one brings is in changelog.d/ until then.
+        private static var sampleNotes: ReleaseNotes? { installedNotes }
     }
 #endif
 
