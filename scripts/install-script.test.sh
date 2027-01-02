@@ -52,25 +52,30 @@ RELEASE_CERTIFICATE_SHA1=$(printf 'A%.0s' {1..40}) \
   sed -e "s|/Applications|$apps|g" -e "s|/usr/libexec/PlistBuddy|$bin/PlistBuddy|g" \
     -e "s|/opt/homebrew /usr/local|$work/no-homebrew|" >"$work/install.sh"
 
-# expect <shell> <signal, fail or nothing> <installed version or none> <version expected after>
+# expect <shell> <signal, fail or nothing> <installed version or none> <version expected after> [gone]
+# gone: nothing reads the script's messages after the first, as when Terminal was closed.
 expect() {
-  local shell=$1 when=$2 before=$3 after=$4 rc=0 now=none left
+  local shell=$1 when=$2 before=$3 after=$4 reader=${5:-} rc=0 now=none left
   rm -rf "$apps" "$work/mark"
   mkdir "$apps"
   if [[ "$before" != none ]]; then
     mkdir -p "$app/Contents"
     printf 'CFBundleIdentifier=com.tyldra.chargectl\nCFBundleShortVersionString=%s\n' "$before" >"$app/Contents/Info.plist"
   fi
-  PATH="$bin:$PATH" APP=$app WHEN=$when MARK="$work/mark" CHARGECTL_NO_OPEN=1 \
-    "$shell" "$work/install.sh" >"$work/log" 2>&1 || rc=$?
+  local run=(env "PATH=$bin:$PATH" "APP=$app" "WHEN=$when" "MARK=$work/mark" CHARGECTL_NO_OPEN=1 "$shell" "$work/install.sh")
+  if [[ "$reader" == gone ]]; then
+    "${run[@]}" 2>&1 | head -n 1 >"$work/log" || rc=$?
+  else
+    "${run[@]}" >"$work/log" 2>&1 || rc=$?
+  fi
   if [[ -e "$app" ]]; then now=$(sed -n 's/^CFBundleShortVersionString=//p' "$app/Contents/Info.plist"); fi
   left=$(find "$apps" -mindepth 1 -maxdepth 1 ! -name Chargectl.app)
   # A run that was stopped or failed must say so in its exit status.
   if [[ "$now" == "$after" && -z "$left" && ( -z "$when" && $rc -eq 0 || -n "$when" && $rc -ne 0 ) ]]; then
     passed=$((passed + 1))
   else
-    printf 'FAIL: %s, %s over %s\n  expected %s, found %s, exit status %s, left behind: %s\n' \
-      "$shell" "${when:-no fault}" "$before" "$after" "$now" "$rc" "${left:-nothing}" >&2
+    printf 'FAIL: %s, %s over %s%s\n  expected %s, found %s, exit status %s, left behind: %s\n' \
+      "$shell" "${when:-no fault}" "$before" "${reader:+, messages unread}" "$after" "$now" "$rc" "${left:-nothing}" >&2
     sed 's/^/  /' "$work/log" >&2
     failed=$((failed + 1))
   fi
@@ -78,11 +83,13 @@ expect() {
 
 for shell in sh dash; do
   command -v "$shell" >/dev/null || continue
-  expect "$shell" '' none 2.0.0
-  expect "$shell" '' 1.0.0 2.0.0
-  for when in HUP INT TERM fail; do
-    expect "$shell" "$when" 1.0.0 1.0.0
-    expect "$shell" "$when" none none
+  for reader in '' gone; do
+    expect "$shell" '' none 2.0.0 "$reader"
+    expect "$shell" '' 1.0.0 2.0.0 "$reader"
+    for when in HUP INT TERM fail; do
+      expect "$shell" "$when" 1.0.0 1.0.0 "$reader"
+      expect "$shell" "$when" none none "$reader"
+    done
   done
 done
 

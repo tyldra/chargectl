@@ -14,7 +14,8 @@
 # CHARGECTL_NO_OPEN=1 leaves the app closed.
 set -eu
 
-say() { printf 'chargectl install: %s\n' "$*" >&2; }
+# A Terminal that is gone must not stop the script halfway.
+say() { printf 'chargectl install: %s\n' "$*" >&2 || :; }
 die() {
   say "$*"
   exit 1
@@ -70,6 +71,7 @@ main() {
   trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
+  trap '' PIPE
   say "downloading Chargectl $version"
   curl -fsSL --retry 3 -o "$work/Chargectl.zip" "$base/Chargectl-$version.zip" || die 'The download failed; nothing was changed.'
   actual=$(shasum -a 256 "$work/Chargectl.zip" | cut -d ' ' -f 1)
